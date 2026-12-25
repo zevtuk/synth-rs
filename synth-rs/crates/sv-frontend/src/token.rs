@@ -4,6 +4,8 @@ use crate::SourceSpan;
 pub enum Base {
     Binary,
     Octal,
+    /// Unsized decimal without an apostrophe, implicitly signed.
+    PlainDecimal,
     Decimal,
     Hex,
     /// Unbased unsized '0 or '1.

@@ -1,19 +1,12 @@
-//! `synth-rs` command shell (M0).
-//!
-//! M0 provides a small standard-library-only command shell around an
-//! in-memory design state. `synth` is a stub and `write_verilog` is a
-//! byte-exact identity passthrough of the loaded source text.
-//!
-//! The normative M0 behavior is defined in
-//! `docs/synth-rs/IR_SPEC.md` section 9.
-
+//! Script interface to the M2 word-level synthesis pipeline.
 use std::env;
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process;
 
 const USAGE: &str = "\
-synth-rs - Rust RTL synthesis tool (M0 skeleton)
+synth-rs - Rust RTL synthesis tool (word-level simulation)
 
 USAGE:
     synth-rs -h | --help
@@ -27,20 +20,20 @@ OPTIONS:
 
 COMMANDS:
     read_verilog <file>   Read a SystemVerilog file into the design state
-    synth                 M0 stub: requires a loaded source; records synth ran
-    stat                  Print M0 placeholder statistics (requires loaded source)
-    write_verilog <file>  M0 byte-exact identity passthrough (requires synth)
+    synth [-top <name>]   Elaborate and validate one top (required for multiple modules)
+    stat                  Report source and word-level statistics
+    write_verilog <file>  Write unmapped simulation Verilog after synth
 
 Scripts are split on ';'. Empty statements are ignored. Quoting, escapes,
-comments, and variable expansion are not supported at M0. Exit codes: 0
-success, 1 E_CLI/E_IO command error, 2 usage error.";
+comments, and variable expansion are unsupported. Exit codes: 0
+success, 1 command error, 2 usage error.";
 
-/// In-memory design state held by the M0 command shell.
+/// In-memory script session.
 #[derive(Default)]
 struct Design {
     source: Option<String>,
     filename: Option<String>,
-    synthesized: bool,
+    net: Option<ir::WordNetlist>,
 }
 
 fn main() {
@@ -140,14 +133,22 @@ fn cmd_read_verilog(args: &[&str], design: &mut Design) -> Result<(), String> {
 }
 
 fn cmd_synth(args: &[&str], design: &mut Design) -> Result<(), String> {
-    if !args.is_empty() {
-        return Err("E_CLI: usage: synth".to_string());
+    let top = match args {
+        [] => None,
+        ["-top", name] => Some(*name),
+        _ => return Err("E_CLI: usage: synth [-top <name>]".into()),
+    };
+    let (Some(source), Some(path)) = (&design.source, &design.filename) else {
+        return Err("E_CLI: synth requires a loaded source (run read_verilog first)".into());
+    };
+    let ast = sv_frontend::parse_file(path, source).map_err(|e| e.to_string())?;
+    let net = match top {
+        Some(name) => elaborate::elaborate_top(&ast, name),
+        None => elaborate::elaborate(&ast),
     }
-    if design.source.is_none() {
-        return Err("E_CLI: synth requires a loaded source (run read_verilog first)".to_string());
-    }
-    design.synthesized = true;
-    println!("synth: synthesis is not implemented at M0 (stub); design unchanged");
+    .map_err(|e| e.to_string())?;
+    println!("synth: validated word netlist for '{}'", net.module.name);
+    design.net = Some(net);
     Ok(())
 }
 
@@ -158,7 +159,22 @@ fn cmd_stat(args: &[&str], design: &Design) -> Result<(), String> {
     let (Some(name), Some(source)) = (&design.filename, &design.source) else {
         return Err("E_CLI: stat requires a loaded source (run read_verilog first)".to_string());
     };
-    println!("M0: no elaborated netlist");
+    if let Some(net) = &design.net {
+        let m = &net.module;
+        let registers = m
+            .cells
+            .iter()
+            .filter(|c| matches!(c.kind, ir::CellKind::Dff { .. }))
+            .count();
+        println!(
+            "top: {}  ports: {}  signals: {}  word cells: {}  dffs: {}",
+            m.name,
+            m.ports.len(),
+            m.signals.len(),
+            m.cells.len(),
+            registers
+        );
+    }
     let stats = ir::source_stats(source);
     println!(
         "source: {} ({} bytes, {} lines)",
@@ -171,31 +187,26 @@ fn cmd_write_verilog(args: &[&str], design: &Design) -> Result<(), String> {
     if args.len() != 1 {
         return Err("E_CLI: usage: write_verilog <file>".to_string());
     }
-    let source = match &design.source {
-        Some(source) => source,
-        None => {
-            return Err(
-                "E_CLI: write_verilog requires a loaded source (run read_verilog first)"
-                    .to_string(),
-            )
-        }
-    };
-    if !design.synthesized {
-        return Err("E_CLI: write_verilog requires synth to have succeeded first".to_string());
-    }
+    let net = design
+        .net
+        .as_ref()
+        .ok_or("E_CLI: write_verilog requires a successful synth")?;
+    let output = emit::emit_verilog(net).map_err(|e| e.to_string())?;
     let path = args[0];
     let out_path = Path::new(path);
     let file_name = match out_path.file_name() {
         Some(name) => name,
-        None => return Err(format!("E_IO: write_verilog: invalid output path '{}'", path)),
+        None => {
+            return Err(format!(
+                "E_IO: write_verilog: invalid output path '{}'",
+                path
+            ))
+        }
     };
     let parent: PathBuf = match out_path.parent() {
         Some(p) if !p.as_os_str().is_empty() => p.to_path_buf(),
         _ => PathBuf::from("."),
     };
-
-    // M0 harness placeholder: identity passthrough of the stored source text.
-    let output = emit::emit_verilog(source);
 
     // Write through a sibling temporary file and rename so a failure never
     // leaves a partial/new target file behind. Parent directories are not
@@ -205,13 +216,20 @@ fn cmd_write_verilog(args: &[&str], design: &Design) -> Result<(), String> {
         file_name.to_string_lossy(),
         process::id()
     ));
-    if let Err(err) = fs::write(&tmp_path, output.as_bytes()) {
+    let mut tmp = fs::File::create_new(&tmp_path).map_err(|e| {
+        format!("E_IO: write_verilog: cannot create temporary file for '{path}': {e}")
+    })?;
+    if let Err(err) = tmp
+        .write_all(output.as_bytes())
+        .and_then(|()| tmp.sync_all())
+    {
         let _ = fs::remove_file(&tmp_path);
         return Err(format!(
             "E_IO: write_verilog: cannot write '{}': {}",
             path, err
         ));
     }
+    drop(tmp);
     if let Err(err) = fs::rename(&tmp_path, out_path) {
         let _ = fs::remove_file(&tmp_path);
         return Err(format!(

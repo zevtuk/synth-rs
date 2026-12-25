@@ -72,7 +72,12 @@ fn process_bodies_and_edge_spans() {
         let ModuleItemKind::Always(p) = &m.items.last().unwrap().kind else {
             panic!()
         };
-        let AlwaysKind::Ff { edge, sensitivity } = &p.kind else {
+        let AlwaysKind::Ff {
+            edge,
+            sensitivity,
+            async_reset: None,
+        } = &p.kind
+        else {
             panic!()
         };
         assert_eq!(edge.kind, expected);
@@ -236,4 +241,37 @@ fn statement_nesting_limit() {
         ")".repeat(63)
     );
     parse_stmt("deep", &src).unwrap();
+}
+
+#[test]
+fn async_reset_event_preserves_spans_and_rejects_extra_edges() {
+    let src = include_str!("positive/async_reset.sv");
+    let file = parse(src).unwrap();
+    let FileItemKind::Module(m) = &file.items[0].kind else {
+        panic!()
+    };
+    let ModuleItemKind::Always(a) = &m.items[0].kind else {
+        panic!()
+    };
+    let AlwaysKind::Ff {
+        async_reset: Some(event),
+        edge,
+        ..
+    } = &a.kind
+    else {
+        panic!()
+    };
+    assert_eq!(edge.kind, Edge::Posedge);
+    assert_eq!(event.edge.kind, Edge::Negedge);
+    assert_eq!(event.signal.kind, "rst_n");
+    assert_eq!(
+        &src[event.span.start as usize..event.span.end as usize],
+        "or negedge rst_n"
+    );
+    assert_eq!(
+        parse(&src.replace("negedge rst_n", "negedge rst_n or posedge d"))
+            .unwrap_err()
+            .code,
+        ErrorCode::Unsupported
+    );
 }

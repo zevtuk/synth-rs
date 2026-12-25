@@ -30,8 +30,7 @@ empty range at the end of the source.
 
 Lexing returns the first diagnostic with its source span. Malformed tokens
 use `E_SYNTAX`, excluded features use `E_UNSUPPORTED`, and a line or column
-overflow uses `E_LIMIT`. The parser checks the context of tokens such as `#` and `<=`. The M0 CLI
-still passes the input through unchanged.
+overflow uses `E_LIMIT`. The parser checks the context of tokens such as `#` and `<=`.
 
 ## Syntax trees (M1.3)
 
@@ -39,8 +38,8 @@ still passes the input through unchanged.
 `SourceFile`. Identifiers and literal parts borrow the input string.
 Each syntax node carries a span directly or through `Spanned<T>`.
 Declaration dimensions, parameter values, generate conditions and process
-bodies remain syntax. The type for a clocked process records one edge and
-one sensitivity expression. The file parser populates the subset described below.
+bodies remain syntax. The type for a clocked process records a clock edge,
+its sensitivity expression and an optional asynchronous reset event. The file parser populates the subset described below.
 
 ## Expressions (M1.4)
 
@@ -135,7 +134,8 @@ item       = instance | conditional | loop | "genvar" names ";"
            | parameters | net_kind [ sign ] { range } names ";"
            | "assign" target "=" expression ";"
            | "always_comb" statement
-           | "always_ff" "@" "(" ( "posedge" | "negedge" ) expression ")" statement
+           | "always_ff" "@" "(" edge expression [ ( "or" | "," ) edge identifier ] ")" statement
+edge       = "posedge" | "negedge"
 net_kind   = "wire" | "reg" | "logic"
 sign       = "signed" | "unsigned"
 range      = "[" expression ":" expression "]"
@@ -153,9 +153,12 @@ prefix in its span. Subsequent nodes start at their own name and inherit the
 group's type and direction. Packed dimensions keep their original spans.
 Clock expressions remain unresolved until elaboration.
 
-Non-ANSI ports, unpacked dimensions, declaration initializers, multiple clock
+A second edge is reserved for asynchronous reset and requires an outer
+`if`, optionally wrapped in single-statement blocks. Elaboration checks
+its guard, polarity, direct input source and assigned constants.
+Non-ANSI ports, unpacked dimensions, declaration initializers, additional
 events and procedural timing controls produce errors.
-The M0 CLI still runs its original passthrough flow.
+The CLI invokes this parser during `synth` before elaboration.
 
 Run the file and statement tests and check the positive RTL with Icarus
 from this directory.

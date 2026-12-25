@@ -1,35 +1,256 @@
-//! Verilog emission placeholder (M0).
-//!
-//! At M0, emission is an identity passthrough of the stored source text so
-//! the CLI and differential smoke harness can be exercised before real
-//! synthesis exists.
+//! Deterministic simulation Verilog for validated word-level IR (§8.4).
+use ir::{
+    BinaryOp as B, CellKind as Cell, CompareOp as C, Direction, Edge, ExtendKind, Polarity,
+    ResetKind, Signal, SignalId, UnaryOp as U, WordError, WordNetlist,
+};
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write;
 
-/// Emit Verilog text for a design.
-///
-/// M0 placeholder: returns the input source unchanged.
-pub fn emit_verilog(source: &str) -> String {
-    source.to_string()
+/// Validate before rendering. No output is returned for invalid IR.
+pub fn emit_verilog(net: &WordNetlist) -> Result<String, WordError> {
+    let order = net.validate()?;
+    let m = &net.module;
+    let signals: BTreeMap<_, _> = m.signals.iter().map(|s| (s.id, s)).collect();
+    let cells: BTreeMap<_, _> = m.cells.iter().map(|c| (c.id, &c.kind)).collect();
+    let registers: BTreeSet<_> = cells
+        .values()
+        .filter_map(|cell| match cell {
+            Cell::Dff { q, .. } => Some(*q),
+            _ => None,
+        })
+        .collect();
+
+    // Public names are escaped even when they happen to be keywords.
+    // Internal display strings can contain hierarchy separators or collide.
+    let mut names = BTreeMap::new();
+    let mut reserved = BTreeSet::new();
+    for p in &m.ports {
+        reserved.insert(p.name.as_str());
+        names.insert(p.signal, identifier(&p.name, p.span.as_ref())?);
+    }
+    let mut out = String::from("// synth-rs: word-level simulation netlist (unmapped)\n");
+    writeln!(out, "module {}(", identifier(&m.name, m.span.as_ref())?).unwrap();
+    for (i, p) in m.ports.iter().enumerate() {
+        let dir = match p.direction {
+            Direction::Input => "input",
+            Direction::Output => "output",
+        };
+        let comma = if i + 1 < m.ports.len() { "," } else { "" };
+        writeln!(
+            out,
+            "  {dir} {} {}{comma}",
+            declaration(signals[&p.signal], registers.contains(&p.signal)),
+            names[&p.signal]
+        )
+        .unwrap();
+    }
+    out.push_str(");\n");
+    for (&id, signal) in &signals {
+        if names.contains_key(&id) {
+            continue;
+        }
+        let mut name = format!("_s{}", id.0);
+        while reserved.contains(name.as_str()) {
+            name.push('_');
+        }
+        writeln!(
+            out,
+            "  {} {name};",
+            declaration(signal, registers.contains(&id))
+        )
+        .unwrap();
+        names.insert(id, name);
+    }
+    let n = |id: &SignalId| names[id].as_str();
+    for id in order {
+        let cell = cells[&id];
+        let output = cell.output();
+        let rhs = match cell {
+            Cell::Const { bits, .. } => format!("{}'b{bits}", bits.len()),
+            Cell::Unary { op, a, .. } => {
+                let op = match op {
+                    U::Copy => "",
+                    U::Not => "~",
+                    U::Neg => "-",
+                    U::LogicalNot => "!",
+                    U::RedAnd => "&",
+                    U::RedOr => "|",
+                    U::RedXor => "^",
+                    U::RedNand => "~&",
+                    U::RedNor => "~|",
+                    U::RedXnor => "~^",
+                };
+                format!("{op}{}", n(a))
+            }
+            Cell::Binary { op, a, b, .. } => {
+                let symbol = match op {
+                    B::Add => "+",
+                    B::Sub => "-",
+                    B::Mul => "*",
+                    B::And => "&",
+                    B::Or => "|",
+                    B::Xor => "^",
+                    B::Xnor => "~^",
+                    B::Shl => "<<",
+                    B::ShrLogical => ">>",
+                    B::ShrArith => ">>>",
+                };
+                format!("{} {symbol} {}", n(a), n(b))
+            }
+            Cell::Compare { op, a, b, .. } => {
+                let symbol = match op {
+                    C::Eq => "==",
+                    C::Ne => "!=",
+                    C::Lt => "<",
+                    C::Le => "<=",
+                    C::Gt => ">",
+                    C::Ge => ">=",
+                };
+                format!("{} {symbol} {}", n(a), n(b))
+            }
+            Cell::Mux { sel, t, f, .. } => format!("{} ? {} : {}", n(sel), n(t), n(f)),
+            Cell::Slice { a, lsb, width, .. } => {
+                if signals[a].width == 1 {
+                    n(a).to_owned()
+                } else if *width == 1 {
+                    format!("{}[{lsb}]", n(a))
+                } else {
+                    format!("{}[{}:{lsb}]", n(a), lsb + width - 1)
+                }
+            }
+            Cell::Concat { parts, .. } => {
+                format!("{{{}}}", parts.iter().map(n).collect::<Vec<_>>().join(", "))
+            }
+            Cell::Extend { kind, a, .. } => {
+                let extra = signals[&output].width - signals[a].width;
+                let fill = match kind {
+                    ExtendKind::Zero => "1'b0".to_string(),
+                    ExtendKind::Sign if signals[a].width == 1 => n(a).to_owned(),
+                    ExtendKind::Sign => format!("{}[{}]", n(a), signals[a].width - 1),
+                };
+                format!("{{{{{extra}{{{fill}}}}}, {}}}", n(a))
+            }
+            Cell::Dff { .. } => unreachable!("validated combinational order excludes registers"),
+        };
+        writeln!(out, "  assign {} = {rhs};", n(&output)).unwrap();
+    }
+    for cell in cells.values() {
+        let Cell::Dff {
+            clk,
+            clk_edge,
+            d,
+            q,
+            reset,
+            en,
+        } = cell
+        else {
+            continue;
+        };
+        let edge = match clk_edge {
+            Edge::Posedge => "posedge",
+            Edge::Negedge => "negedge",
+        };
+        write!(out, "  always @({edge} {}", n(clk)).unwrap();
+        if let Some(r) = reset.as_ref().filter(|r| r.kind == ResetKind::Async) {
+            let edge = if r.active == Polarity::High {
+                "posedge"
+            } else {
+                "negedge"
+            };
+            write!(out, " or {edge} {}", n(&r.rst)).unwrap();
+        }
+        out.push_str(") begin\n    ");
+        if let Some(r) = reset {
+            let inv = if r.active == Polarity::Low { "!" } else { "" };
+            writeln!(
+                out,
+                "if ({inv}{}) {} <= {}'b{};",
+                n(&r.rst),
+                n(q),
+                r.value.len(),
+                r.value
+            )
+            .unwrap();
+            out.push_str("    else ");
+        }
+        if let Some(en) = en {
+            write!(out, "if ({}) ", n(en)).unwrap();
+        }
+        writeln!(out, "{} <= {};\n  end", n(q), n(d)).unwrap();
+    }
+    out.push_str("endmodule\n");
+    Ok(out)
 }
 
-/// Emit a placeholder echo of the input text.
-pub fn emit_echo(source: &str) -> String {
-    format!("// M0 emit placeholder\n{}", source)
+fn declaration(s: &Signal, register: bool) -> String {
+    let kind = if register { "reg" } else { "wire" };
+    let sign = if s.signed { " signed" } else { "" };
+    let range = if s.width > 1 {
+        format!(" [{}:0]", s.width - 1)
+    } else {
+        String::new()
+    };
+    format!("{kind}{sign}{range}")
+}
+
+fn identifier(name: &str, span: Option<&ir::SourceSpan>) -> Result<String, WordError> {
+    if name.is_empty() || !name.bytes().all(|c| c.is_ascii_graphic()) {
+        return Err(WordError {
+            code: "E_ID",
+            layer: "word",
+            message: format!("unrepresentable Verilog identifier {name:?}"),
+            span: span.cloned(),
+            notes: vec![],
+        });
+    }
+    Ok(format!("\\{name} "))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ir::WordBuilder;
 
     #[test]
-    fn emit_verilog_is_identity_at_m0() {
-        let src = "module m; endmodule\n";
-        assert_eq!(emit_verilog(src), src);
-    }
-
-    #[test]
-    fn emit_echo_prefixes_placeholder_comment() {
-        let out = emit_echo("module m; endmodule\n");
-        assert!(out.starts_with("// M0 emit placeholder\n"));
-        assert!(out.ends_with("module m; endmodule\n"));
+    fn stable_names_and_validation() {
+        let mut builder = WordBuilder::new("module");
+        let a = builder.add_signal("_s1", 1, false, None).unwrap();
+        let t = builder.add_signal("child.t", 1, false, None).unwrap();
+        let y = builder.add_signal("wire", 1, false, None).unwrap();
+        builder.add_port("_s1", Direction::Input, a, None);
+        builder.add_port("wire", Direction::Output, y, None);
+        builder
+            .add_cell(
+                Cell::Unary {
+                    op: U::Not,
+                    a,
+                    y: t,
+                },
+                None,
+            )
+            .unwrap();
+        builder
+            .add_cell(
+                Cell::Unary {
+                    op: U::Copy,
+                    a: t,
+                    y,
+                },
+                None,
+            )
+            .unwrap();
+        let mut net = builder.finish().unwrap();
+        let first = emit_verilog(&net).unwrap();
+        assert!(first.contains(r"module \module ("));
+        assert!(first.contains("wire _s1_;"));
+        assert!(first.contains(r"assign \wire  = _s1_;"));
+        net.module.signals.reverse();
+        net.module.cells.reverse();
+        assert_eq!(first, emit_verilog(&net).unwrap());
+        net.module.name = "illegal name".into();
+        assert_eq!(emit_verilog(&net).unwrap_err().code, "E_ID");
+        net.module.name = "top".into();
+        net.module.cells.clear();
+        assert_eq!(emit_verilog(&net).unwrap_err().code, "E_UNDRIVEN");
     }
 }

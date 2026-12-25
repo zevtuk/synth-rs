@@ -298,7 +298,7 @@ syntax-derived nodes are invalid.
 | `ParamDecl` | `name`, `is_local`, `value_expr`, `span` | Parameter/localparam syntax; constant evaluation happens at elaboration |
 | `NetDecl` | `name`, `net_kind`, `signed`, `width_expr?`, `span` | `net_kind` in `wire`, `reg`, `logic`; packed dimensions only |
 | `ContinuousAssign` | `lhs`, `rhs`, `span` | Always active; no delays or strengths |
-| `Always` | `kind`, `edge?`, `sensitivity`, `body`, `span` | `kind` is `always_ff` or `always_comb`; `always_ff` has exactly one edge event in the supported subset |
+| `Always` | `kind`, `edge?`, `sensitivity`, `async_reset?`, `body`, `span` | `always_ff` has one clock edge and an optional asynchronous reset edge. `always_comb` has neither |
 | `Stmt` | kind-specific fields, `span` | `Block`, `Assign` (blocking or nonblocking), `If`, `Case`, `Null` only if in the approved grammar |
 | `CaseItem` | `patterns`, `body`, `span` | Only plain `case`; `casex`, `casez`, and wildcard matching are unsupported |
 | `Instance` | `module_name`, `instance_name`, `connections`, `span` | Connections are ordered or named as supported by the grammar |
@@ -317,7 +317,7 @@ The elaborator, not the parser, applies SystemVerilog literal sizing rules.
 - Unsupported examples include classes, interfaces, packages beyond any
   explicitly approved subset, structs/unions, enums not in the subset, dynamic
   arrays/queues/strings/reals, functions/tasks (unless explicitly approved),
-  delays, event controls other than the approved clock edge, `initial` blocks in
+  delays, event controls outside the clock/reset policy, `initial` blocks in
   synthesizable input, `fork`/`join`, `casex`/`casez`, `X`/`Z` literals, and
   assertions/testbench constructs.
 - Syntax accepted by the parser is not necessarily semantically valid:
@@ -543,8 +543,11 @@ A word `dff` is the **only** sequential word cell and contains no other logic.
   attempted). A variable assigned by `always_comb` MUST NOT be driven by another
   process, continuous assignment, or cell, and MUST NOT be assigned in
   `always_ff`.
-- **`always_ff`.** Supported blocks have exactly one clock edge, no delays or
-  event controls beyond that edge, and state updates written as nonblocking
+- **`always_ff`.** Supported blocks have exactly one clock edge and may
+  include one asynchronous reset edge as specified in section 2.4. A second
+  event must match the outer reset guard and polarity, with constant reset
+  values for all registers. Delays and additional events are unsupported.
+  State updates must be nonblocking
   assignments to variables that are not driven elsewhere. Each such variable
   becomes a `dff` output; RHS expressions become combinational cells feeding
   `d`. Reset and enable patterns accepted by the subset map to the explicit
@@ -1356,6 +1359,17 @@ evidence for a later layer.
 Any schema extension introduced at M7 or later that changes cell kinds,
 required fields, or accepted constructs MUST follow section 1.3 and update this
 specification with tests.
+
+### 9.4 M2 simulation flow
+
+M2 retires the M0 passthrough described in section 9.1. The command
+`synth [-top <name>]` parses the loaded source, elaborates one top and
+validates the flat word netlist. Multiple modules require explicit top
+selection. After synthesis, `stat` includes word-level counts.
+`write_verilog` emits the labeled simulation form from section 8.4 and
+retains the M0 file failure guarantees. The harness runs the same
+self-checking bench on source and emitted designs and compares their logs.
+Formal equivalence is deferred to M4.
 
 ---
 

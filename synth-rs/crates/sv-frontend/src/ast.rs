@@ -140,7 +140,15 @@ pub enum AlwaysKind<'a> {
     Ff {
         edge: Spanned<Edge>,
         sensitivity: Expr<'a>,
+        async_reset: Option<Box<AsyncEvent<'a>>>,
     },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AsyncEvent<'a> {
+    pub edge: Spanned<Edge>,
+    pub signal: Name<'a>,
+    pub span: SourceSpan,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

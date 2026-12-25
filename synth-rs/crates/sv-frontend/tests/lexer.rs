@@ -69,7 +69,7 @@ fn rtl_tokens() {
 #[test]
 fn literal_parts_are_lossless() {
     for (src, size, base, signed_marker, digits) in [
-        ("1_024", None, Base::Decimal, false, "1_024"),
+        ("1_024", None, Base::PlainDecimal, false, "1_024"),
         ("1_6'SHf_F", Some("1_6"), Base::Hex, true, "f_F"),
         ("8 'h FF", Some("8"), Base::Hex, false, "FF"),
         ("'sd42", None, Base::Decimal, true, "42"),

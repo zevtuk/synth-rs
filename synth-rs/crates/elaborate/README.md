@@ -1,0 +1,109 @@
+# Word-level elaboration (M2.3–M2.10)
+
+Start with `Scope::for_module(&ast, top)` to resolve compilation-unit parameters,
+module parameters, ports, nets, genvars and instance names. A dependency graph
+orders parameter values and packed bounds. Module declarations can shadow
+compilation-unit parameters. Duplicate declarations and dependency cycles
+produce diagnostics with source locations.
+
+Use `Scope::for_instance` to specialize a module. Override expressions use the
+parent scope. Parameter types and default expressions use the child scope.
+Named and ordered overrides cannot target localparams. Narrowing a parameter
+records its name, source span and widths in `Scope::truncations`.
+
+## Expression analysis
+
+- `eval` requires a two-state constant and returns its exact bits and type.
+- `analyze` accepts an optional destination type. `analyze_assignment` derives
+  it from an assignment target.
+- The first pass calculates natural types. The second propagates context into
+  arithmetic, bitwise operations, shift data and conditional arms. Comparison
+  inputs share a type. Logical operands, selectors, shift amounts and
+  concatenation members use their own widths.
+- A `TypedExpr` records the natural type, operation type, ordered conversions,
+  final type and optional folded value. Static selects record a bit offset.
+  Dynamic selects retain the index expression, declared range, stride and
+  direction for later lowering. Packed dimensions are ordered outermost first.
+
+The supported subset uses 32-bit unsized integers. Write wider integers with
+an explicit size. Plain decimals are signed, based literals use the signed
+marker, and unbased '0 and '1 fill the context. Packed widths are limited to
+65,536 bits and constant indices and range bounds must fit signed 64 bits.
+Values use arbitrary-precision arithmetic with wrapping at the resolved width.
+
+## Combinational lowering
+
+Use `elaborate(&ast)` for a file with one module or
+`elaborate_top(&ast, "name")` to select one explicitly. Successful calls
+return a validated `ir::WordNetlist` with ports in source order. The builder
+checks every driver, reference and combinational dependency before returning.
+The CLI selects a top with `synth -top <name>` and emits the validated result with `write_verilog`.
+
+- Continuous assignments and blocking assignments can write whole signals,
+  full-width selects, and concatenations of distinct whole signals. Partial
+  writes are unsupported. Input ports cannot be driven internally. Procedural
+  targets must be variables.
+- The lowerer follows the expression type plan. A same-width signedness
+  change uses a bitwise OR with identical operands because the IR requires
+  copy to preserve signedness. Constant subtrees become two-state constants.
+- Dynamic reads use normalized offsets, logical right shifts and slices.
+  The lowerer checks index domains, including simple constant offsets, for
+  possible out-of-bounds reads. It rejects unproven bounds with `E_WIDTH`
+  because the IR cannot represent an X result. This conservative check can
+  reject valid guarded accesses and indices wider than 64 bits.
+- Each `always_comb` block tracks current values in statement order. A read
+  before a covering assignment or an incomplete final assignment gives
+  `E_LATCH`. Conditions use nonzero truthiness. If branches merge through
+  muxes. Plain case arms use first-match priority and constant patterns.
+  A missing default requires proven coverage of the selector domain.
+
+## Register inference
+
+Each nonblocking target becomes a word DFF. Every right-hand side reads
+pre-edge values. A later write takes priority and a missing write holds state.
+Nested if and plain case statements can infer independent enables per register.
+Blocking writes in `always_ff` fail with `E_STATE`.
+
+- The first event must name a one-bit unsigned top input, possibly passed
+  directly through one or more input ports. Both clock edges are supported.
+- A leading if with constant assignments in its first arm and a normal else
+  arm maps to synchronous reset. Other clock-only conditionals become ordinary
+  data or enable logic. No signal naming convention is required.
+- A second event denotes asynchronous reset. Its polarity must match the
+  leading if, with a constant reset assignment for every register. Active-low
+  guards can use `!`, `~` or an explicit comparison to a binary level.
+  Reset takes priority over enable. A DFF without reset has no assumed
+  power-up value.
+
+## Hierarchy
+
+Select the top explicitly with `elaborate_top` for multi-module files.
+Instance ports bind by name or position. All connections must be present.
+Input expressions are evaluated in the parent scope. Outputs use explicit
+width and sign conversions before driving parent signals.
+
+Generate-if selects one constant branch. Generate-for uses a signed 32-bit
+genvar and creates a distinct scope per iteration. Explicit regions share
+their enclosing scope. Instance names, generate labels or synthetic ordinals,
+and indices form deterministic display names. Only top ports remain in the
+netlist. The whole-signal rule still applies to generated writes.
+
+Recursive instances fail with `E_HIER`. Repeated genvar values, checked step
+overflow, more than 32 nested blocks/instances, or more than 16,384 total
+block/instance expansions fail with `E_LIMIT`. Failures return no netlist.
+
+## Checks
+
+Run `cargo test -p elaborate` for the Rust tests. The simulator checks
+require `iverilog` and `vvp` on PATH. They compare typed parameters and all
+1,024 input combinations of each of three small RTL fixtures against Icarus
+in strict expression-width mode. The generated register bank is sampled after
+reset initialization, on both clock edges and between edges. A test-only
+interpreter evaluates the word cells in validator order and supplies the
+expected values for a self-checking bench. Icarus runs that bench separately
+on the original source and the emitted word-level Verilog. These checks
+provide simulation evidence only.
+
+```sh
+cargo test -p elaborate --test icarus -- --ignored --nocapture
+```

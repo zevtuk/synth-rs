@@ -181,7 +181,7 @@ impl<'a> Lexer<'a> {
             }
             return Ok(Literal {
                 size: None,
-                base: Base::Decimal,
+                base: Base::PlainDecimal,
                 signed_marker: false,
                 digits: prefix,
             });
@@ -247,8 +247,8 @@ impl<'a> Lexer<'a> {
 fn classify_word(word: &str) -> Result<TokenKind<'_>, Failure> {
     let reserved = Err((Unsupported, "keyword outside the synthesis subset"));
     match word {
-        "module" | "endmodule" | "input" | "output" | "wire" | "reg" | "logic" | "signed"
-        | "unsigned" | "parameter" | "localparam" | "integer" | "int" | "generate"
+        "or" | "module" | "endmodule" | "input" | "output" | "wire" | "reg" | "logic"
+        | "signed" | "unsigned" | "parameter" | "localparam" | "integer" | "int" | "generate"
         | "endgenerate" | "genvar" | "for" | "assign" | "always_ff" | "always_comb" | "posedge"
         | "negedge" | "begin" | "end" | "if" | "else" | "case" | "endcase" | "default" => {
             Ok(TokenKind::Keyword)
@@ -271,8 +271,8 @@ fn classify_word(word: &str) -> Result<TokenKind<'_>, Failure> {
         | "join_any" | "join_none" | "large" | "let" => reserved,
         "liblist" | "library" | "local" | "longint" | "macromodule" | "matches" | "medium"
         | "modport" | "nand" | "nettype" | "new" | "nexttime" | "nmos" | "nor"
-        | "noshowcancelled" | "not" | "notif0" | "notif1" | "null" | "or" | "package"
-        | "packed" | "pmos" | "primitive" => reserved,
+        | "noshowcancelled" | "not" | "notif0" | "notif1" | "null" | "package" | "packed"
+        | "pmos" | "primitive" => reserved,
         "priority"
         | "program"
         | "property"

@@ -10,3 +10,8 @@ path = "src/lib.rs"
 [dependencies]
 sv-frontend = { path = "../sv-frontend" }
 ir = { path = "../ir" }
+num-bigint = "0.4"
+num-traits = "0.2"
+
+[dev-dependencies]
+emit = { path = "../emit" }

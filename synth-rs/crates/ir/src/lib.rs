@@ -1,19 +1,13 @@
-//! Layered intermediate representations (M0 skeleton).
-//!
-//! The layered IR is described in `docs/synth-rs/IR_SPEC.md`. M0 defines only
-//! minimal placeholder types for each layer; no lowering or optimization
-//! logic is implemented yet.
+//! Layered intermediate representations. The word layer implements IR v0.1.
+//! Lower layers are still placeholders.
 
-/// Word-level netlist placeholder.
-///
-/// See `docs/synth-rs/IR_SPEC.md` for the word-level IR contract.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct WordNetlist {
-    /// Design or module name.
-    pub name: String,
-    /// Number of word-level nodes (placeholder count).
-    pub word_count: usize,
-}
+mod builder;
+mod validate;
+pub mod word;
+
+pub use builder::WordBuilder;
+pub use validate::{validate, WordError};
+pub use word::*;
 
 /// Bit-level netlist placeholder.
 ///
@@ -71,7 +65,6 @@ mod tests {
 
     #[test]
     fn placeholder_netlists_default_to_empty() {
-        assert_eq!(WordNetlist::default().word_count, 0);
         assert_eq!(BitNetlist::default().bit_count, 0);
         assert_eq!(Aig::default().and_count, 0);
         assert_eq!(MappedNetlist::default().cell_count, 0);

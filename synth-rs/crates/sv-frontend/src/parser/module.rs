@@ -169,31 +169,67 @@ impl<'a> Parser<'a> {
         } else {
             self.expect("@")?;
             self.expect("(")?;
-            let kind = match self.peek().text {
-                "posedge" => Edge::Posedge,
-                "negedge" => Edge::Negedge,
-                _ => {
-                    return Err(
-                        self.unsupported("always_ff requires a single posedge or negedge event")
-                    )
-                }
-            };
-            let edge = Spanned {
-                kind,
-                span: self.bump().span,
-            };
+            let edge = self.event_edge()?;
             let sensitivity = self.expression()?;
-            if self.peek().text == "," {
-                return Err(self.unsupported("multiple edge events are unsupported"));
-            }
+            let async_reset = if matches!(self.peek().text, "," | "or") {
+                let start = self.bump().span;
+                let edge = self.event_edge()?;
+                let signal = self.name()?;
+                if matches!(self.peek().text, "," | "or") {
+                    return Err(self.unsupported("at most one asynchronous reset is supported"));
+                }
+                Some(Box::new(AsyncEvent {
+                    edge,
+                    signal,
+                    span: self.through_previous(start),
+                }))
+            } else {
+                None
+            };
             self.expect(")")?;
-            AlwaysKind::Ff { edge, sensitivity }
+            AlwaysKind::Ff {
+                edge,
+                sensitivity,
+                async_reset,
+            }
         };
         let body = Box::new(self.statement(1)?);
+        if let AlwaysKind::Ff {
+            async_reset: Some(event),
+            ..
+        } = &kind
+        {
+            let mut first = body.as_ref();
+            while let StmtKind::Block(stmts) = &first.kind {
+                if stmts.len() != 1 {
+                    break;
+                }
+                first = &stmts[0];
+            }
+            if !matches!(first.kind, StmtKind::If { .. }) {
+                return Err(ParseError::new(
+                    crate::ErrorCode::Unsupported,
+                    event.span.clone(),
+                    "second event requires a reset if statement",
+                ));
+            }
+        }
         Ok(Always {
             kind,
             body,
             span: self.through_previous(token.span),
+        })
+    }
+
+    fn event_edge(&mut self) -> Result<Spanned<Edge>, ParseError> {
+        let kind = match self.peek().text {
+            "posedge" => Edge::Posedge,
+            "negedge" => Edge::Negedge,
+            _ => return Err(self.unsupported("expected posedge or negedge event")),
+        };
+        Ok(Spanned {
+            kind,
+            span: self.bump().span,
         })
     }
 }
