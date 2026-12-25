@@ -1,11 +1,14 @@
 use ir::{BinaryOp as B, BitCellKind::*, CellKind as C, Direction::*, UnaryOp as U, *};
-use passes::{bitblast, const_prop, dce, BitLowerPass};
+use passes::{bitblast, const_prop, dce, hashing, BitLowerPass};
 
-fn stages(tag: &str, net: &BitNetlist) -> [BitNetlist; 2] {
+fn stages(tag: &str, net: &BitNetlist) -> [BitNetlist; 3] {
     let (folded, cp) = const_prop(net).unwrap();
     let (live, dead) = dce(&folded).unwrap();
     assert_eq!(cp.after, dead.before);
+    let (shared, merges) = hashing(&live).unwrap();
+    assert_eq!(dead.after, merges.before);
     if !tag.is_empty() {
+        println!("{tag}: {merges:?}");
         println!(
             "{tag}: {} cells rewritten, {} removed, {} -> {} cells, depth {} -> {}",
             cp.changes,
@@ -16,7 +19,7 @@ fn stages(tag: &str, net: &BitNetlist) -> [BitNetlist; 2] {
             dead.after.depth
         );
     }
-    [folded, live]
+    [folded, live, shared]
 }
 
 mod support;
@@ -101,14 +104,14 @@ fn exhaustive_logic_and_arithmetic() {
         for signed in [false, true] {
             let word = operations(width, signed);
             let (net, stats) = bitblast(&word).unwrap();
-            let [folded, live] = stages("", &net);
+            let [folded, live, shared] = stages("", &net);
             assert_eq!(stats.word_cells, 18);
             assert_eq!(stats.bits, net.module.bits.len());
             assert_eq!(stats.bit_cells, net.validate().unwrap().len());
             for a in 0..1 << width {
                 for b in 0..1 << width {
                     for sel in 0..2 {
-                        for stage in [&net, &folded, &live] {
+                        for stage in [&net, &folded, &live, &shared] {
                             check_ops(stage, width, a, b, sel);
                         }
                         count += 1;
@@ -256,18 +259,7 @@ fn validates_before_lowering_and_enforces_budget() {
 #[ignore = "requires iverilog and vvp"]
 fn compare_lowered_datapath_with_icarus() {
     use std::fmt::Write;
-    let rtl = r#"module datapath(input [15:0] v, output [47:0] y);
-        wire signed [7:0] a;
-        wire signed [6:0] b;
-        wire sel;
-        wire signed [14:0] product;
-        wire signed [8:0] sum, diff;
-        assign {a,b,sel}=v;
-        assign product=a*b;
-        assign sum=a+b;
-        assign diff=a-b;
-        assign y={product,sum,diff,sel ? -a : ~a, ^a, !b, &b, product[5:2]};
-    endmodule"#;
+    let rtl = include_str!("../../../examples/datapath.sv");
     let ast = sv_frontend::parse_file("datapath.sv", rtl).unwrap();
     let word = elaborate::elaborate(&ast).unwrap();
     let (net, stats) = bitblast(&word).unwrap();
@@ -330,7 +322,7 @@ fn exhaustive_comparisons() {
                 n.add_cell(C::Compare { op, a, b, y }, None).unwrap();
             }
             let (bits, _) = bitblast(&n.finish().unwrap()).unwrap();
-            let [folded, live] = stages("", &bits);
+            let [folded, live, shared] = stages("", &bits);
             let value = |x| {
                 if signed {
                     signed_value(x, width)
@@ -342,7 +334,7 @@ fn exhaustive_comparisons() {
                 for b in 0..1 << width {
                     let (l, r) = (value(a), value(b));
                     let expected = [l == r, l != r, l < r, l <= r, l > r, l >= r].map(u128::from);
-                    for stage in [&bits, &folded, &live] {
+                    for stage in [&bits, &folded, &live, &shared] {
                         assert_eq!(
                             simulate(stage, &[a, b]),
                             expected,
@@ -371,7 +363,7 @@ fn barrel_shifts_with_independent_amount_widths() {
                 n.add_cell(C::Binary { op, a, b, y }, None).unwrap();
             }
             let (bits, _) = bitblast(&n.finish().unwrap()).unwrap();
-            let [folded, live] = stages("", &bits);
+            let [folded, live, shared] = stages("", &bits);
             let mask = (1u128 << width) - 1;
             let amounts = if amount_width == 128 {
                 vec![0, 1, 7, 1u128 << 64, 1u128 << 127, u128::MAX]
@@ -386,7 +378,7 @@ fn barrel_shifts_with_independent_amount_widths() {
                         a >> k,
                         ((signed_value(a, width) >> k) as u128) & mask,
                     ];
-                    for stage in [&bits, &folded, &live] {
+                    for stage in [&bits, &folded, &live, &shared] {
                         assert_eq!(
                             simulate(stage, &[a, b]),
                             expected,

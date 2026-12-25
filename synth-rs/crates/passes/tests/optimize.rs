@@ -1,6 +1,6 @@
 mod support;
 use ir::{BitCellKind::*, Direction::*, *};
-use passes::{const_prop, dce, ProofStatus};
+use passes::{const_prop, dce, hashing, ProofStatus};
 use support::{simulate, step};
 
 #[test]
@@ -102,10 +102,12 @@ fn all_gate_truth_tables_with_constants_and_aliases() {
     let net = b.finish().unwrap();
     let (folded, _) = const_prop(&net).unwrap();
     let (live, _) = dce(&folded).unwrap();
+    let (shared, _) = hashing(&net).unwrap();
     for v in 0..8 {
         let reference = simulate(&net, &[v]);
         assert_eq!(simulate(&folded, &[v]), reference);
         assert_eq!(simulate(&live, &[v]), reference);
+        assert_eq!(simulate(&shared, &[v]), reference);
     }
 }
 
@@ -206,11 +208,84 @@ fn reject_invalid_dead_logic_before_transforming() {
     b.add_cell(Const0 { y }, None).unwrap();
     let mut net = b.finish().unwrap();
     net.module.cells[0].kind = Not { a: y, y };
-    for pass in [const_prop, dce] {
+    for pass in [const_prop, dce, hashing] {
         assert_eq!(pass(&net).unwrap_err().code, "E_LOOP");
     }
     net.module.cells.clear();
-    for pass in [const_prop, dce] {
+    for pass in [const_prop, dce, hashing] {
         assert_eq!(pass(&net).unwrap_err().code, "E_UNDRIVEN");
+    }
+}
+
+#[test]
+fn shares_multilevel_cones_and_redirects_all_loads() {
+    let mut b = BitBuilder::new("share");
+    let [clk, a, q, q2, x, z, d, d2, k, k2, zero, y] = [
+        "clk", "a", "q", "q2", "x", "z", "d", "d2", "k", "k2", "zero", "y",
+    ]
+    .map(|s| b.add_bit(s, None).unwrap());
+    b.add_port("in", Input, vec![clk, a]);
+    b.add_port("out", Output, vec![a, x, z, d, d2, k, k2, zero, y]);
+    b.add_port("alias", Output, vec![z, z]);
+    let ff = |q, d, rst, en| Dff {
+        d,
+        q,
+        clk,
+        clk_edge: Edge::Negedge,
+        reset: Some(BitReset {
+            kind: ResetKind::Sync,
+            rst,
+            active: Polarity::Low,
+            value: true,
+        }),
+        en: Some(en),
+    };
+    for kind in [
+        And2 { a, b: q, y: x },
+        And2 { a: q, b: a, y: z },
+        Not { a: x, y: d },
+        Not { a: z, y: d2 },
+        Const1 { y: k },
+        Const1 { y: k2 },
+        Const0 { y: zero },
+        And2 { a, b: q2, y },
+        ff(q, d2, z, k2),
+        ff(q2, d2, z, k2),
+    ] {
+        b.add_cell(kind, None).unwrap();
+    }
+    let mut net = b.finish().unwrap();
+    net.module.cells.rotate_right(2);
+    net.module.cells[2].id = CellId(u32::MAX);
+    let (shared, stats) = hashing(&net).unwrap();
+    assert_eq!(
+        (
+            stats.changes,
+            stats.before.cells,
+            stats.after.cells,
+            stats.after.bits
+        ),
+        (3, 10, 7, 9)
+    );
+    assert_eq!(shared.module.cells[2].id, CellId(u32::MAX));
+    assert_eq!(shared.module.ports[1].bits, [a, x, x, d, d, k, k, zero, y]);
+    assert_eq!(shared.module.ports[2].bits, [x, x]);
+    assert_eq!(shared.module.cells[0].kind, ff(q, d, x, k));
+    assert_eq!(shared.module.cells[1].kind, ff(q2, d, x, k));
+    assert_eq!(hashing(&net).unwrap(), (shared.clone(), stats));
+    assert_eq!(hashing(&shared).unwrap().1.changes, 0);
+    for v in 0..16 {
+        let mut state = vec![false; 12];
+        state[q.0 as usize] = v & 4 != 0;
+        state[q2.0 as usize] = v & 8 != 0;
+        let mut other = state.clone();
+        let input = [v & 3];
+        assert_eq!(
+            step(&net, &mut state, &input),
+            step(&shared, &mut other, &input)
+        );
+        for (old, new) in [(d2, d), (z, x), (k2, k)] {
+            assert_eq!(state[old.0 as usize], other[new.0 as usize]);
+        }
     }
 }

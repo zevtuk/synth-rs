@@ -1243,7 +1243,7 @@ Corresponding AIG example (inputs at nodes 1 and 2, AND at node 3):
 }
 ```
 
-**Verilog output.** Emitted netlists for simulation/implementation are
+**Mapped Verilog output.** Emitted netlists for simulation/implementation are
 structural: module ports, net declarations, and named library-cell instances
 with named pin connections plus tie-cell instances for constants. They MUST NOT
 contain behavioral `always`, delays, initial blocks, or synthesis pragmas that
@@ -1262,6 +1262,13 @@ error rather than lose it.
 debug emission of word-level IR (for example `assign`/`always_ff` forms) may be
 used for M2 differential simulation. It must preserve reset/clock semantics
 exactly and must not be presented as a standard-cell mapped netlist.
+
+**Debug bit-level Verilog.** M3 may emit validated bit IR for differential
+simulation with the label `// synth-rs: bit-level simulation netlist (unmapped)`.
+Use one-bit continuous assignments and nonblocking clocked processes with
+the semantics of §2.4. Preserve public port order, direction and width.
+Bit position zero corresponds to the LSB. Multiple output positions may
+consume the same driver, including a primary input. No initial state is added.
 
 ---
 
@@ -1370,6 +1377,14 @@ selection. After synthesis, `stat` includes word-level counts.
 retains the M0 file failure guarantees. The harness runs the same
 self-checking bench on source and emitted designs and compares their logs.
 Formal equivalence is deferred to M4.
+
+### 9.5 M3 simulation flow
+
+`bitblast` derives a fresh bit design from the last successful `synth`.
+`const_prop`, `dce` and `hashing` require a bit design and update it only
+on success. `stat` includes the lowering and subsequent pass history.
+`write_verilog` selects the active bit design when present and keeps the
+file guarantees of §9.4. A new successful `synth` returns to word mode.
 
 ---
 

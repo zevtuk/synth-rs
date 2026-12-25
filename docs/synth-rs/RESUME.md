@@ -1,30 +1,13 @@
 # Start here after clearing the chat
 
-**Checkpoint on 2026-12-25 · M3.1–M3.8 committed in `e6d2cac` · next pair M3.9 and M3.10.**
+**2026-12-25 · M3 complete.** Commit `e6d2cac` covers M3.1–M3.8.
+The M3 completion commit after `2fc3bcc` adds M3.9–M3.10. Run Git at
+the root and Cargo in `synth-rs/`. A local commit and a remote push
+are separate actions. M4 is the next planned milestone.
 
-Use the existing **synth-rs** checkout or clone the repository's `main` branch. The repository root contains
-`docs/synth-rs/` and the nested Cargo workspace `synth-rs/`. Run Git at the
-root and Cargo one directory below it. The original project was split out
-of `lab-asic-design`. That older repository is only relevant to the optional
-local Rust installation below. No Orca session, chat ID or previous agent
-process is needed.
-
-## Prompt for a fresh session
-
-Copy this when ready to **start the next implementation pair**.
-
-> Work in the existing synth-rs checkout. Read docs/synth-rs/RESUME.md,
-> DESIGN_DECISIONS.md and M3_REMAINING.md in that directory, then the M3
-> section of CURRICULUM.md and IR_SPEC.md §§2, 5 and 8. Inspect Git status
-> including untracked files. Preserve the existing M3.1–M3.8 work. Implement
-> M3.9 structural hashing and M3.10 CLI, bit simulation emission and
-> regressions. Keep the M2 flow working. Exercise both combinational and
-> sequential designs, validate each stage and report measured changes,
-> commands, results and limitations. Explain the design choices so I can
-> direct future work. Leave the changes uncommitted for review.
-
-For discussion only, replace the implementation request with the desired
-question. The current handoff itself authorizes no further milestone work.
+Read [design decisions](DESIGN_DECISIONS.md), [M3 acceptance criteria](M3_REMAINING.md),
+the milestone in [the curriculum](CURRICULUM.md) and [IR contracts](IR_SPEC.md)
+§§2, 5, 8 and 9.4–5. Review the working tree and rerun the checks below.
 
 ## Confirm you have the right files
 
@@ -36,7 +19,7 @@ git status --short --branch --untracked-files=all
 git log -5 --oneline
 git remote -v
 ls synth-rs/crates/ir/src/bit*.rs
-ls synth-rs/crates/passes/src/{bitblast/mod,const_prop,dce,stats}.rs
+ls synth-rs/crates/passes/src/{bitblast/mod,const_prop,dce,hashing,stats}.rs
 ls synth-rs/crates/passes/tests/{bitblast,optimize,support/mod}.rs
 ```
 
@@ -48,33 +31,29 @@ ls synth-rs/crates/passes/tests/{bitblast,optimize,support/mod}.rs
 | `117033c` | M2 word-level elaboration, validation and simulation Verilog |
 | `e6d2cac` | M3.1–M3.8 bit IR, lowering, constant propagation, DCE and tests |
 
-The handoff documentation follows the M3.8 code commit. To check that the
-current branch includes the implementation, run
-`git merge-base --is-ancestor e6d2cac HEAD` and check for exit status 0.
-Preserve any later local work before changing branches.
+To locate the M3 completion commit in the current branch, run
+`git log -1 --oneline -- synth-rs/crates/passes/src/hashing.rs`
+at this checkpoint. Preserve later local work before changing branches.
 
 ### Optional local recovery copy
 
 The original checkout also has an ignored pre-commit source archive at
 `synth-rs/build/resume-m3.8-117033c.tar.gz` and an adjacent checksum file.
 It was restored and tested separately. It predates the Git status updates
-in this guide. A fresh clone includes the implementation and current docs
-without needing the archive.
+in this guide. The archive covers only M3.1–M3.8.
 
 ## What actually runs
 
-The CLI reads one file, parses and elaborates a flat word netlist,
-validates it, prints counts and writes **unmapped word-level simulation
-Verilog**. The Rust library also bit-blasts every word cell, propagates
-constants and removes dead logic. CLI commands for those bit passes,
-structural hashing and emitting the bit netlist remain open.
+The CLI reads one file, elaborates a flat word design and optionally
+derives a bit design. Emit either representation as simulation Verilog.
+The bit commands are explicit. A fresh `bitblast` restarts from the words.
 
 ```text
-SystemVerilog → borrowed AST → flat WordNetlist → word simulation Verilog
-                                      ↓
-                                  BitNetlist → const_prop → dce
-                                                             ↓
-                                                 next: structural hashing
+SystemVerilog → AST → WordNetlist → word simulation Verilog
+                          ↓ bitblast
+                      BitNetlist → const_prop → dce → hashing
+                          ↓            ↓         ↓       ↓
+                            bit simulation Verilog
 ```
 
 The educational target is a SystemVerilog-to-ASIC standard-cell synthesizer
@@ -99,6 +78,8 @@ the persistent local compiler if necessary and the OSS CAD suite if present.
 ```bash
 local_rust="$HOME/projects/lab-asic-design/.tools/rust/rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin"
 if ! command -v cargo >/dev/null && [[ -x "$local_rust/cargo" ]]; then
+  export CARGO_HOME="$HOME/projects/lab-asic-design/.tools/rust/cargo"
+  export RUSTUP_HOME="$HOME/projects/lab-asic-design/.tools/rust/rustup"
   export PATH="$local_rust:$PATH"
 fi
 if [[ -d "$HOME/opt/oss-cad-suite/bin" ]]; then
@@ -110,13 +91,8 @@ iverilog -V
 vvp -V
 ```
 
-The persistent toolchain supports building and testing but lacked
-`cargo-fmt` and `cargo-clippy` when checked. The handoff used a complete
-stable toolchain for linting. Its temporary installation may expire.
-For a durable install managed by rustup, run
-`rustup component add rustfmt clippy --toolchain stable` and select the
-matching stable toolchain. Check `cargo fmt --version` and
-`cargo clippy --version`. No project code relies on a temporary path.
+The local stable toolchain now includes rustfmt and Clippy. To restore
+them as needed, use `rustup component add rustfmt clippy --toolchain stable`.
 
 Start at the Git root once, then stay in the Cargo workspace for this block.
 
@@ -126,6 +102,7 @@ cargo build --workspace --locked
 mkdir -p build
 target/debug/synth-rs -p "read_verilog examples/and_gate.sv; synth; stat; write_verilog build/and_gate.v"
 target/debug/synth-rs -p "read_verilog crates/elaborate/tests/fixtures/bank.sv; synth -top bank; stat; write_verilog build/bank.v"
+target/debug/synth-rs -p "read_verilog examples/datapath.sv; synth; bitblast; const_prop; dce; hashing; stat; write_verilog build/datapath-opt.v"
 cargo test --locked -p passes -- --include-ignored --nocapture
 cargo test --workspace --locked -- --include-ignored --nocapture
 crates/sv-frontend/tests/regress.sh
@@ -138,7 +115,7 @@ git diff --check
 The simulator-backed tests are ignored by plain `cargo test`. Use
 `--include-ignored` as above. The frontend script checks Icarus syntax
 acceptance and exact negative diagnostics. The CLI script runs each
-self-checking bench on both original RTL and emitted word Verilog, requires
+self-checking bench on RTL, word, lowered bit and optimized bit Verilog, requires
 PASS and compares logs. Its optional arguments are source, bench and top.
 `SYNTH_RS` overrides the binary. Generated artifacts belong under the
 workspace's ignored `build/` and `target/` directories.
@@ -147,7 +124,7 @@ workspace's ignored `build/` and `target/` directories.
 
 The build, listed formatting and Clippy checks, shell regressions and
 `git diff --check` passed. The full workspace run including simulator
-tests summed to **119 passed, 0 failed, 0 ignored**. Selected output follows.
+tests summed to **122 passed, 0 failed, 0 ignored**. Selected output follows.
 
 ```text
 PASS: 6 files accepted by both parsers, 14 expected frontend failures
@@ -162,28 +139,28 @@ PASS: diff_test
 17272 shift vectors across three shift operators
 ```
 
-| Fixture | Word cells / bits | Bit cells / bits at lowering | Cells rewritten by const_prop | Cells removed by dce | Cells left | Primitive depth before → after |
-|---|---:|---:|---:|---:|---:|---:|
-| Arithmetic datapath | 29 / 322 | 950 / 966 | 394 | 201 | 749 | 59 → 53 |
-| Mixed combinational | 79 / 504 | 964 / 974 | 710 | 748 | 216 | 75 → 19 |
-| Generated register bank | 26 / 219 | 410 / 418 | 242 | 348 | 62 | 12 → 6 |
+| Fixture | Word cells / bits | Lowered cells / bits | Rewrites | DCE removals | After DCE cells / bits | Merges | Final cells / bits | Depth before → after |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Arithmetic datapath | 29 / 322 | 950 / 966 | 394 | 201 | 749 / 765 | 92 | 657 / 673 | 59 → 53 |
+| Mixed combinational | 79 / 504 | 964 / 974 | 710 | 748 | 216 / 226 | 40 | 176 / 186 | 75 → 19 |
+| Generated register bank | 26 / 219 | 410 / 418 | 242 | 348 | 62 / 70 | 4 | 58 / 66 | 12 → 6 |
 
-The bank keeps all 16 bit DFFs. Rewrites and removals count different
-events. DCE can remove a previously rewritten cell. Depth counts buffers
-as one stage and treats constants, input bits and register outputs as
-sources. These measurements do not estimate physical timing or area.
+The bank keeps all 16 bit DFFs. Constant propagation changes depth here
+without changing counts. DCE can remove a previously rewritten cell.
+Hashing counts duplicate drivers removed. Neither removal pass changes
+depth on these fixtures. Buffers count as one stage. Constants, inputs
+and Qs start at zero. These counts do not estimate timing or area.
 
-M2 tests simulate source and word Verilog against a test-only word
-interpreter. The bit tests evaluate gates in Rust, compare both optimization
-stages to the original bit network, and check the reference values against
-RTL in Icarus on 1,024 datapath vectors, 1,024 mixed vectors and 385 bank
-samples. The sequential trace resets state before observation. The suites
-overlap. No bit Verilog was simulated and no formal proof has run.
+The Rust bit simulator compares each optimization stage against lowering.
+The CLI harness checks all four Verilog forms on the AND gate, controls,
+1,024 datapath vectors, 1,024 mixed vectors and 385 bank samples. Reset
+initializes bank state before observation. Suites overlap. No formal
+proof has run.
 
 ## Reading order
 
-1. [Design decisions and implementation map](DESIGN_DECISIONS.md) records the outcomes and rationale through M3.8.
-2. [M3 remaining work](M3_REMAINING.md) distinguishes pending choices, proposed interfaces and acceptance tests.
+1. [Design decisions and implementation map](DESIGN_DECISIONS.md) records the outcomes and rationale through M3.
+2. [M3 completion notes](M3_REMAINING.md) retain the original acceptance criteria.
 3. [Curriculum](CURRICULUM.md) §§1–5, 7–10 give the learning plan, research topics, milestone briefs, reading list and non-goals.
 4. [IR specification](IR_SPEC.md) §§1–5, 8 and 9.4 define the contracts. Its M0 status paragraphs are historical.
 5. [Workspace usage](../../synth-rs/README.md), [frontend grammar](../../synth-rs/crates/sv-frontend/SUBSET.md), [elaboration](../../synth-rs/crates/elaborate/README.md) and [passes](../../synth-rs/crates/passes/README.md) give the implementation details.

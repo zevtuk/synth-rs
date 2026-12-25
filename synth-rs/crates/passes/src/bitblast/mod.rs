@@ -5,6 +5,7 @@ mod logic;
 mod sequential;
 mod shift;
 
+use crate::{NetlistStats, ProofStatus};
 use ir::{
     BitBuilder, BitCellKind, BitError, BitId, BitNetlist, Cell, SignalId, SourceSpan, WordNetlist,
 };
@@ -31,6 +32,9 @@ pub struct BitLowerStats {
     pub word_bits: usize,
     pub bit_cells: usize,
     pub bits: usize,
+    pub registers: usize,
+    pub depth: usize,
+    pub proof: ProofStatus,
 }
 
 /// Lower a complete word netlist using the default one-million-bit budget.
@@ -86,12 +90,16 @@ impl BitLowerPass {
         }
         let result = builder.finish()?;
         result.validate()?;
+        let measured = NetlistStats::measure(&result);
         let stats = BitLowerStats {
             options: *self,
             word_cells: m.cells.len(),
             word_bits,
-            bit_cells: result.module.cells.len(),
-            bits: result.module.bits.len(),
+            bit_cells: measured.cells,
+            bits: measured.bits,
+            registers: measured.registers,
+            depth: measured.depth,
+            proof: ProofStatus::NotProven,
         };
         Ok((result, stats))
     }

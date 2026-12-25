@@ -19,7 +19,7 @@ pub struct NetlistStats {
 }
 
 impl NetlistStats {
-    fn measure(net: &BitNetlist) -> Self {
+    pub(crate) fn measure(net: &BitNetlist) -> Self {
         let mut stats = Self {
             cells: net.module.cells.len(),
             bits: net.module.bits.len(),

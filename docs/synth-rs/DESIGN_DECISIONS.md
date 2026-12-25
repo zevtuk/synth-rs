@@ -1,6 +1,6 @@
-# Design decisions through M3.8
+# Design decisions through M3
 
-[Resume guide](RESUME.md) · [Next work](M3_REMAINING.md) · [Curriculum](CURRICULUM.md) · [IR contract](IR_SPEC.md)
+[Resume guide](RESUME.md) · [M3 completion](M3_REMAINING.md) · [Curriculum](CURRICULUM.md) · [IR contract](IR_SPEC.md)
 
 This record consolidates the project brief, milestone discussions, reviews
 and the state of the code on 2026-12-25. It distinguishes user direction,
@@ -76,8 +76,8 @@ Paths below start in [the workspace's crates directory](../../synth-rs/crates).
 | `sv-frontend` | `src/{span,diagnostic,token,lexer,ast}.rs`, `src/parser/`. Syntax and subset diagnostics only. |
 | `ir` | `word.rs`, `builder.rs`, `validate.rs`, `bit.rs`, `bit_builder.rs`, `bit_validate.rs`, `diagnostic.rs`, `topology.rs` under `src/`. Shared types and validators independent of the parser. |
 | `elaborate` | `src/{scope,constant,width,expr,lower,comb,sequential,hierarchy}.rs`. Connects AST to word IR. Uses `num-bigint` and `num-traits`. |
-| `passes` | `src/bitblast/`, `const_prop.rs`, `dce.rs`, `stats.rs` under `src/`. Production dependency is `ir`. Frontend and elaboration are test dependencies. |
-| `emit` | `src/lib.rs` converts validated IR to deterministic text. Production dependency is `ir`. |
+| `passes` | `src/bitblast/`, `const_prop.rs`, `dce.rs`, `hashing.rs`, `stats.rs` under `src/`. Production dependency is `ir`. Frontend and elaboration are test dependencies. |
+| `emit` | `src/lib.rs` and `src/bit.rs` convert validated IR to deterministic text. Production dependency is `ir`. |
 | `cli` | Cargo package `synth-rs-cli`, binary `synth-rs`, script and file orchestration in `src/main.rs`. |
 | `techlib` | Placeholder for future Liberty and technology models. AIG and mapped types and several pass markers are also placeholders. |
 
@@ -212,7 +212,7 @@ successful commands remain effective. A failed write must leave a previous
 target intact. The strict structural library-cell output requirements
 apply to future mapped emission. See [CLI regression tests](../../synth-rs/crates/cli/tests/pipeline.rs).
 
-## 5. M3 outcomes through step 8
+## 5. M3 outcomes
 
 ### M3.1–2 · Bit IR, builder and ordering
 
@@ -286,6 +286,25 @@ depth and changes. No hidden I/O or mutation of the supplied netlist.
 `ProofStatus::NotProven` is intentional pending M4. See the
 [pass guide](../../synth-rs/crates/passes/README.md) and
 [tests](../../synth-rs/crates/passes/tests).
+
+### M3.9–10 · Sharing and simulation
+
+Use the first matching combinational driver in the validated list.
+Hash tables serve only for lookup. Full keys compare the primitive variant
+and resolved input IDs, canonicalizing commutative pairs. This makes
+sharing propagate through multiple levels in one traversal. There is no
+Boolean rewriting or implicit DCE. Redirect output loads and register
+inputs after the walk because registers may precede their drivers.
+Keep each Q independent even when two registers have identical inputs.
+For M4, match ports by position and name and registers by stable identity.
+A D pin can now reference a different bit with the same function.
+
+The CLI retains words so bit experiments can restart. A new successful
+synthesis invalidates the previous bit result and its statistics.
+Both simulation emitters share clocked-process rendering. Bit emission
+references input pins directly and drives output positions separately so
+aliases never create additional drivers. The harness checks the emission
+mode and runs one bench per design on all four representations.
 
 ## 6. Rules for extensions
 

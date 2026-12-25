@@ -1,4 +1,7 @@
-//! Deterministic simulation Verilog for validated word-level IR (§8.4).
+//! Deterministic simulation Verilog for validated word and bit IR (§8.4).
+mod bit;
+pub use bit::emit_bit_verilog;
+
 use ir::{
     BinaryOp as B, CellKind as Cell, CompareOp as C, Direction, Edge, ExtendKind, Polarity,
     ResetKind, Signal, SignalId, UnaryOp as U, WordError, WordNetlist,
@@ -26,10 +29,15 @@ pub fn emit_verilog(net: &WordNetlist) -> Result<String, WordError> {
     let mut reserved = BTreeSet::new();
     for p in &m.ports {
         reserved.insert(p.name.as_str());
-        names.insert(p.signal, identifier(&p.name, p.span.as_ref())?);
+        names.insert(p.signal, identifier("word", &p.name, p.span.as_ref())?);
     }
     let mut out = String::from("// synth-rs: word-level simulation netlist (unmapped)\n");
-    writeln!(out, "module {}(", identifier(&m.name, m.span.as_ref())?).unwrap();
+    writeln!(
+        out,
+        "module {}(",
+        identifier("word", &m.name, m.span.as_ref())?
+    )
+    .unwrap();
     for (i, p) in m.ports.iter().enumerate() {
         let dir = match p.direction {
             Direction::Input => "input",
@@ -146,40 +154,72 @@ pub fn emit_verilog(net: &WordNetlist) -> Result<String, WordError> {
         else {
             continue;
         };
-        let edge = match clk_edge {
-            Edge::Posedge => "posedge",
-            Edge::Negedge => "negedge",
-        };
-        write!(out, "  always @({edge} {}", n(clk)).unwrap();
-        if let Some(r) = reset.as_ref().filter(|r| r.kind == ResetKind::Async) {
-            let edge = if r.active == Polarity::High {
-                "posedge"
-            } else {
-                "negedge"
-            };
-            write!(out, " or {edge} {}", n(&r.rst)).unwrap();
-        }
-        out.push_str(") begin\n    ");
-        if let Some(r) = reset {
-            let inv = if r.active == Polarity::Low { "!" } else { "" };
-            writeln!(
-                out,
-                "if ({inv}{}) {} <= {}'b{};",
-                n(&r.rst),
-                n(q),
-                r.value.len(),
-                r.value
-            )
-            .unwrap();
-            out.push_str("    else ");
-        }
-        if let Some(en) = en {
-            write!(out, "if ({}) ", n(en)).unwrap();
-        }
-        writeln!(out, "{} <= {};\n  end", n(q), n(d)).unwrap();
+        emit_dff(
+            &mut out,
+            *clk_edge,
+            n(clk),
+            n(q),
+            n(d),
+            en.as_ref().map(n),
+            reset.as_ref().map(|r| Reset {
+                kind: r.kind,
+                active: r.active,
+                rst: n(&r.rst),
+                value: &r.value,
+            }),
+        );
     }
     out.push_str("endmodule\n");
     Ok(out)
+}
+
+struct Reset<'a> {
+    kind: ResetKind,
+    active: Polarity,
+    rst: &'a str,
+    value: &'a str,
+}
+
+fn emit_dff(
+    out: &mut String,
+    clk_edge: Edge,
+    clk: &str,
+    q: &str,
+    d: &str,
+    en: Option<&str>,
+    reset: Option<Reset<'_>>,
+) {
+    let edge = match clk_edge {
+        Edge::Posedge => "posedge",
+        Edge::Negedge => "negedge",
+    };
+    write!(out, "  always @({edge} {}", clk).unwrap();
+    if let Some(r) = reset.as_ref().filter(|r| r.kind == ResetKind::Async) {
+        let edge = if r.active == Polarity::High {
+            "posedge"
+        } else {
+            "negedge"
+        };
+        write!(out, " or {edge} {}", r.rst).unwrap();
+    }
+    out.push_str(") begin\n    ");
+    if let Some(r) = reset {
+        let inv = if r.active == Polarity::Low { "!" } else { "" };
+        writeln!(
+            out,
+            "if ({inv}{}) {} <= {}'b{};",
+            r.rst,
+            q,
+            r.value.len(),
+            r.value
+        )
+        .unwrap();
+        out.push_str("    else ");
+    }
+    if let Some(en) = en {
+        write!(out, "if ({}) ", en).unwrap();
+    }
+    writeln!(out, "{} <= {};\n  end", q, d).unwrap();
 }
 
 fn declaration(s: &Signal, register: bool) -> String {
@@ -193,11 +233,15 @@ fn declaration(s: &Signal, register: bool) -> String {
     format!("{kind}{sign}{range}")
 }
 
-fn identifier(name: &str, span: Option<&ir::SourceSpan>) -> Result<String, WordError> {
+fn identifier(
+    layer: &'static str,
+    name: &str,
+    span: Option<&ir::SourceSpan>,
+) -> Result<String, WordError> {
     if name.is_empty() || !name.bytes().all(|c| c.is_ascii_graphic()) {
         return Err(WordError {
             code: "E_ID",
-            layer: "word",
+            layer,
             message: format!("unrepresentable Verilog identifier {name:?}"),
             span: span.cloned(),
             notes: vec![],

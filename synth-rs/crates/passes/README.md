@@ -1,4 +1,4 @@
-# Bit lowering and optimization (M3.3–M3.8)
+# Bit lowering and optimization (M3.3–M3.10)
 
 Call `passes::bitblast(&word)` for a new validated bit netlist and
 `BitLowerStats`. The input is immutable. The default budget is 1,000,000
@@ -25,8 +25,7 @@ clock, edge, optional reset signal and polarity, and optional active-high
 enable. Reset values are read from the least significant end of the word
 literal. The bit netlist preserves feedback through state elements.
 
-The library now lowers every word cell. The CLI still emits the M2 word
-netlist until M3.10.
+The [CLI](../../README.md) exposes each pass and can emit either IR for simulation.
 
 Run from the Cargo workspace with Icarus and vvp available for the ignored tests.
 
@@ -46,9 +45,10 @@ samples both clock edges and between edges. Formal equivalence starts at M4.
 let (bits, lowering) = passes::bitblast(&word)?;
 let (folded, propagation) = passes::const_prop(&bits)?;
 let (live, removal) = passes::dce(&folded)?;
+let (shared, merges) = passes::hashing(&live)?;
 ```
 
-Both passes validate before and after transforming a private copy.
+All three optimizations validate before and after transforming a private copy.
 Constant propagation simplifies gates in topological order, bypassing
 buffers on combinational inputs and retaining each destination ID.
 Register outputs remain unknown even when the register inputs are constant.
@@ -56,11 +56,20 @@ DCE walks the validated cell list in reverse from every output and all
 register pins. It preserves unused inputs, unobserved registers, and all
 surviving IDs and source locations. IDs may have gaps after removal.
 
-Each pass reports cell, bit and register counts, combinational depth and
+Hashing keeps the first combinational driver in validated dependency order.
+Its key combines the primitive kind with resolved input IDs. Sorting the
+two operands of commutative gates allows `a & b` and `b & a` to share.
+Mux operands stay ordered. Each merged driver and its bit disappear.
+Consumers, output positions and DFF inputs refer to the surviving bit.
+Q bits remain independent. Changes count merges, excluding load edits.
+There is no hidden cleanup pass. A different Boolean decomposition can
+compute the same value and still have a different key.
+
+Each optimization reports cell, bit and register counts, combinational depth and
 the number of cells rewritten or removed. Depth counts buffers as one stage
 and constants, primary inputs and register outputs as zero. The statistics
 do not estimate mapped area or timing. Proof status remains `NotProven`.
 
 Run `cargo test --locked -p passes -- --include-ignored --nocapture` to
-exercise the targeted pass tests and compare both intermediate netlists
+exercise the targeted pass tests and compare all three results
 against the original on the vector and trace suites.

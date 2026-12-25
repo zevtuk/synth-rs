@@ -101,3 +101,65 @@ fn differential_smoke() {
         .unwrap()
         .success());
 }
+
+#[test]
+fn bit_session_restarts_and_writes_atomically() {
+    let dir = std::env::temp_dir().join(format!("synth-bits-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(
+        dir.join("in.sv"),
+        "module m(input a,b, output [1:0] y); assign y={a&b,b&a}; endmodule",
+    )
+    .unwrap();
+    fs::write(dir.join("out.v"), "previous").unwrap();
+    fs::create_dir(dir.join("existing")).unwrap();
+    for verb in ["bitblast", "const_prop", "dce", "hashing"] {
+        let prefix = if verb == "bitblast" {
+            "read_verilog in.sv"
+        } else {
+            "read_verilog in.sv; synth"
+        };
+        reject(
+            &dir,
+            &format!("{prefix}; {verb}; write_verilog out.v"),
+            "requires",
+        );
+        reject(
+            &dir,
+            &format!("read_verilog in.sv; synth; bitblast; {verb} extra; write_verilog out.v"),
+            "usage",
+        );
+    }
+    for path in ["existing", "missing/out.v"] {
+        reject(
+            &dir,
+            &format!("read_verilog in.sv; synth; bitblast; hashing; write_verilog {path}"),
+            "E_IO",
+        );
+    }
+    assert_eq!(fs::read_to_string(dir.join("out.v")).unwrap(), "previous");
+    assert_eq!(fs::read_dir(&dir).unwrap().count(), 3);
+    let output = script(
+        &dir,
+        "read_verilog in.sv; synth; bitblast; write_verilog a.v;
+        const_prop; dce; hashing; stat; write_verilog out.v;
+        bitblast; stat; write_verilog b.v; const_prop; dce; hashing; write_verilog c.v;
+        synth; stat; write_verilog word.v",
+    );
+    assert!(output.status.success(), "{output:?}");
+    let stats = String::from_utf8(output.stdout).unwrap();
+    assert_eq!(stats.matches("bitblast:").count(), 2);
+    for verb in ["const_prop:", "dce:", "hashing:"] {
+        assert_eq!(stats.matches(verb).count(), 1);
+    }
+    assert!(stats
+        .lines()
+        .any(|l| l.starts_with("hashing:") && l.contains("changes 2 proof NotProven")));
+    let read = |name: &str| fs::read_to_string(dir.join(name)).unwrap();
+    assert_eq!(read("a.v"), read("b.v"));
+    assert_eq!(read("out.v"), read("c.v"));
+    assert_ne!(read("a.v"), read("out.v"));
+    assert!(read("out.v").starts_with("// synth-rs: bit-level"));
+    assert!(read("word.v").starts_with("// synth-rs: word-level"));
+    fs::remove_dir_all(dir).unwrap();
+}

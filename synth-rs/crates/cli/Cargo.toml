@@ -9,6 +9,7 @@ path = "src/main.rs"
 
 [dependencies]
 ir = { path = "../ir" }
+passes = { path = "../passes" }
 emit = { path = "../emit" }
 sv-frontend = { path = "../sv-frontend" }
 elaborate = { path = "../elaborate" }

@@ -1,12 +1,10 @@
 # Finishing M3
 
-[Start here](RESUME.md) · [Decisions through M3.8](DESIGN_DECISIONS.md) · [Curriculum §5](CURRICULUM.md) · [IR spec §§5 and 8](IR_SPEC.md)
+[Start here](RESUME.md) · [Decisions through M3](DESIGN_DECISIONS.md) · [Curriculum §5](CURRICULUM.md) · [IR spec §§5 and 8](IR_SPEC.md)
 
-**Status at handoff.** These are the two pending steps of the M3 brief.
-The user has requested a handoff. Wait for an implementation request
-before starting them. The outcomes and safety properties below come from
-the milestone plan. Specific rewiring strategies and CLI state choices
-are proposals for the next implementer.
+**M3.9 and M3.10 complete.** The original brief
+below records the acceptance criteria. See [decisions](DESIGN_DECISIONS.md)
+for the selected designs and [verification](RESUME.md) for measured results.
 
 | Pair | Outcome | Status |
 |---|---|---|
@@ -14,10 +12,10 @@ are proposals for the next implementer.
 | M3.3–4 | Wiring, reductions, muxes, logic, arithmetic | Committed in `e6d2cac` |
 | M3.5–6 | Comparisons, shifts and DFFs, full word-to-bit integration | Committed in `e6d2cac` |
 | M3.7–8 | Constant propagation and dead-code elimination | Committed in `e6d2cac` |
-| M3.9 | Deterministic structural hashing | Pending |
-| M3.10 | Pass orchestration, statistics, bit simulation Verilog and regressions | Pending |
+| M3.9 | Deterministic structural hashing | Complete |
+| M3.10 | Pass orchestration, statistics, bit simulation Verilog and regressions | Complete |
 
-## Current entry points
+## Library entry points
 
 From the Cargo workspace, inspect [passes/src](../../synth-rs/crates/passes/src),
 [bit IR](../../synth-rs/crates/ir/src/bit.rs),
@@ -28,15 +26,16 @@ From the Cargo workspace, inspect [passes/src](../../synth-rs/crates/passes/src)
 let (bits, lower_stats) = passes::bitblast(&word)?;
 let (folded, propagation_stats) = passes::const_prop(&bits)?;
 let (live, removal_stats) = passes::dce(&folded)?;
+let (shared, merge_stats) = passes::hashing(&live)?;
 ```
 
 Each call takes immutable input. `BitLowerPass::run` supports a custom
-bit budget. Both cleanup passes call `stats::run_pass`, which validates,
+bit budget. All three optimizations call `stats::run_pass`, which validates,
 clones, transforms, validates again and measures before/after counts.
 The closure returns a changed-cell count. Extend that helper deliberately
 if a new pass needs fallible logic. Its proof status remains `NotProven`.
 
-## M3.9 · Structural hashing
+## Original brief for M3.9 · Structural hashing
 
 **Goal.** Share identical primitive networks deterministically. Example:
 `a & b` and `b & a` can feed different consumers from one AND gate. A
@@ -75,11 +74,9 @@ runs. Include a known count reduction. Compare outputs and DFF data and
 control functions for matched primary inputs and state. Validate the
 result. Preserve the M3.7–8 checks when extending the test pipeline.
 
-## M3.10 · CLI and differential simulation
+## Original brief for M3.10 · CLI and differential simulation
 
-The following script was proposed during the M3 brief. Only its M2 verbs
-work at the checkpoint. The four new verbs and their exact behavior need
-implementation and documentation.
+This script now runs from the Cargo workspace.
 
 ```sh
 target/debug/synth-rs -p "read_verilog examples/and_gate.sv; synth; bitblast; stat; const_prop; dce; hashing; stat; write_verilog build/optimized.v"
@@ -107,14 +104,14 @@ target/debug/synth-rs -p "read_verilog examples/and_gate.sv; synth; bitblast; st
   nonblocking updates, reset priority, edge, polarity, enable and hold.
   Keep the existing atomic file replacement and error behavior.
 - **Regression harness.** [diff_test.sh](../../synth-rs/scripts/diff_test.sh)
-  currently checks a word-specific marker. Preserve that check for M2
+  originally checked a word-specific marker. Preserve that check for M2
   and add a distinct bit-mode assertion so word fallback cannot pass a
   bit test. Test source, word, lowered bit and optimized bit Verilog with
   the same self-checking bench. Keep the binary override and custom inputs.
   Use the AND gate, [controls](../../synth-rs/examples/controls.sv),
   [comb and bank](../../synth-rs/crates/elaborate/tests/fixtures) and the
   mixed-width arithmetic fixture in
-  [bitblast.rs](../../synth-rs/crates/passes/tests/bitblast.rs).
+  [datapath.sv](../../synth-rs/examples/datapath.sv).
 - **Evidence.** Extend `stages()` and the bank trace to include hashing.
   Use the independent test-only simulator under `tests/support/`. Its
   vectors use u128 and dense builder IDs with holes. Avoid allocating a

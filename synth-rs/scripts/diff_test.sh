@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compare behavioral RTL and the emitted word netlist with one testbench.
+# Compare behavioral RTL and word, lowered bit and optimized bit netlists with one testbench.
 # Usage: scripts/diff_test.sh [source [testbench [top]]]
 # Set SYNTH_RS to test a specific executable.
 set -euo pipefail
@@ -31,33 +31,43 @@ trap 'rm -rf "$work"' EXIT
 
 compare_design() {
   local source=$1 tb=$2 top=${3:-} synth=synth
-  local net="$work/word.sv"
+  local word="$work/word.sv" lowered="$work/lowered.sv" optimized="$work/optimized.sv"
   [[ -f "$source" ]] || source="$ROOT/$source"
   [[ -f "$tb" ]] || tb="$ROOT/$tb"
   if [[ -n "$top" ]]; then synth="synth -top $top"; fi
-  rm -f "$net"
-  "$SYNTH_RS" -p "read_verilog $source; $synth; stat; write_verilog $net"
-  grep -q '^// synth-rs: word-level simulation netlist' "$net" || {
-    echo "error: expected word-level Verilog" >&2
-    exit 1
-  }
-  local kind design
-  for kind in original emitted; do
+  rm -f "$word" "$lowered" "$optimized"
+  "$SYNTH_RS" -p "read_verilog $source; $synth; write_verilog $word;
+    bitblast; write_verilog $lowered; const_prop; dce; hashing; stat; write_verilog $optimized"
+  local kind design level
+  for kind in original word lowered optimized; do
     design="$source"
-    if [[ "$kind" == emitted ]]; then design="$net"; fi
+    if [[ "$kind" != original ]]; then
+      design="$work/$kind.sv"
+      level=bit
+      if [[ "$kind" == word ]]; then level=word; fi
+      grep -q "^// synth-rs: $level-level simulation netlist" "$design" || {
+        echo "error: expected $level-level Verilog for $kind" >&2
+        exit 1
+      }
+    fi
     iverilog -g2012 -gstrict-expr-width -o "$work/test.vvp" "$design" "$tb"
     vvp -N "$work/test.vvp" | tee "$work/$kind.out"
     grep -q '^PASS' "$work/$kind.out" || {
       echo "error: $kind simulation did not report PASS" >&2
       exit 1
     }
+    if [[ "$kind" != original ]]; then
+      diff -u "$work/original.out" "$work/$kind.out"
+    fi
   done
-  diff -u "$work/original.out" "$work/emitted.out"
 }
 
 if (( $# == 0 )); then
   compare_design examples/and_gate.sv examples/tb_and_gate.sv
   compare_design examples/controls.sv examples/tb_controls.sv controls
+  compare_design examples/datapath.sv examples/tb_datapath.sv
+  compare_design crates/elaborate/tests/fixtures/comb.sv examples/tb_comb.sv
+  compare_design crates/elaborate/tests/fixtures/bank.sv examples/tb_bank.sv bank
 elif (( $# <= 3 )); then
   compare_design "$1" "${2:-examples/tb_and_gate.sv}" "${3:-}"
 else

@@ -4,10 +4,12 @@ pub use bitblast::{bitblast, BitLowerPass, BitLowerStats};
 
 mod const_prop;
 mod dce;
+mod hashing;
 mod stats;
 
 pub use const_prop::const_prop;
 pub use dce::dce;
+pub use hashing::hashing;
 pub use stats::{NetlistStats, PassStats, ProofStatus};
 
 /// Placeholder for word-level optimization passes.

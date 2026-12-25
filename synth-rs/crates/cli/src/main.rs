@@ -1,4 +1,4 @@
-//! Script interface to the M2 word-level synthesis pipeline.
+//! Script interface to the word and bit synthesis pipeline.
 use std::env;
 use std::fs;
 use std::io::Write;
@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process;
 
 const USAGE: &str = "\
-synth-rs - Rust RTL synthesis tool (word-level simulation)
+synth-rs - Rust RTL synthesis tool (word and bit simulation)
 
 USAGE:
     synth-rs -h | --help
@@ -21,8 +21,12 @@ OPTIONS:
 COMMANDS:
     read_verilog <file>   Read a SystemVerilog file into the design state
     synth [-top <name>]   Elaborate and validate one top (required for multiple modules)
-    stat                  Report source and word-level statistics
-    write_verilog <file>  Write unmapped simulation Verilog after synth
+    bitblast              Start or restart bit lowering from the word netlist
+    const_prop            Simplify constants and aliases after bitblast
+    dce                   Remove dead combinational logic after bitblast
+    hashing               Share identical combinational gates after bitblast
+    stat                  Report source, word and active bit pass statistics
+    write_verilog <file>  Write active word or bit simulation Verilog after synth
 
 Scripts are split on ';'. Empty statements are ignored. Quoting, escapes,
 comments, and variable expansion are unsupported. Exit codes: 0
@@ -34,6 +38,13 @@ struct Design {
     source: Option<String>,
     filename: Option<String>,
     net: Option<ir::WordNetlist>,
+    bits: Option<BitDesign>,
+}
+
+struct BitDesign {
+    net: ir::BitNetlist,
+    lowering: passes::BitLowerStats,
+    history: Vec<passes::PassStats>,
 }
 
 fn main() {
@@ -109,6 +120,7 @@ fn execute_command(line: &str, design: &mut Design) -> Result<(), String> {
     match verb {
         "read_verilog" => cmd_read_verilog(&args, design),
         "synth" => cmd_synth(&args, design),
+        "bitblast" | "const_prop" | "dce" | "hashing" => cmd_bit(verb, &args, design),
         "stat" => cmd_stat(&args, design),
         "write_verilog" => cmd_write_verilog(&args, design),
         _ => Err(format!("E_CLI: unknown command '{}'", verb)),
@@ -149,6 +161,40 @@ fn cmd_synth(args: &[&str], design: &mut Design) -> Result<(), String> {
     .map_err(|e| e.to_string())?;
     println!("synth: validated word netlist for '{}'", net.module.name);
     design.net = Some(net);
+    design.bits = None;
+    Ok(())
+}
+
+fn cmd_bit(verb: &str, args: &[&str], design: &mut Design) -> Result<(), String> {
+    if !args.is_empty() {
+        return Err(format!("E_CLI: usage: {verb}"));
+    }
+    let pass = match verb {
+        "bitblast" => {
+            let word = design
+                .net
+                .as_ref()
+                .ok_or("E_CLI: bitblast requires a successful synth")?;
+            let (net, lowering) = passes::bitblast(word).map_err(|e| e.to_string())?;
+            design.bits = Some(BitDesign {
+                net,
+                lowering,
+                history: Vec::new(),
+            });
+            return Ok(());
+        }
+        "const_prop" => passes::const_prop,
+        "dce" => passes::dce,
+        "hashing" => passes::hashing,
+        _ => unreachable!(),
+    };
+    let bits = design
+        .bits
+        .as_mut()
+        .ok_or_else(|| format!("E_CLI: {verb} requires bitblast"))?;
+    let (net, stats) = pass(&bits.net).map_err(|e| e.to_string())?;
+    bits.net = net;
+    bits.history.push(stats);
     Ok(())
 }
 
@@ -175,6 +221,19 @@ fn cmd_stat(args: &[&str], design: &Design) -> Result<(), String> {
             registers
         );
     }
+    if let Some(bits) = &design.bits {
+        let l = bits.lowering;
+        println!(
+            "bitblast: word cells {} bits {} -> bit cells {} bits {} registers {} depth {} max_bits {} proof {:?}",
+            l.word_cells, l.word_bits, l.bit_cells, l.bits, l.registers, l.depth, l.options.max_bits, l.proof
+        );
+        for stats in &bits.history {
+            let (a, b) = (stats.before, stats.after);
+            println!("{}: cells {} -> {} bits {} -> {} registers {} -> {} depth {} -> {} changes {} proof {:?}",
+                stats.pass, a.cells, b.cells, a.bits, b.bits, a.registers, b.registers,
+                a.depth, b.depth, stats.changes, stats.proof);
+        }
+    }
     let stats = ir::source_stats(source);
     println!(
         "source: {} ({} bytes, {} lines)",
@@ -191,7 +250,11 @@ fn cmd_write_verilog(args: &[&str], design: &Design) -> Result<(), String> {
         .net
         .as_ref()
         .ok_or("E_CLI: write_verilog requires a successful synth")?;
-    let output = emit::emit_verilog(net).map_err(|e| e.to_string())?;
+    let output = match &design.bits {
+        Some(bits) => emit::emit_bit_verilog(&bits.net),
+        None => emit::emit_verilog(net),
+    }
+    .map_err(|e| e.to_string())?;
     let path = args[0];
     let out_path = Path::new(path);
     let file_name = match out_path.file_name() {
