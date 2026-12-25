@@ -1,0 +1,949 @@
+# Building an RTL Synthesis Tool in Rust: Curriculum and Field Guide
+
+This curriculum is for a from-scratch, educational RTL-to-standard-cell synthesis
+tool in Rust. Its target is **ASIC standard-cell netlists** produced from a
+deliberately small, well-defined SystemVerilog subset. The emphasis is on
+**mental models, invariants, correctness evidence, and the research landscape**,
+not on collecting ad-hoc source-to-source rewrites.
+
+The companion document [`IR_SPEC.md`](IR_SPEC.md) is the implementable contract
+for every intermediate representation (IR) and lowering boundary. Read this
+document for the map; read `IR_SPEC.md` before writing code for any milestone.
+
+> Status of this curriculum: it describes target architecture and milestones,
+> not implemented functionality. Only what is actually built and tested in the
+> repository may be claimed as working.
+
+---
+
+## 1. How to use this curriculum
+
+Each milestone has the same five fields:
+
+| Field | Purpose |
+| --- | --- |
+| **Goal** | The single capability added at that milestone. |
+| **What to build** | Concrete crates, data structures, passes, and diagnostics. |
+| **Mental model** | The durable idea a learner should retain after the code is forgotten. |
+| **Acceptance tests and evidence** | What must be run and observed, including the correctness oracle. |
+| **AI brief** | A copy-pasteable prompt for briefing an implementation agent. Fill in repository-specific details before use. |
+
+Work in order. Do not start a milestone by weakening the previous milestone's
+tests. The milestone boundaries matter more than the amount of code: a solid
+M2 with a shallow optimization pass is more useful than a broad optimization
+pass built on an unchecked elaborator.
+
+### 1.1 Canonical repository conventions
+
+These names are fixed across this curriculum and `IR_SPEC.md`.
+
+| Convention | Value |
+| --- | --- |
+| Rust workspace | `synth-rs/` with `synth-rs/Cargo.toml` |
+| Crates | `sv-frontend`, `ir`, `elaborate`, `passes`, `techlib`, `emit`, `cli` |
+| Binary | `synth-rs`, built from `cli` |
+| CLI script mode | `synth-rs -p "<stmt>; <stmt>; ..."` |
+| M0 script verbs | `read_verilog`, `synth`, `stat`, `write_verilog` |
+| M0 example | `synth-rs -p "read_verilog a.sv; synth; write_verilog out.sv"` |
+| Differential harness | `synth-rs/scripts/diff_test.sh` |
+| Smoke example | `synth-rs/examples/and_gate.sv` plus a self-checking testbench |
+| IR contract | `docs/synth-rs/IR_SPEC.md`, version `0.1.0-draft` (`ir_version: "0.1"`) |
+
+At M0, `write_verilog` is deliberately an **identity passthrough of the source**
+to prove the CLI, file plumbing, build, and differential harness end to end. It
+is not synthesis. Later milestones replace that passthrough with real lowering
+and emission, and the harness stops comparing bytes and starts comparing
+behavior and equivalence.
+
+### 1.2 The correctness stance
+
+The project uses two complementary oracles, and never treats either as optional:
+
+1. **Behavioral oracle (simulation).** Compile and simulate the original
+   SystemVerilog and the synthesized netlist against independent self-checking
+   testbenches with Icarus Verilog. Simulation finds concrete, time-dependent
+   disagreements and exercises reset and boundary cases.
+2. **Relational oracle (equivalence checking).** From M4 onward, build a miter
+   of the reference and transformed combinational functions, encode it to CNF,
+   and ask SAT whether any input makes outputs differ. UNSAT is evidence of
+   equivalence for the stated boundary; SAT yields a counterexample that must
+   be replayable or explainable.
+
+Simulation alone can miss an input pattern, and equivalence checking alone can
+use the wrong clock/reset or boundary assumptions. Passing tests does not prove
+an implementation meets every requirement; it only provides the evidence that
+was actually run. Never edit an expected value, delete a test, or suppress a
+warning to make a tool look correct.
+
+### 1.3 Research-first stance
+
+For each milestone, ask three questions before coding:
+
+- What mathematical object does this stage manipulate (AST, word DAG, bit DAG,
+  AIG, mapped DAG, timing graph)?
+- What invariant makes that object well formed, and what function or relation
+  must survive the transformation?
+- How do real tools (Yosys/ABC, OpenROAD, CIRCT, commercial synthesis) factor
+  the same problem, and what do they intentionally leave to later stages?
+
+The tool is a **teaching and research vehicle**. It is not a production
+replacement for Design Compiler, Genus, or a Yosys/OpenROAD flow.
+
+---
+
+## 2. The big picture: synthesis is a compiler
+
+Synthesis compiles a behavioral hardware description into a structural netlist
+of library cells. Like a software compiler it has a front end, middle end, and
+back end, but the semantics are different: hardware is concurrent, bit-accurate,
+and stateful, and the object code must preserve behavior for every input and
+every clock cycle.
+
+| Stage | Input | Output | Core job |
+| --- | --- | --- | --- |
+| Front end | SystemVerilog text | AST with spans | Lex, parse, and reject anything outside the approved subset |
+| Elaboration | AST + parameters | Word-level netlist | Evaluate constants, resolve widths/signedness, unroll generate, lower processes, flatten hierarchy |
+| Middle end | Word-level or bit-level netlist | Optimized netlist / AIG | Constant propagation, dead-code elimination, structural hashing, AIG rewriting, balancing, SAT sweeping |
+| Technology mapping | Bit-level logic + Liberty subset | Mapped netlist | Cover logic DAG with library cells; attach registers and pins |
+| Timing/area | Mapped netlist + constraints | Reports and optionally constrained remapping | Delay calculation, static timing analysis, area accounting |
+| Emission | Any IR or mapped netlist | Verilog / JSON / BLIF | Serialize for simulation, debug, or another tool without changing meaning |
+
+### 2.1 Layered IR
+
+The IRs are deliberately layered so each stage has a small job and a checkable
+contract:
+
+```text
+SystemVerilog source
+        |
+        v
+[AST]  syntax + spans; no hardware semantics yet
+        |  elaborate: constants, types, processes, hierarchy
+        v
+[Word-level netlist]  multi-bit signals and word cells (add, mux, dff, ...)
+        |  bit-blast: word operations become bit networks
+        v
+[Bit-level netlist]  1-bit wires + const/gate/mux/dff primitives
+        |  lift combinational cones; cut at registers
+        v
+[AIG]  and-inverter graph with complemented edges; combinational
+        |  rewrite, sweep, then cover with library cells
+        v
+[Mapped netlist]  library cell instances + explicit pin connections
+        |  attach delays/constraints, emit
+        v
+Verilog netlist / reports / evidence
+```
+
+**Lowering** means a semantics-preserving transformation from a more abstract
+layer to a more concrete layer. A lowering must state:
+
+- which source constructs it accepts and which it rejects;
+- what function or sequential relation it preserves;
+- how state elements, clocks, resets, enables, widths, and signedness map;
+- what invariants the output satisfies;
+- what evidence (simulation, validation, equivalence proof) establishes the
+  contract for the tested scope.
+
+Lowering is not just "expanding syntax". Elaboration is where most of
+SystemVerilog's semantic complexity is resolved; after elaboration, optimization
+passes can reason about a small, explicit DAG.
+
+### 2.2 The rule that keeps the layers honest
+
+No layer may silently change width, signedness, reset behavior, or state count.
+If a construct cannot be represented exactly in the target layer, the tool must
+return a diagnostic with a source span, not approximate it. Examples: inferring
+a latch for incomplete combinational assignment, tying an undriven net to zero,
+treating `X` as `0`, dropping an unsupported `casex`, or mapping a flip-flop
+with an unsupported reset into a different reset style.
+
+---
+
+## 3. Nine core mental models
+
+These are the load-bearing ideas. If an implementation detail is forgotten,
+these should remain.
+
+| # | Mental model | What it means in practice | Common misconception |
+| --- | --- | --- | --- |
+| 1 | **Elaboration is constant folding + lowering + flattening** | SystemVerilog is resolved into one explicit word-level DAG per top module. Parameters and generate are compile-time; width/sign conversion becomes explicit cells; `if`/`case` in combinational code becomes muxes; `always_ff` becomes `dff` cells; hierarchy disappears. | "Parsing and elaboration are the same step." No: the parser preserves syntax; elaboration resolves semantics. |
+| 2 | **Every register has an explicit clock/reset policy** | Each state bit names its clock, active edge, reset kind (none/sync/async), reset polarity, reset value, and optional enable. No inferred clocks, generated clocks, latches, or implicit power-up state. | "A `reg` is just a variable." In hardware it is state with clock and reset semantics. |
+| 3 | **A netlist is a DAG; state cuts the cycles** | Combinational logic is a directed acyclic graph from drivers to loads. Registers connect the output of one combinational cone to the input of another, creating sequential feedback only across state elements. | "The whole netlist must be acyclic." Only the combinational graph is; Q-to-D paths through a flip-flop are legal feedback. |
+| 4 | **Boolean optimization happens on AIGs and cut functions** | After bit-blasting, logic is an and-inverter graph. Structural hashing gives a canonical representation for a construction, rewriting and balancing reduce nodes/depth, and SAT sweeping proves internal equivalences before merging. | "Optimization is local peephole cleanup on words." The high-value wins happen on bit-level Boolean DAGs. |
+| 5 | **Technology mapping is DAG covering over cuts** | Enumerate small-input cuts of the logic DAG, compute each cut's truth table/Boolean function, find library cells that implement it, then choose a cover minimizing area/delay while respecting fanout. | "Mapping is one-to-one replacement of gates with cells." A cell can cover several gates, and one gate can feed several cells. |
+| 6 | **Correctness is a relation, proved by miter + SAT** | Two circuits are compared by driving both with the same inputs, XORing corresponding outputs (the miter), and asking SAT for a difference. UNSAT means no distinguishing input exists in the encoded model; SAT gives a witness. | "They simulate the same on my tests, so they are equivalent." Tests are samples; the miter quantifies over all inputs in the model. |
+| 7 | **Timing is longest-path analysis on a timing graph** | With cell arcs and net loads, arrival times propagate forward, required times backward, and slack is the difference. Timing is a static graph computation, not a simulation measurement. | "A long simulation will show the critical path." Simulation only exercises the paths it sensitizes; STA covers structural paths. |
+| 8 | **Area, timing, and power are coupled tradeoffs** | Faster cells and duplicated drivers cost area and power; upsizing helps delay but raises capacitance; restructuring changes depth and switching. Mapping needs an objective and constraints, not one universal optimum. | "Optimization just minimizes gate count." Minimum area may miss timing; minimum delay may explode area and power. |
+| 9 | **Synthesis is not signoff** | Synthesis produces a logically equivalent gate-level netlist and estimates. Physical design, STA with extracted parasitics, IR drop, EM, DFT/scan, low-power intent, and foundry signoff are separate steps with separate evidence. | "It passes synthesis and simulation, so it is tape-out ready." No. Synthesis is one bounded transformation in a much larger flow. |
+
+### 3.1 Elaboration: the hardest "front-end" work
+
+Elaboration resembles a partial evaluator for a hardware language. Parameters
+and `generate` conditions must be evaluated before hierarchy can be flattened.
+Expression widths and signedness must be resolved according to the language
+rules, and the result must be made explicit because the word-level IR has no
+implicit coercion. Procedural blocks must be converted to dataflow: a complete
+combinational process becomes mux/logic networks; an incomplete one is a latch
+and must be rejected; a clocked process becomes `dff` cells plus next-state
+logic. Hierarchy flattening must preserve port connections and produce stable,
+non-colliding names.
+
+### 3.2 Sequential semantics are a boundary, not an afterthought
+
+Combinational equivalence is a function from inputs to outputs. Sequential
+equivalence is a relation over traces, initialized by reset and clocked by
+edges. Keep these separate in your mind and in the IR: registers are cut
+points for combinational AIG work, and sequential proof obligations (bounded
+depth, reset assumptions, state correspondence) must be stated explicitly when
+registers are transformed.
+
+---
+
+## 4. Research and industry landscape
+
+The point of this section is orientation: know which ideas are mature, where
+they live in real tools, and what is research rather than a solved default.
+
+### 4.1 Open-source synthesis stacks
+
+| Project | Role | What to learn from it |
+| --- | --- | --- |
+| **Yosys** | Open synthesis framework with RTLIL, front ends, pass manager, and many optimization/techmap passes. | Clean separation of front end, coarse/fine IR, pass scripting, `stat`, `equiv_*`, `miter`, `techmap`, and `abc` integration. The `synth-rs` pass pipeline is intentionally a small echo of this architecture. |
+| **ABC** | Berkeley logic synthesis and verification system. | AIG as a compact Boolean DAG, structural hashing, rewriting, balancing, SAT sweeping, cut-based technology mapping, and `cec`/equivalence commands. Most advanced open combinational optimization ideas land here first. |
+| **OpenROAD / OpenROAD-flow-scripts (ORFS)** | Open physical implementation flow around synthesis, floorplanning, placement, CTS, routing, and STA. | How logical synthesis hands off a netlist, SDC, and libraries to physical design; why synthesis estimates are not final timing. RTL-to-GDS flows orchestrate multiple tools rather than one monolithic binary. |
+| **OpenLane** | Open-source RTL-to-GDS flow (with variants using Yosys and other tools). | Flow reproducibility, design configuration, and the many artifacts beyond a netlist (reports, logs, metrics). Useful as a model for evidence packaging, not as a synthesis algorithm source. |
+| **SymbiYosys / SBY** | Formal verification front end using Yosys and solvers. | How formal properties, bounded/unbounded proofs, and counterexample traces are packaged. Relevant to sequential equivalence and verification harness design. |
+
+### 4.2 Open PDKs and standard-cell libraries
+
+- **SkyWater SKY130**: widely used open 130 nm process PDK with open standard
+  cells and Liberty timing views; the default teaching example for an open
+  RTL-to-GDS flow.
+- **GF180MCU**: GlobalFoundries 180 nm open PDK family, with digital standard
+  cells and I/O/analog offerings.
+- **IHP SG13G2**: open 130 nm BiCMOS PDK with an open digital cell library.
+- **ASAP7**: predictive 7 nm standard-cell/PDK research kit, not a foundry
+  tape-out process, but useful for studying advanced-node cell libraries and
+  design-space exploration.
+
+For this project the PDK matters only through its **Liberty subset**: cell
+names, pins, Boolean functions, area, flip-flop/reset attributes, and timing
+arcs. A Liberty parser is a contract problem first and a performance problem
+later. Never assume a Liberty file is complete or consistent; validate what
+the mapper uses.
+
+### 4.3 Modern SystemVerilog and compiler infrastructure
+
+- **slang**: a modern, high-quality SystemVerilog compiler front end (parsing,
+  elaboration, diagnostics). Study its diagnostics, preprocessing, and type
+  system; do not attempt to match all of IEEE 1800 in this project.
+- **Surelog / UHDM**: a SystemVerilog front end and its unified hardware data
+  model, used in several open flows. UHDM illustrates the value of a stable
+  serialized elaborated model between tools.
+- **CIRCT / MLIR**: compiler infrastructure for hardware with dialects for
+  combinational logic, state, FSMs, and SystemVerilog lowering. Its dialect
+  layering and progressive lowering are a strong conceptual match for this
+  curriculum, even though `synth-rs` uses hand-written Rust IRs rather than
+  MLIR.
+- **RTLIL (Yosys)**: a pragmatic textual/binary IR with cells, wires, and
+  processes. Reading RTLIL dumps is an excellent way to see elaboration and
+  pass effects concretely.
+
+### 4.4 Logic synthesis research threads
+
+- **AIG rewriting and structural hashing** (Brayton, Mishchenko, and the ABC
+  line of work): canonical DAG construction, cut-based local rewriting,
+  balancing for depth, and redundancy removal.
+- **SAT sweeping**: use simulation to find candidate equivalent internal nodes,
+  then prove each candidate with SAT and merge the proven ones. A key bridge
+  between simulation and formal reasoning.
+- **Cut-based technology mapping**: enumerate k-feasible cuts, compute Boolean
+  functions, match against library cells (possibly with pin permutation and
+  inversion), and solve a covering problem on the DAG.
+- **Mockturtle and EPFL benchmarks**: a lightweight C++ logic synthesis library
+  and standard benchmark suites (including AIG/mapped and arithmetic circuits)
+  used to compare optimization and mapping algorithms. Good source of
+  reproducible experiments.
+- **E-graph synthesis (egg, egglog)**: represent many equivalent circuits in an
+  e-graph with rewrite rules and extract a cheapest circuit under a cost model.
+  Promising for exploring rewrite spaces; extraction cost models and rule
+  soundness are the hard parts. Treat as a research extension, not the M5
+  baseline.
+- **ML/RL-guided optimization**: learn pass ordering, rewriting choices, cell
+  selection, or design-space exploration. Results are often benchmark- and
+  library-sensitive. Any learned choice must still be validated by the same
+  equivalence and timing checks; never let a model bypass correctness.
+
+### 4.5 Formal equivalence and verification
+
+Combinational equivalence is mature: miter + SAT, or structural/functional
+matching with SAT for hard points. Tools include ABC's `cec`, Yosys's
+`equiv_*`/`miter` flows with external solvers, and commercial LEC tools
+(Formality, Conformal). Sequential equivalence is harder: state correspondence
+may be unknown, reset assumptions matter, and bounded checks only cover a
+finite depth. For this project, always state the exact equivalence relation,
+reset initialization, and bound; a bounded pass is not a full proof.
+
+### 4.6 Tape-out reality
+
+Production tape-out flows use commercial synthesis (Design Compiler, Genus) or
+mature open flows (for example Yosys/ABC plus OpenROAD/OpenSTA with a qualified
+PDK), followed by physical design, extraction, signoff STA, DRC/LVS, DFT, and
+power/IR/EM checks. This curriculum builds a small synthesizer to learn the
+core transformations and their correctness obligations. Its output must be
+treated as educational or research RTL, and any serious use must include an
+independent equivalence check against the source and a real implementation and
+signoff flow.
+
+---
+
+## 5. Milestones
+
+### M0 - Skeleton, IR contract, and test oracle
+
+**Goal.** Establish a buildable workspace, the IR contract, and a trustworthy
+end-to-end harness before any synthesis algorithm exists.
+
+**What to build.**
+- The `synth-rs/` workspace with all seven crates and the `synth-rs` binary.
+- A minimal script-mode CLI supporting `-p`, `-h`, `--version`, and the M0 verbs
+  `read_verilog`, `synth`, `stat`, `write_verilog`.
+- IR type/serialization skeletons and validators matching `IR_SPEC.md` section 9
+  (only the M0 session path must work).
+- `scripts/diff_test.sh`, `examples/and_gate.sv`, and a self-checking
+  testbench for `and_gate`.
+- M0 `read_verilog` loads source bytes; `synth` is a no-op that requires a
+  loaded source; `stat` prints a minimal summary; `write_verilog` requires one
+  loaded, synthesized source and writes the exact bytes read. This identity
+  passthrough is a harness proof, not a lowering.
+
+**Mental model.** Build the measuring instrument before the experiment. A
+synthesis result is trustworthy only relative to a reference and a repeatable
+comparison; at M0 the reference and result are byte-identical by construction,
+which isolates plumbing bugs from semantic bugs.
+
+**Acceptance tests and evidence.**
+```sh
+cd synth-rs
+cargo build --workspace
+cargo test --workspace
+./target/debug/synth-rs --version
+./target/debug/synth-rs -h
+mkdir -p build/m0
+./target/debug/synth-rs -p "read_verilog examples/and_gate.sv; synth; write_verilog build/m0/out.sv"
+diff -u examples/and_gate.sv build/m0/out.sv
+./scripts/diff_test.sh
+```
+`--version` and `-h` exit 0. The script exits 0, the byte diff is empty, and the
+testbench prints a PASS line with Icarus. A missing input file, unknown verb, or
+malformed script exits nonzero with a diagnostic on stderr and does not write
+the output. Record explicitly that M0 has no equivalence engine and that byte
+identity is the only M0 oracle.
+
+**AI brief.**
+```text
+Implement milestone M0 of synth-rs in this repository, following docs/synth-rs/CURRICULUM.md and docs/synth-rs/IR_SPEC.md exactly. Create the synth-rs/ Cargo workspace with crates sv-frontend, ir, elaborate, passes, techlib, emit, and cli; the binary is synth-rs. Implement the M0 script CLI: -h, --version, and -p with verbs read_verilog, synth, stat, write_verilog. M0 write_verilog MUST be a byte-exact identity passthrough of the single source read by read_verilog; synth is a no-op that requires a loaded source; stat exits 0 with a minimal summary; write_verilog requires a loaded, synthesized source. Unsupported verbs/arity/options must exit nonzero with stderr diagnostics and no output file. Add synth-rs/scripts/diff_test.sh, synth-rs/examples/and_gate.sv, and a self-checking Icarus testbench. Script parsing: statements separated by ';', whitespace-separated tokens, no quoting required at M0. Do not implement a parser or any synthesis pass. Do not edit files outside synth-rs/. Report changed files, commands run, and exact results. Stop and ask if a requirement conflicts.
+```
+
+### M1 - Parser for the approved SystemVerilog subset
+
+**Goal.** Turn source text into a span-preserving AST for a documented,
+synthesis-oriented subset, and reject everything else with precise diagnostics.
+
+**What to build.**
+- Lexer and recursive-descent/precedence parser in `sv-frontend`.
+- AST types for the constructs listed in `IR_SPEC.md` section 3: modules and
+  ports, nets/reg/logic declarations, parameters/localparams, generate
+  regions, continuous assignments, `always_ff`, `always_comb`, statements
+  (blocking/nonblocking assignment, `if`/`else`, `case`, begin/end), expressions
+  (literals, identifiers, unary/binary/ternary, concatenation, bit/part select),
+  and module instantiations.
+- Required spans on every AST node and structured diagnostics. The exact
+  grammar and operator precedence table belong in the milestone's subset
+  document; unsupported syntax is a hard error, never a skipped token.
+
+**Mental model.** The parser is a gatekeeper, not a semantic resolver. It
+records what the designer wrote, including exact locations, and refuses
+anything it cannot represent unambiguously. Ambiguity deferred to later stages
+becomes silent mis-synthesis.
+
+**Acceptance tests and evidence.**
+- A valid corpus covering each supported construct parses and matches Icarus
+  syntax acceptance; snapshots or structural assertions verify AST shape and
+  spans.
+- Invalid and unsupported corpus entries (for example classes, interfaces,
+  `casex`, delays, real types, testbench constructs, unknown attributes) fail
+  with a nonzero exit and file/line/column diagnostic; no panic or silent drop.
+- Precedence, literal sizing/signedness token retention, nested generates, and
+  malformed input have focused unit tests.
+- Parse-only milestone: no equivalence claim; existing M0 harness still passes.
+
+**AI brief.**
+```text
+Implement milestone M1 (SystemVerilog parser) in the sv-frontend crate of synth-rs, following docs/synth-rs/IR_SPEC.md sections 2-3 and the subset list in this brief. Build lexer + parser producing span-carrying AST for: modules/ports, wire/reg/logic declarations, parameter/localparam, generate for/if, continuous assign, always_ff with posedge/negedge clock, always_comb, blocking/nonblocking assignments, if/else, case with default, begin/end, literals, unary/binary/ternary operators, concat, bit/part selects, and module instances. Every AST node must carry a SourceSpan (file, byte offsets, line/column). Unsupported constructs MUST be hard parse errors with a span, never ignored or recovered silently. Add positive and negative tests; compare valid subset acceptance with Icarus where practical. Do not elaborate widths, lower processes, or change other crates. Keep the M0 CLI and diff_test.sh green. Report the exact grammar covered, commands run, and results; ask if the subset is ambiguous.
+```
+
+### M2 - Elaboration to a word-level netlist
+
+**Goal.** Resolve a top module and all hierarchy into one flat word-level
+netlist with explicit widths, signedness, combinational cells, and `dff` cells,
+or reject the design with a precise reason.
+
+**What to build.**
+- `elaborate` producing `ir` word-level IR (`IR_SPEC.md` section 4): constant
+  parameter evaluation, generate unrolling, width/signedness resolution with
+  explicit extend/slice/concat cells, signed/unsigned comparisons, and
+  deterministic name flattening.
+- Lowering of continuous assigns and complete `always_comb` processes to
+  combinational cells/muxes; lower `always_ff` to `dff` cells with explicit
+  clock edge, reset kind/polarity/value, and enable.
+- Detection and hard errors for latches, combinational loops, multiple
+  drivers, undriven signals, unsupported clocks/resets, unresolved instances,
+  and unsupported constructs.
+- A word-level validator and a word-level Verilog emission path sufficient to
+  simulate the netlist with Icarus.
+
+**Mental model.** Elaboration is a partial evaluator followed by lowering and
+flattening. Hardware has no implicit casts: every width change, sign extension,
+mux, and register control must become an explicit IR object whose behavior can
+be simulated and later proved.
+
+**Acceptance tests and evidence.**
+- Word-level invariant validator passes on all accepted outputs.
+- Differential simulation with Icarus: original behavioral source and emitted
+  word-level netlist both pass the same self-checking testbench. Cover reset
+  (sync/async, polarity), enable, wraps at width boundaries, signed and unsigned
+  arithmetic/comparison, nested if/case, parameters/generate, and hierarchy.
+- Negative tests require errors for inferred latch, multi-driver, undriven net,
+  generated/gated clock, unsupported reset value, `X`/`Z`, unresolved module,
+  and unsupported operators; no output is emitted on failure.
+- Formal equivalence is not available until M4; state that limitation in the
+  evidence.
+
+**AI brief.**
+```text
+Implement milestone M2 (elaboration) in the elaborate crate of synth-rs, targeting the word-level IR in docs/synth-rs/IR_SPEC.md section 4. Input: sv-frontend AST for the approved subset. Output: one flat top-level word netlist. Resolve parameters and generate at compile time; resolve all expression widths and signedness and insert explicit copy/extend/slice/concat cells; lower continuous assigns and complete always_comb to combinational cells and muxes; lower always_ff to dff cells with explicit clk edge, reset kind/polarity/value, and enable. Flatten all hierarchy with deterministic collision-free names. Reject latches, incomplete combinational assignments, multiple drivers, undriven signals, combinational loops, derived/gated clocks, illegal resets, X/Z, and unsupported constructs with spans and error codes from IR_SPEC. Add a validator for all word-level invariants, word-level Verilog emission for simulation, and positive/negative tests compared against Icarus behavioral simulation. Do not implement Boolean optimization or technology mapping. Keep M0 and M1 tests passing. Report changed files, assumptions, and exact command output.
+```
+
+### M3 - Bit-blasting, constant propagation, DCE, and structural hashing
+
+**Goal.** Lower the word-level netlist to 1-bit primitives and run the first
+correct, observable-preserving optimization passes.
+
+**What to build.**
+- Bit-level IR (`IR_SPEC.md` section 5) and a bit-blaster for every word cell:
+  constants, bitwise logic, mux, slice/concat/extend, reductions, arithmetic,
+  comparisons, shifts, and per-bit `dff` lowering with shared controls.
+- Bit-level validator: single driver per bit, all loads driven, combinational
+  acyclicity, topological order, legal registers/clocks/resets.
+- Passes in `passes`: constant propagation, dead-code elimination (preserve all
+  state and all logic feeding outputs or state inputs), and structural hashing
+  (deduplicate identical cells/primitive networks deterministically).
+- Statistics (`stat`) for cell/bit counts before and after each pass.
+
+**Mental model.** Bit-blasting removes word-level arithmetic from the
+optimizer's vocabulary. Each bit is a Boolean signal and every word operation
+is a small Boolean network; a netlist is a DAG whose nodes are bit-level
+drivers. Optimization is safe only when it preserves the Boolean function at
+every observable boundary, including next-state and control pins.
+
+**Acceptance tests and evidence.**
+- Bit-level validator passes after bit-blast and after each pass.
+- Exhaustive simulation for all small-width cells and randomized differential
+  simulation against Icarus on the word-level corpus (including arithmetic
+  overflow and signed comparisons).
+- Targeted tests that constant propagation folds a known cone, DCE removes
+  logic that reaches no output or state input while preserving state, and
+  structural hashing merges identical primitives without changing outputs.
+- Negative tests retain all M2 failures. M4 will add SAT equivalence; at M3 the
+  evidence is simulation plus structural invariants, not proof.
+
+**AI brief.**
+```text
+Implement milestone M3 in synth-rs: bit-level IR, bit-blasting, constant propagation, DCE, and structural hashing. Follow docs/synth-rs/IR_SPEC.md section 5 and the pass contract in section 8. Add bit-primitive types (const0/1, buf, not, and2, or2, xor2, nand2, nor2, xnor2, mux2, dff with explicit control) and lower every word-level cell exactly, LSB=0, per-bit dffs sharing clock/reset/enable. Implement a validator for single driver, no undriven loads, combinational DAG acyclicity, and topo order. Implement const_prop, dce (never remove state or logic feeding state inputs/outputs), and bit-level structural hashing as pure passes with stats. Test exhaustively on small widths and differentially against Icarus with self-checking testbenches. No AIG, technology mapping, or SAT yet. Do not weaken M2 negative tests. Report exact stats, commands, and results.
+```
+
+### M4 - Miter, CNF, and SAT equivalence checking
+
+**Goal.** Add the relational correctness oracle: prove combinational equivalence
+of two bit-level netlists or produce a counterexample, and gate all later
+functional passes on it.
+
+**What to build.**
+- An equivalence module in `passes` (no new workspace crate unless explicitly
+  approved): map corresponding primary inputs and outputs, build a miter by
+  XORing each output pair and ORing the differences, encode to CNF with
+  Tseitin variables, and solve with an in-repo SAT solver (CDCL with
+  deterministic decisions and conflict analysis).
+- Result type: `Equivalent` only on UNSAT; `Different` with an input assignment
+  witness on SAT; explicit `Unknown`/timeout is an error, never "equivalent".
+- Counterexample replay: evaluate both circuits on the witness under
+  simulation-compatible semantics; optionally compare with Icarus trace.
+- A reusable script/API for the differential harness to call equivalence on
+  supported cones. Sequential boundaries are cut points with explicit
+  correspondence; sequential equivalence is not claimed at M4.
+
+**Mental model.** Equivalence is a quantified question: does there exist an
+input assignment that separates the outputs? The miter turns that into one
+Boolean formula; CNF encodes it; SAT either proves no assignment exists
+(UNSAT) or exhibits one (SAT). Simulation only suggests candidates and replays
+witnesses.
+
+**Acceptance tests and evidence.**
+- Known equivalent pairs (commutativity, De Morgan, constant folding, mux
+  rewrites) return `Equivalent`; known inequivalent pairs return `Different`
+  with a witness that actually toggles an output.
+- Exhaustive cross-check on small circuits against truth tables; randomized
+  circuit pairs; SAT solver unit tests on small formulas including UNSAT and
+  satisfiable cases.
+- Wire the M3 passes through the checker: each pass output must be equivalent
+  to its input. If the checker returns `Unknown` or errors, the pipeline fails
+  rather than emitting a netlist.
+- Icarus differential tests remain part of acceptance; neither oracle replaces
+  the other.
+
+**AI brief.**
+```text
+Implement milestone M4 (combinational equivalence checking) in synth-rs under the passes crate (or an explicitly approved internal module): miter construction, Tseitin CNF encoding, and an in-repo CDCL SAT solver. Inputs are two bit-level netlists with mapped primary inputs and outputs, with DFF boundaries treated as cut points. Return Equivalent only for UNSAT, Different with a replayable counterexample witness for SAT, and an explicit error for timeout/unknown. Add witness evaluation and tests: known equivalent/inequivalent pairs, small exhaustive cross-checks, and solver unit tests. Integrate a gate so every functional pass from now on checks output equivalence against its input and refuses to emit on failure/unknown. Do not claim sequential equivalence. Preserve M0-M3 tests and report commands/results plus any solver limits.
+```
+
+### M5 - AIG and Boolean optimization
+
+**Goal.** Represent combinational logic as a hash-consed and-inverter graph
+(AIG) and optimize it while preserving function, with SAT equivalence gating
+every pass.
+
+**What to build.**
+- AIG IR (`IR_SPEC.md` section 6): node 0 is constant 0, primary inputs, and
+  2-input AND nodes with complemented edges. Canonical structural hashing:
+  simplify constants/duplicates/complements, sort the two fanins into a
+  canonical order, and hash-cons each AND node.
+- Lifting from the bit-level netlist into AIG cones, with DFF Q/D boundaries
+  and control pins recorded in an explicit boundary map; AIG itself is
+  combinational.
+- Optimization passes in `passes`: AIG balancing for depth, cut-local rewriting
+  (subject graph/dictionary replacements), and SAT sweeping (simulation to find
+  candidate equivalent nodes, SAT to prove them, merge only proven pairs).
+- Node/literal/level statistics and per-pass evidence that output AIG is
+  functionally equivalent to input AIG.
+
+**Mental model.** An AIG is a compact Boolean DAG where every node is an AND
+and inversion sits on edges. Structural hashing makes construction canonical;
+rewriting and balancing change structure without changing the function of the
+cones; SAT sweeping discovers and proves redundancies that local rewriting
+cannot see. Canonical form does not imply two AIGs are functionally equal: only
+an equivalence check establishes that.
+
+**Acceptance tests and evidence.**
+- Structural canonicalization tests: repeated construction yields the same
+  node table; constant/complement rules; fanin order independence.
+- Every rewrite and sweep is followed by miter+SAT equivalence against the
+  input cone; SAT sweeping must retain the SAT proof obligation, not trust
+  simulation candidates. Sweep witnesses must show the candidate equivalence or
+  reject it.
+- Benchmark-style tests (small adders, comparators, mux trees, redundant logic)
+  report node/depth reductions and confirm function with SAT; differential
+  Icarus simulation remains green for full designs.
+- Boundary map preserves every DFF and I/O; no state merging or sequential
+  optimization occurs in M5.
+
+**AI brief.**
+```text
+Implement milestone M5 (AIG and Boolean optimization) in synth-rs. Follow docs/synth-rs/IR_SPEC.md section 6. Add AIG types (const0 node, primary inputs, 2-input AND nodes, complemented edges), canonical structural hashing, and a bit-netlist-to-AIG lift that cuts at DFFs and records an explicit sequential boundary/control map. Implement balancing, local cut-based rewriting, and SAT sweeping (simulation candidates + SAT proof before merging) as pure passes with node/depth stats. Every pass MUST prove its output equivalent to its input with the M4 miter+SAT engine and fail on SAT/unknown. Add canonicalization, equivalence, and benchmark tests plus Icarus differential regression. Do not do technology mapping or sequential optimization. Report node/depth statistics, proof results, and exact commands.
+```
+
+### M6 - ASIC technology mapping
+
+**Goal.** Turn optimized bit-level logic into a netlist of real standard cells
+from a Liberty subset, using cut enumeration and DAG covering, with a proof
+that the mapped netlist implements the input logic.
+
+**What to build.**
+- `techlib`: a Liberty subset parser and validated cell models: cell name,
+  area, input/output pins, Boolean function for each output (as a truth table
+  or parseable expression with pin permutation/inversion support), sequential
+  cell metadata (clock edge, reset/preset, enable), and optional scalar delay
+  for initial mapping cost. Unsupported Liberty constructs must error, not be
+  guessed.
+- `passes`: k-feasible cut enumeration on the bit-level DAG (or AIG), truth
+  table computation per cut, library-cell matching with pin binding, and a
+  DAG-covering dynamic program minimizing area and/or delay. Include tie-cell
+  handling for constants.
+- Sequential mapping: map each register to a compatible library flip-flop
+  (matching edge/reset/enable semantics) and combinational D inputs to covers.
+  If no exact cell exists, return an explicit error; do not change reset
+  semantics.
+- `emit`: mapped standard-cell Verilog with instances, named pin connections,
+  and explicit clock/reset pins.
+
+**Mental model.** Technology mapping is DAG covering over cuts. Logic nodes
+are not replaced one-for-one: a cut with k inputs has a Boolean function, and
+any library cell implementing that function can cover the whole cut. Choosing
+the best set of overlapping cuts is a covering optimization; matching must
+prove exact truth-table equivalence including inversion and pin permutation.
+
+**Acceptance tests and evidence.**
+- Techlib parser tests cover supported Liberty cells and reject malformed or
+  unsupported constructs; each cell's truth table is cross-checked.
+- Cut enumeration finds the expected cuts on small DAGs; covering matches an
+  exhaustive optimum on tiny examples.
+- Mapped netlist validation: every instance resolves to a library cell, all
+  required pins are connected, output pins have single drivers, all loads are
+  driven, tie cells drive constants, and every DFF retains its clock/reset.
+- SAT LEC compares the mapped combinational netlist (using library cell Boolean
+  models) against the pre-map bit-level netlist; Icarus simulation uses
+  behavioral library models and the standard testbench. Negative tests reject
+  cells with unsupported functions or unmatched reset/edge requirements.
+
+**AI brief.**
+```text
+Implement milestone M6 (ASIC technology mapping) in synth-rs. Build techlib (Liberty subset parser + cell Boolean/sequential models + area and optional delay) and passes for k-feasible cut enumeration, truth-table computation, cell matching with pin binding, and area/delay DAG covering. Map sequential cells only to library flip-flops with exactly matching edge/reset/enable semantics, else hard-error. Emit mapped standard-cell Verilog with explicit pin connections and clock/reset pins; handle constants with library tie cells. Validate every mapped netlist invariant in docs/synth-rs/IR_SPEC.md section 7. Prove each mapped result combinationally equivalent to its input using library cell Boolean models and the SAT checker; run Icarus differential simulation with behavioral cell models. Add parser, cut/cover, mapping, and negative tests. No timing optimization beyond a simple mapping cost and no physical design. Report area/cell stats, proof results, and commands.
+```
+
+### M7 - Sequential logic and memories
+
+**Goal.** Handle stateful constructs systematically: normalize flip-flops,
+extract and re-encode finite-state machines, and lower small memories to
+standard-cell logic with explicit semantics and bounded sequential evidence.
+
+**What to build.**
+- Flip-flop normalization: lower supported reset/enable/clock-edge patterns to
+  a canonical `dff` form and, when mapping, to exact available library cells.
+  Record any transformation as a sequential relation with reset assumptions and
+  state correspondence; reject patterns whose reset/edge semantics cannot be
+  preserved.
+- FSM extraction: identify state registers and next-state/output cones for a
+  documented subset; optionally re-encode state bits (for example one-hot from
+  binary) only when reset encoding, unreachable states, and output behavior are
+  defined. Unreachable/illegal states must be handled by the spec, not by
+  assumption.
+- Memory lowering: for a small synchronous memory subset with fixed port
+  timing, lower reads to mux trees and writes to register enables or per-entry
+  state, preserving read-during-write and collision behavior. The concrete
+  memory semantics and size limits must be fixed in the milestone brief before
+  coding; inference of vendor RAM macros is out of scope.
+
+**Mental model.** Registers break combinational cycles, but an optimization
+across registers changes the state relation. Sequential equivalence must be
+stated over traces from reset (or over all states if proven), and bounded
+checks are evidence only up to their depth. Memories are state arrays with
+port semantics; lowering is only correct when read/write ordering and
+collisions are explicit.
+
+**Acceptance tests and evidence.**
+- Reset/clock/enable truth-table and trace tests for every normalized DFF form;
+  Icarus simulation covers async assertion between edges and sync behavior.
+- FSM tests compare original and re-encoded machines from reset over bounded
+  traces and, where the subset permits, with SAT-based sequential equivalence
+  or induction; report depth, reset assumption, and any unreachable-state
+  assumption. Counterexamples are replayed in Icarus.
+- Memory tests cover writes, reads, read-during-write policies, address bounds,
+  and reset behavior; invalid/unsupported memory constructs error explicitly.
+- All earlier combinational LEC checks remain; no sequential optimization is
+  accepted on simulation alone.
+
+**AI brief.**
+```text
+Implement milestone M7 (sequential logic and memory lowering) in synth-rs. First write a short scoped proposal in the milestone notes fixing the supported FF normalization forms, FSM subset and encoding, memory port/read-during-write/collision semantics, and size limits; stop and ask if docs/synth-rs/IR_SPEC.md is silent. Then implement: canonical FF normalization with exact clock/reset/enable preservation; FSM extraction and optional re-encoding with explicit reset and unreachable-state semantics; lowering of the approved synchronous memory subset to DFF/mux logic. Preserve or explicitly map library FF reset/edge variants and hard-error on unsupported cells. Add sequential equivalence evidence (bounded SAT/induction where applicable with stated depth and reset assumptions) plus Icarus trace tests for reset release, enables, FSM transitions, and memory collisions. Do not infer RAM macros, alter unapproved behavior, or claim unbounded sequential equivalence without a proof. Report scope, assumptions, depths, and exact results.
+```
+
+### M8 - Timing, area, and minimal constraints
+
+**Goal.** Estimate cell and net timing from the library, compute static timing
+on the mapped netlist under a minimal SDC subset, account for area, and produce
+actionable reports without claiming physical signoff.
+
+**What to build.**
+- A documented library timing model (pin capacitance, cell arc delays as a
+  function of input slew/load or a declared simpler model, and sequential
+  setup/clock-to-Q constraints as supported). Unsupported Liberty timing
+  constructs must be rejected or explicitly marked absent, never zero-filled
+  silently.
+- A timing graph over mapped instances: forward arrival times, backward
+  required times, setup slack along launch/capture paths, and reporting of the
+  worst paths. State whether hold/min-delay is supported; if not, say so.
+- Minimal SDC parser for the approved subset (clock period on a port, input and
+  output delays, output load; any additional command must be explicitly
+  scoped). Validate references and reject unsupported constraints.
+- Area reporting (sum of instance areas) and optional timing/area-driven
+  remapping or area recovery using the M6 covering machinery. Any netlist
+  change is followed by LEC and fresh timing analysis.
+- Net delay assumptions must be explicit (for example zero wire delay or a
+  documented external wire-load/load assumption); there is no placement or
+  extraction here.
+
+**Mental model.** Timing is longest-path analysis on a graph of delays, not a
+simulation measurement. Required time at a capture register minus arrival time
+gives slack; a negative slack means the constraint fails in that model. Timing
+and area are coupled objectives: upsizing or duplicating logic can fix delay
+while increasing area and load. Constraint sanity is part of correctness: an
+unconstrained path proves nothing about timing closure.
+
+**Acceptance tests and evidence.**
+- Hand-computed small combinational and register-to-register examples match
+  the arrival/required/slack calculations; critical path labels are checked.
+- SDC parser accepts the approved subset and rejects malformed or unsupported
+  constraints with diagnostics; missing clocks/ports error clearly.
+- Area sums match the library values. Any remapped netlist passes SAT LEC and
+  reports before/after area and slack under the same constraints.
+- Icarus simulation remains the behavioral oracle. The report states clearly
+  that delays are pre-layout estimates and that holding/setup signoff requires
+  extracted parasitics and a signoff STA tool.
+
+**AI brief.**
+```text
+Implement milestone M8 (timing, area, and minimal constraints) in synth-rs. Define and document a Liberty timing subset (pin caps, cell arcs with a clear delay model, setup/clock-to-Q where supported) and a small SDC subset (create_clock on a port, set_input_delay, set_output_delay, set_load) with explicit units. Build a timing graph over the mapped netlist, compute arrival/required/setup slack and worst paths, report area, and reject unsupported/malformed library or constraint data. Optional timing/area remapping must be followed by SAT LEC and fresh STA. Do not model placement or extracted parasitics; label all results pre-layout. Add hand-verified unit tests, parser negative tests, remap LEC tests, and preserve prior harnesses. Report exact commands, reports, assumptions, and limitations.
+```
+
+### M9 - Tape-out boundary and handoff documentation
+
+**Goal.** Define honestly what the synthesizer does and does not produce, and
+what must happen before any real tape-out or production use. This milestone
+produces documentation, capability matrices, and auditable handoff checks, not
+new synthesis magic.
+
+**What to build.**
+- A capability and limitation matrix by subset: supported SystemVerilog,
+  sequential/memory forms, Liberty/SDC subset, timing model, and known proof
+  bounds.
+- A handoff checklist: exported mapped Verilog, reference source, equivalence
+  obligation and evidence, constraints, library/PDK versions, and known gaps.
+- A gap analysis for signoff-adjacent topics the tool does not implement:
+  scan/DFT insertion, low-power intent (UPF/CPF), multi-voltage/power domains,
+  clock-domain crossing verification, physical synthesis/placement/routing,
+  extraction, signoff STA, IR/EM, and foundry DRC/LVS.
+- Guidance for independent LEC: how to run an external checker such as ABC
+  `cec`, a Yosys equivalence flow, or commercial LEC on the emitted netlist
+  against the reference, and how to record its evidence without claiming it was
+  run when it was not.
+
+**Mental model.** Synthesis is one link in a chain of custody. Correctness of
+a transformation is bounded by its input subset, assumptions, and proof
+method. Tape-out is a physical and signoff process, not a property that a
+synthesized Verilog file can carry by itself.
+
+**Acceptance tests and evidence.**
+- Documentation review confirms every capability claim links to an executable
+  check or is labeled unverified/unsupported; no example claims signoff.
+- Handoff checklist run on the `and_gate` example and at least one sequential
+  example, producing references, constraints, logs, and a clear evidence index.
+- If an external LEC tool is available, its exact command and output are
+  recorded; if unavailable, the gap is stated explicitly. Do not install tools
+  or fabricate results.
+- All prior checks still pass; no test or proof obligation is weakened by the
+  documentation pass.
+
+**AI brief.**
+```text
+Implement milestone M9 (tape-out boundary and handoff documentation) for synth-rs. Produce a capability/limitations matrix, a handoff checklist, and a gap analysis covering LEC, DFT/scan, low-power intent, CDC, physical design, extraction, signoff STA, IR/EM, and DRC/LVS. Include instructions to run an independent equivalence check (for example ABC cec or Yosys equiv) on emitted netlists and to record commands and raw results. Run the checklist on the examples, link every capability claim to executable evidence or mark it unverified, and ensure no document claims tape-out signoff. Do not add synthesis features, install software, or weaken any tests. Report created/edited files and exact check results.
+```
+
+---
+
+## 6. Rust architecture and crate responsibilities
+
+Only the workspace location (`synth-rs/Cargo.toml`), crate names, and binary
+name are canonical. The physical layout below uses `crates/<name>` as a
+conventional member directory; if the workspace manifest uses another member
+path, follow the manifest. [ASSUMPTION: conventional member directories are
+shown for readability; the manifest is authoritative.]
+
+```text
+synth-rs/
+├── Cargo.toml                 workspace manifest
+├── crates/
+│   ├── sv-frontend/           lexer, parser, AST, spans, parse diagnostics
+│   ├── ir/                    word/bit/AIG/mapped IR types + validators
+│   ├── elaborate/             AST -> word-level netlist
+│   ├── passes/                const_prop, dce, hashing, aig, sweep, techmap, equiv
+│   ├── techlib/               Liberty subset parser + cell/timing models
+│   ├── emit/                  Verilog, JSON, BLIF writers
+│   └── cli/                   binary `synth-rs`, script verb dispatch, session state
+├── scripts/
+│   └── diff_test.sh           differential + simulation harness
+├── examples/
+│   ├── and_gate.sv
+│   └── tb_and_gate.sv         self-checking testbench (name recorded in repo)
+└── build/                     generated logs, netlists, waves (gitignored)
+```
+
+| Crate | Owns | May depend on | Must not do |
+| --- | --- | --- | --- |
+| `sv-frontend` | Tokens, AST, spans, syntax/subset diagnostics | Nothing in the synthesis stack | Resolve widths, elaborate hierarchy, optimize, or read Liberty |
+| `ir` | Layer data types (word, bit, AIG, mapped), IDs, spans, validation rules, error types | Standard library / serde as needed | Parse text, perform file I/O, optimize, or depend on `sv-frontend` |
+| `elaborate` | Constant evaluation, parameters/generate, width/signedness, process lowering, flattening | `sv-frontend`, `ir` | Run Boolean optimization or map cells |
+| `passes` | Pure IR transformations: `const_prop`, `dce`, `hashing`, `aig`, `sweep`, `techmap`, `equiv` | `ir`, `techlib` (mapping only) | Emit files, hold global mutable state, or skip equivalence checks |
+| `techlib` | Liberty subset parsing, validated cell Boolean/sequential/timing models | `ir` types if shared; otherwise standalone models | Invent missing functions, zero-fill unsupported timing silently |
+| `emit` | Deterministic Verilog, JSON, and BLIF serialization | `ir`, `techlib` models for rendering | Transform the design or hide unsupported constructs |
+| `cli` | Argument parsing, script interpreter, session orchestration, exit codes | All crates above | Implement synthesis algorithms inside the CLI layer |
+
+Dependency flow should stay acyclic: `cli` is the composition root;
+`sv-frontend` and `ir` are lower layers; `elaborate` combines front end and IR;
+`passes` transforms IR; `emit` only serializes. Keep validation in `ir` (or a
+validator module shared by passes) so every stage can assert the same
+invariants rather than redefining them.
+
+### 6.1 Cross-cutting conventions
+
+- **Diagnostics:** structured error code, message, optional span, and layer.
+  CLI renders them consistently and returns nonzero on failure.
+- **Validation:** each layer has a validator; passes validate input and output
+  in tests and debug builds. A pass never emits a netlist that fails its layer
+  invariants.
+- **Determinism:** identical input and options should produce identical output
+  ordering, names, and JSON where practical. Hash-map iteration order must not
+  leak into emission. Determinism is a debugging property, not a substitute for
+  correctness.
+- **No hidden I/O:** passes and IR validators are pure; only `cli`/front ends
+  read files and `emit` writes artifacts.
+- **Evidence:** logs, netlists, VCDs, and coverage live under `build/`; generated
+  evidence is never committed as proof of a run that was not executed.
+
+### 6.2 What each pass must expose
+
+Every pass in `passes` should have a small, reviewable interface: typed input,
+options, typed output, and a stats record (cells before/after, nodes, depth,
+area estimate, proof result). A functional pass is not complete until it can be
+run through the SAT equivalence gate on a valid IR input, and a mapping pass is
+not complete until the mapped result is validated and equivalence-checked
+against its input using library models.
+
+---
+
+## 7. Briefing an AI for a milestone or task
+
+The AI briefs inside section 5 are starting points. A real implementation brief
+should fill every field below; ambiguity should produce questions, not silent
+choices.
+
+| Brief field | What to specify |
+| --- | --- |
+| Stage and milestone | M0..M9, which layer transition or pass, and the exact acceptance target |
+| Crate and file ownership | Which crate(s) may change; which files are read-only; where tests and evidence belong |
+| Input subset and schema | Exact SystemVerilog, Liberty, or SDC subset; IR clauses from `IR_SPEC.md`; unsupported constructs |
+| Output invariants | Layer validator requirements, widths/signedness, clock/reset, state, determinism, spans/diagnostics |
+| Semantics and edge cases | Reset/enable priority, signed comparison, overflow, collision behavior, unsupported behavior |
+| Non-goals | What not to implement in this task (for example no tech mapping during M2) |
+| Failure behavior | Hard-error conditions, nonzero exit, no partial outputs, `Unknown` never treated as passed |
+| Acceptance and evidence | Exact commands, positive/negative tests, Icarus differential tests, SAT equivalence where available, artifacts |
+| Reporting | Changed files, assumptions labeled `[ASSUMPTION]`, commands run, quoted results, remaining gaps |
+
+Copy-pasteable template:
+
+```text
+You are implementing [milestone/task] in synth-rs at [path]. Read docs/synth-rs/
+CURRICULUM.md and docs/synth-rs/IR_SPEC.md first. Scope: [stage, crate(s), files
+you may edit]. Input: [SV/Liberty/SDC subset + IR section/clauses]. Output:
+[IR layer/schema + invariants]. Preserve exactly: [width/signedness, clock/reset,
+enable, state, hierarchy, determinism]. Non-goals: [explicit exclusions].
+Failure behavior: [hard errors, diagnostics with spans, no partial output,
+no silent fallback]. Acceptance: [unit tests, validator, Icarus differential
+tests with self-checking tb, miter+SAT equivalence if the layer/passes exist,
+negative tests] by running [commands]. Do not edit tests to weaken checks and
+do not claim results you did not run. Report changed files, assumptions,
+exact commands and results, and open questions. If the spec is silent or
+conflicting, stop and ask before inventing behavior.
+```
+
+Red flags in a generated implementation or its report:
+
+- widths or signedness "resolved later" in an IR that requires explicit widths;
+- multi-driver, latch, undriven, or generated-clock issues silently fixed by
+  tying to zero or picking a default;
+- optimization passes without an equivalence check or with only simulation
+  evidence once M4 exists;
+- SAT `Unknown` or timeout reported as equivalent;
+- sequential or FSM changes claimed proven without a stated reset and bound;
+- Liberty fields missing and assumed zero;
+- tests changed or skipped to get a green run.
+
+---
+
+## 8. Reading list
+
+Read selectively alongside the milestones; you do not need every source before
+starting M0.
+
+| Source | Why it matters | Best milestone |
+| --- | --- | --- |
+| Yosys manual and `help` pages; YosysHQ/yosys source (`kernel/`, `passes/`, `techlibs/`) | RTLIL, pass manager, `stat`, `equiv_*`, `miter`, techmap, and how an open synthesizer is organized | Before M0, revisit at M5-M6 |
+| ABC (Berkeley-ABC/abc) source and documentation | AIGs, structural hashing, rewriting, balancing, SAT sweeping, cut-based mapping, `cec` | M3-M6, M9 |
+| Brayton and Mishchenko, "ABC: An Academic Industrial-Strength Verification Tool" (CAV 2010) | Compact description of the ABC algorithms and architecture | M4-M6 |
+| Mishchenko et al., "Techmap" / "Cut-based technology mapping" and AIG rewriting papers | Practical rewriting and mapping algorithms | M5-M6 |
+| G. De Micheli, *Synthesis and Optimization of Digital Circuits* | Classic synthesis foundations: Boolean optimization, two-level/multi-level logic, technology mapping | M1-M6 |
+| G. Hachtel and F. Somenzi, *Logic Synthesis and Verification Algorithms* | Formal foundations, BDD/SAT, equivalence, sequential synthesis | M4-M7 |
+| IEEE 1800 SystemVerilog LRM (2017 or 2023) | The actual source for width, signedness, expression, and procedural semantics; use as reference, not a target | M1-M2 |
+| CIRCT documentation and MLIR talks/papers | Dialect layering, progressive lowering, hardware compiler infrastructure | M1-M3 |
+| slang, Surelog/UHDM documentation and source | Practical SystemVerilog parsing, elaboration, diagnostics, and IR design | M1-M2 |
+| Mockturtle (lsils/mockturtle) and EPFL benchmarks (lsils/benchmarks) | AIG/mapped logic library and reproducible benchmark circuits | M5-M6 |
+| egg (egraphs-good) and egglog papers/docs | E-graph rewriting and extraction; research extension beyond the baseline pass set | After M5 |
+| OpenROAD-flow-scripts (ORFS) and OpenROAD documentation | How synthesis hands off to physical design, SDC, and STA; flow reproducibility | M8-M9 |
+| OpenLane documentation | End-to-end open flow configuration and evidence packaging | M9 |
+| OpenSTA documentation/timing model | Delay calculation, timing graphs, constraints, and reporting | M8 |
+| SymbiYosys / SBY documentation and ABC `cec` / Yosys equivalence docs | Formal evidence and external LEC handoff | M4, M7, M9 |
+| SkyWater SKY130 PDK docs; GF180MCU PDK docs; IHP SG13G2 Open PDK; ASAP7 | Liberty cell views, standard-cell naming, and realistic library structure | M6-M8 |
+| A. Kuehlmann et al. on SAT sweeping / bounded model checking; standard CDCL references | Candidate equivalence, proofs, and counterexample extraction | M4, M7 |
+
+Practical reading order: Yosys manual + ABC overview before M2; De Micheli
+chapters on logic optimization and mapping before M3-M6; IEEE 1800 width and
+procedural rules before M2; PDK Liberty files and OpenSTA before M6-M8; CIRCT,
+slang, egg, and open-flow docs as research enrichment.
+
+---
+
+## 9. Non-goals and explicit limits
+
+The teaching synthesizer is deliberately bounded. It must not pretend to be a
+production signoff flow.
+
+- **No full SystemVerilog.** No classes, interfaces, virtual methods, dynamic
+  types, real/string synthesis, full preprocessor/token pasting, most
+  assertions/coverage constructs, and no modular elaboration beyond the
+  approved subset. Unsupported syntax is an error.
+- **No behavioral testbench synthesis.** Testbenches, delays, file I/O,
+  `initial` test scaffolding, and verification constructs stay in `tb/`.
+- **No latches, tri-states, `inout`, or implicit tie-offs.** Incomplete
+  combinational logic, multiple drivers, and undriven nets are rejected.
+- **No inferred, gated, divided, or generated clocks.** Clocks and resets must
+  match the explicit policy; CDC synchronization and clock-domain checks are not
+  implemented.
+- **Two-state synthesizable values only.** `X`/`Z` are not optimized as don't-
+  cares or silently converted to zero; `casex`/`casez` and similar constructs
+  are outside the subset unless explicitly scoped with exact semantics.
+- **No unbounded sequential equivalence claim.** Sequential checks are bounded
+  or inductive under stated reset/assumption/depth; result scope must be
+  reported.
+- **No vendor RAM/ROM macro inference.** Memory lowering is limited to the
+  documented small standard-cell subset.
+- **No physical design or signoff.** No placement, routing, parasitic
+  extraction, IR/EM, DRC/LVS, DFT/scan insertion, low-power intent, or foundry
+  signoff. Timing reports are pre-layout estimates limited by the delay model.
+- **No full Liberty or SDC.** Only the documented subset is parsed; unsupported
+  fields/commands are rejected rather than guessed.
+- **No production-quality QoR or runtime guarantees.** The tool optimizes for
+  clarity, invariants, and proof obligations, not commercial benchmarks.
+- **No trust in tests alone.** A claim of equivalence without a stated model
+  and proof, or a timing claim without stated constraints and delay model, is
+  not evidence.
+
+---
+
+## 10. Assumptions recorded for this curriculum
+
+- [ASSUMPTION] Crate member directories shown as `synth-rs/crates/<name>` are
+  conventional; the workspace `Cargo.toml` is authoritative.
+- [ASSUMPTION] The M0 script language is a simple semicolon-separated verb
+  stream with whitespace-separated arguments; richer quoting/options arrive
+  with explicit later milestone briefs.
+- [ASSUMPTION] Future CLI verbs and flags for equivalence, timing, or
+  technology mapping are not canonical in M0; each must be defined by the
+  milestone brief and `IR_SPEC.md` revision, while M0 verb meanings remain
+  stable.
+- [ASSUMPTION] The exact Liberty, SDC, memory, and sequential subsets are fixed
+  incrementally at their owning milestones (M6-M8), with the baseline rules in
+  `IR_SPEC.md` preventing silent extension.
+- [ASSUMPTION] A single in-repo SAT engine and mapping support live in `passes`
+  unless a later explicit architecture decision adds a crate; the seven-crate
+  list is the baseline scaffold.
+

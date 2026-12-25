@@ -1,0 +1,1426 @@
+# `synth-rs` Intermediate Representation Specification
+
+| Field | Value |
+| --- | --- |
+| Document status | Draft, aligned with milestone M0 |
+| Document version | `0.1.0-draft` |
+| Serialized envelope version | `ir_version: "0.1"` |
+| Companion curriculum | [`CURRICULUM.md`](CURRICULUM.md) |
+| Scope | IR layers, invariants, lowering and pass contracts for the educational `synth-rs` synthesizer |
+
+Normative keywords **MUST**, **MUST NOT**, **SHOULD**, **MAY** are used as in
+common standards practice. Anything marked **[ASSUMPTION]** is an inferred design
+choice in this draft, not a requirement supplied from outside; see section 10.
+
+---
+
+## 1. Purpose, status, and conventions
+
+### 1.1 Purpose
+
+This document defines the intermediate representations and transformation
+contracts for `synth-rs`, a from-scratch educational RTL-to-standard-cell
+synthesizer in Rust. It exists so that an implementer or an AI agent can build
+one stage without inventing hidden semantics, and so that every stage can be
+checked against the same invariants and equivalence obligations.
+
+The layers are:
+
+1. **AST** - syntax with source spans; no hardware semantics.
+2. **Word-level netlist** - flat multi-bit netlist with explicit widths,
+   signedness, combinational cells, and explicit `dff` cells.
+3. **Bit-level netlist** - 1-bit wires and primitive gates/muxes/DFF.
+4. **AIG** - combinational and-inverter graph with complemented edges.
+5. **Mapped netlist** - instances of library standard cells with pins, area,
+   and timing annotations.
+
+The canonical tool conventions are: workspace `synth-rs/`, crates `sv-frontend`,
+`ir`, `elaborate`, `passes`, `techlib`, `emit`, `cli`; binary `synth-rs`; M0
+script mode `synth-rs -p "read_verilog a.sv; synth; write_verilog out.sv"` with
+verbs `read_verilog`, `synth`, `stat`, `write_verilog`; harness
+`synth-rs/scripts/diff_test.sh`; example `synth-rs/examples/and_gate.sv` plus
+testbench.
+
+### 1.2 Status
+
+This is a **draft contract for M0**. Only the M0 CLI behavior in section 9 is
+expected to work at M0, and its `write_verilog` is a byte-exact passthrough.
+Every other layer, validator, pass, and lowerer described here is a planned
+contract. Do not cite this document as evidence that a feature exists; cite
+tests and executed commands for that.
+
+### 1.3 Versioning and extension rules
+
+- Every serialized IR document MUST contain `"ir_version": "0.1"`. Readers MUST
+  reject a missing version or a version whose major/minor they do not implement.
+- While the major version is `0`, a breaking schema change bumps the minor
+  version (`0.1` to `0.2`); editorial or backwards-compatible clarifications
+  bump `0.1.0` to `0.1.1`. Once `1.0` exists, normal semantic versioning applies.
+- Adding a new cell opcode or a required field is a breaking change and MUST
+  bump `ir_version`. Unknown cell kinds, opcodes, enum values, and unknown
+  envelope fields MUST be rejected, never ignored.
+- Extension data, when later approved, MUST live under an explicitly named
+  optional field and MUST NOT alter the meaning of existing fields.
+- A code change that extends a layer MUST update this specification and add
+  acceptance tests in the same change. Silent extension by an implementation is
+  a contract violation.
+- IDs are scoped to one document instance. Across passes, preserved object IDs
+  SHOULD remain stable for debugging, but a pass MAY renumber provided it
+  updates all references and reports the mapping; semantic identity is carried
+  by structure, not by numeric ID.
+
+### 1.4 Briefing an AI against this specification
+
+Every implementation brief MUST include the following:
+
+1. **Milestone and ownership.** State M0..M9, the exact layer transition or
+   pass, the allowed crates/files, and the files that are read-only.
+2. **Specification anchors.** Cite this document by section and clause (for
+   example "section 4, word cell typing") plus any subset document for
+   SystemVerilog, Liberty, or SDC.
+3. **Input and output schema.** State which layer is input and output, which
+   opcodes/constructs are in scope, and which are explicitly unsupported.
+4. **Non-goals.** Forbid later-milestone work (for example no Boolean
+   optimization while elaborating at M2).
+5. **Invariants and failure behavior.** List validator rules, required error
+   codes, span requirements, and the rule that unsupported input is a hard
+   error with no fallback or partial output.
+6. **Evidence.** Require unit tests, layer validation, negative tests, Icarus
+   differential simulation, and miter+SAT equivalence once M4 exists. Require
+   the exact commands and quoted results in the report.
+7. **Ambiguity rule.** Instruct the agent to stop and ask when this document or
+   the product spec is silent or conflicting; never invent behavior. Inferred
+   choices in a design proposal must be labeled `[ASSUMPTION]`.
+
+An implementation brief MUST NOT ask an agent to relax an invariant to make a
+test pass. If the specification itself is wrong, change it explicitly with
+review and tests, then regenerate or repair the affected stage.
+
+### 1.5 Error model
+
+All stages report structured errors with:
+
+```text
+Error {
+  code: string,          // stable diagnostic code, e.g. "E_LATCH"
+  message: string,       // human-readable, includes expected/observed facts
+  layer: string,         // "frontend" | "elaborate" | "word" | "bit" | "aig" | "mapped" | "techlib" | "cli"
+  span: SourceSpan?,     // required when the cause has a source location
+  notes: [string]?       // optional secondary facts, related spans
+}
+```
+
+Baseline codes: `E_SYNTAX`, `E_UNSUPPORTED`, `E_PARAM`, `E_HIER`, `E_WIDTH`,
+`E_SIGN`, `E_UNDRIVEN`, `E_MULTIDRIVER`, `E_LATCH`, `E_LOOP`, `E_CLOCK`,
+`E_RESET`, `E_STATE`, `E_BIT`, `E_AIG`, `E_MAP`, `E_LIB`, `E_SDC`, `E_LIMIT`,
+`E_EQUIV`, `E_CLI`, `E_IO`, `E_INTERNAL`. New codes MAY be added; existing meanings
+MUST NOT silently change. Errors never print a partial "success" result.
+
+---
+
+## 2. Common concepts across layers
+
+These definitions apply to every IR layer unless a layer narrows them.
+
+### 2.1 Identifiers, names, and source spans
+
+- **IDs** are nonnegative JSON integers (Rust newtypes such as `SignalId(u32)`,
+  `CellId(u32)`, `BitId(u32)`, `NodeId(u32)`). An ID MUST reference exactly one
+  object in its namespace within a document and MUST NOT be reused after
+  removal within that document.
+- **Names** are human-readable display strings. Connectivity and validation MUST
+  use IDs, never string equality. After elaboration, display names SHOULD be
+  deterministic and collision-free, but no pass may depend on a particular
+  mangling suffix for correctness.
+- **SourceSpan** is an optional-or-required field depending on the layer:
+
+```text
+SourceSpan {
+  file: string,       // path as given to the front end
+  start: u64,         // inclusive byte offset from file start
+  end: u64,           // exclusive byte offset; end >= start
+  line: u32,          // 1-based line of start
+  column: u32         // 1-based byte column of start
+}
+```
+
+  Byte offsets are authoritative; line/column are for diagnostics. Spans MAY be
+  omitted on generated cells, but if present MUST be accurate. A lowering or
+  pass SHOULD propagate a source span or an `origin` span to generated objects
+  so diagnostics can point back to source. **[ASSUMPTION]** byte columns are
+  used for the ASCII-oriented subset; a future Unicode-aware front end may add
+  scalar columns while keeping byte offsets.
+
+### 2.2 Width, signedness, and constants
+
+- Every value-carrying signal, cell result, and constant has an explicit
+  **width** `W >= 1` (JSON integer). Width `0`, negative width, or an
+  unsized/unknown width is invalid in the word, bit, AIG, and mapped layers.
+  The implementation MAY impose a maximum width; exceeding it MUST produce
+  `E_LIMIT`, never truncation.
+- **Signedness** is an explicit boolean `signed` on word-level signals/ports and
+  on cell operands where specified. It is metadata used by signed comparison,
+  arithmetic right shift, and sign extension. There are no implicit width,
+  sign, or type conversions in the IR: the front end/elaborator MUST insert
+  explicit `extend`, `slice`, or `copy` cells so each cell's operand widths
+  match its typing rule.
+- Every value has a two-state bit vector of exactly `width` bits. **`X` and `Z`
+  are not representable** in the synthesis IR. A front end MUST reject
+  literals, expressions, or constructs that require four-state or
+  don't-care semantics unless a later explicit subset defines them.
+- **Constant bit string:** JSON `"bits"` is a string of exactly `width`
+  characters, each `'0'` or `'1'`, **most-significant bit first**. Bit index
+  `0` is always the least-significant bit (LSB). Signedness does not change the
+  stored two's-complement bits.
+- Arithmetic is modulo `2^W` unless an operation is explicitly a comparison or
+  shift. Overflow therefore wraps at the cell width; the elaborator chooses the
+  width before the cell is created.
+- **[ASSUMPTION]** Four-state/don't-care optimization is out of scope for this
+  draft; rejecting `X`/`Z` is safer than choosing arbitrary two-state semantics.
+
+### 2.3 Signals, drivers, loads, and bit identity
+
+- A **signal** (word layer) is a named bus of `W` bits; a **bit-wire** (bit
+  layer and below) is a single named bit. A **driver** is an input port (driven
+  externally), a cell output pin connected to a net, or a constant cell output.
+  A **load** is a cell input pin or an output port consuming a net.
+- **Single-driver invariant:** each internal signal/bit and each output has
+  exactly one driver; each input has no internal driver (it is driven by the
+  environment). A driver that is an output port of a cell counts as its driver.
+  Multiple drivers on any bit are `E_MULTIDRIVER`; missing drivers on a required
+  internal net or output are `E_UNDRIVEN`.
+- **No implicit tie-offs:** an undriven net is never silently tied to 0 or 1.
+  Constants are explicit `const0`/`const1` bits or explicit constant cells.
+  Unconnected cell inputs are invalid. Unused cell outputs MAY be omitted only
+  if the cell type is defined as side-effect-free; otherwise output removal
+  needs a pass-level equivalence justification.
+- **No `inout`, tri-state, or multiple strength:** all connections are directed
+  signals. A bus is an ordered group of bits, not a separate multi-driver
+  object.
+
+### 2.4 Clock, reset, and state policy
+
+Every state element in the word and bit layers is an explicit `dff`. The
+following policy applies to every `dff` and MUST be preserved by passes that
+do not have a separate sequential-equivalence obligation:
+
+- **One clock.** The clock operand is a 1-bit unsigned signal. It MUST resolve
+  directly to a module input port and MUST NOT pass through combinational logic,
+  division, gating, or another register. Both `posedge` and `negedge` are
+  supported; the edge is explicit. A module MAY have more than one clock input
+  in the IR, but the tool performs no CDC synchronization or crossing
+  verification.
+- **Reset.** A register has at most one reset with `reset_kind` in
+  `{none, sync, async}`, `reset_active` in `{high, low}`, and a constant
+  `reset_value` of exactly the register width (or one bit for a bit-level DFF),
+  with bits only `0` or `1`. If `reset_kind == none`, no reset operand or value
+  may be present. When reset is present, its operand is a 1-bit unsigned signal
+  and its value is a constant bit vector.
+- **Async reset source.** An asynchronous reset MUST be driven directly by a
+  module input port (no combinational logic, no register) so that its
+  assertion is not a derived glitch. **[ASSUMPTION]** this deliberately narrows
+  supported async-reset structures; unsupported structures produce `E_RESET`.
+  A synchronous reset MAY be driven by combinational logic, which is then part
+  of the cone and equivalence obligations.
+- **Enable.** At most one enable operand, active high, 1-bit unsigned. An
+  active-low enable is represented by inverting the signal at the cell input.
+- **Priority.** When reset is asserted, reset dominates clock, data, and enable.
+  For an asynchronous reset, assertion takes effect independently of the clock;
+  deassertion returns control to the next active clock edge. For a synchronous
+  reset, at an active clock edge an asserted reset loads `reset_value`
+  regardless of enable/data. When no reset is active at an active clock edge:
+  if enable is present and low, `q` holds its value; if enable is present and
+  high (or absent), `q` loads `d`.
+- **No latches, no generated clocks, no implicit initial state.** Latches are
+  rejected (`E_LATCH`); clock gating/division/generation is rejected (`E_CLOCK`);
+  power-up register contents are unspecified unless the register is reset.
+  Formal checks MUST state whether reset is assumed to have been applied.
+- **One register per `dff` cell in the bit layer; one multi-bit register in the
+  word layer.** A word `dff` has common clock/reset/enable for all its bits and
+  lowers to per-bit DFFs with the same controls and per-bit reset values.
+
+### 2.5 Cell naming and namespaces
+
+Cell opcodes are lowercase strings and are layer-specific. A layer MUST reject
+an opcode not defined for that layer.
+
+| Layer | Allowed cell kinds / nodes |
+| --- | --- |
+| AST | Syntax nodes, not cells |
+| Word | `const`, `unary`, `binary`, `compare`, `mux`, `slice`, `concat`, `extend`, `dff` |
+| Bit | `const0`, `const1`, `buf`, `not`, `and2`, `or2`, `xor2`, `nand2`, `nor2`, `xnor2`, `mux2`, `dff` |
+| AIG | Node 0 constant 0; primary-input nodes; 2-input AND nodes; inversion on edges |
+| Mapped | Library cell names from the parsed Liberty subset; no unmapped primitives |
+
+`mem_read` and `mem_write` are **reserved** names for a future M7 extension and
+MUST NOT be accepted under `ir_version: "0.1"`. Division/remainder and other
+undefined word opcodes are unsupported and MUST return `E_UNSUPPORTED` (or the
+layer's unsupported-code error), never approximate logic.
+
+### 2.6 Layer validation and document envelope
+
+Each layer has a validator that checks structure, references, typing, driver
+rules, cycle rules, and layer-specific invariants before and after transforms.
+Validation failure is an error (`E_INTERNAL` only if caused by a tool bug;
+otherwise the specific error code). A pass MUST NOT emit a document that fails
+validation.
+
+A serialized debug document has the common envelope:
+
+```json
+{
+  "ir_version": "0.1",
+  "kind": "word_netlist",
+  "top": "example",
+  "...": "layer-specific fields"
+}
+```
+
+`kind` is one of `ast`, `word_netlist`, `bit_netlist`, `aig`, `mapped_netlist`.
+Section 8 gives the JSON sketch and emission guidance.
+
+---
+
+## 3. Layer 1: AST (`sv-frontend`)
+
+The AST records syntax and source locations for the approved SystemVerilog
+subset. It does not carry resolved widths, signedness, hierarchy, or hardware
+semantics. Every node has a `span` conforming to section 2.1; missing spans on
+syntax-derived nodes are invalid.
+
+### 3.1 Required node categories
+
+| Node | Required fields | Notes |
+| --- | --- | --- |
+| `SourceFile` | `path`, `items`, `span` | Root holding modules and syntax-level declarations |
+| `ModuleDecl` | `name`, `ports`, `params`, `items`, `span` | One module declaration; duplicate names are rejected during elaboration |
+| `PortDecl` | `name`, `direction`, `type`, `span` | Direction is `input` or `output`; `inout` is unsupported and MUST be rejected |
+| `ParamDecl` | `name`, `is_local`, `value_expr`, `span` | Parameter/localparam syntax; constant evaluation happens at elaboration |
+| `NetDecl` | `name`, `net_kind`, `signed`, `width_expr?`, `span` | `net_kind` in `wire`, `reg`, `logic`; packed dimensions only |
+| `ContinuousAssign` | `lhs`, `rhs`, `span` | Always active; no delays or strengths |
+| `Always` | `kind`, `edge?`, `sensitivity`, `body`, `span` | `kind` is `always_ff` or `always_comb`; `always_ff` has exactly one edge event in the supported subset |
+| `Stmt` | kind-specific fields, `span` | `Block`, `Assign` (blocking or nonblocking), `If`, `Case`, `Null` only if in the approved grammar |
+| `CaseItem` | `patterns`, `body`, `span` | Only plain `case`; `casex`, `casez`, and wildcard matching are unsupported |
+| `Instance` | `module_name`, `instance_name`, `connections`, `span` | Connections are ordered or named as supported by the grammar |
+| `Generate` | `kind`, `condition` or range, `body`, `span` | Syntax only; unrolled during elaboration |
+| `Expr` | kind-specific fields, `span` | `Literal`, `Ident`, `Unary`, `Binary`, `Ternary`, `Concat`, `Select` (bit/part), possibly parentheses preserved or folded |
+
+Literal expressions MUST retain enough lexical information to recover the
+declared size (if any), base, signedness marker (`'s`), digits, and span.
+The elaborator, not the parser, applies SystemVerilog literal sizing rules.
+
+### 3.2 Parser obligations and rejection
+
+- The parser MUST hard-error on any construct outside the approved grammar with
+  `E_SYNTAX` or `E_UNSUPPORTED` and a span. It MUST NOT skip tokens, recover
+  silently, or create an "unknown/opaque" AST node that later stages ignore.
+- Unsupported examples include classes, interfaces, packages beyond any
+  explicitly approved subset, structs/unions, enums not in the subset, dynamic
+  arrays/queues/strings/reals, functions/tasks (unless explicitly approved),
+  delays, event controls other than the approved clock edge, `initial` blocks in
+  synthesizable input, `fork`/`join`, `casex`/`casez`, `X`/`Z` literals, and
+  assertions/testbench constructs.
+- Syntax accepted by the parser is not necessarily semantically valid:
+  latches, multiple drivers, width errors, and illegal clocks/resets are
+  detected by elaboration with their own error codes.
+- The AST is a tree, not a synthesis DAG. No equivalence property between ASTs
+  is defined; preservation obligations are that the AST faithfully represents
+  the parsed text and retains spans.
+
+---
+
+## 4. Layer 2: Word-level netlist
+
+A word-level document (`kind: "word_netlist"`) represents **one flattened top
+module**. Hierarchy, module instances, parameters, and generate constructs MUST
+be gone by the time the document is valid. A design with multiple roots MAY be
+represented by separate documents; every synthesis operation targets one top.
+
+### 4.1 Document and module structure
+
+```text
+WordDesign {
+  ir_version: "0.1",
+  kind: "word_netlist",
+  module: Module
+}
+
+Module {
+  name: string,
+  ports: [Port],          // source port order preserved
+  signals: [Signal],
+  cells: [Cell],
+  span?: SourceSpan
+}
+
+Port {
+  name: string,
+  direction: "input" | "output",
+  signal: SignalId,
+  span?: SourceSpan
+}
+
+Signal {
+  id: SignalId,           // unique in this module
+  name: string,
+  width: u32,             // >= 1
+  signed: bool,
+  span?: SourceSpan
+}
+
+Cell {
+  id: CellId,             // unique in this module
+  kind: "const" | "unary" | "binary" | "compare" | "mux" | "slice" | "concat" | "extend" | "dff",
+  span?: SourceSpan,
+  origin?: SourceSpan,
+  ...kind-specific fields
+}
+```
+
+- Port directions are only `input` and `output`; `inout` is rejected.
+- A signal MAY be referenced by at most one port. The port's signal determines
+  its width and signedness. Input ports are externally driven and MUST NOT have
+  any internal driver. Output ports and internal signals MUST have exactly one
+  internal driver (a cell output). Every declared signal is subject to these
+  rules even if it has no loads.
+- The `wire`/`reg`/`logic` distinction from source is not retained as state
+  semantics: state exists only through `dff` cells. The word layer has no
+  separate alias/assign wire; a continuous assignment or port passthrough is
+  represented by a cell (usually `copy`).
+- A word signal is indivisible for driver legality: one cell drives all `W`
+  bits of the signal. Partial bit drivers require lowering to the bit layer.
+
+### 4.2 Combinational and sequential cell catalogue
+
+In the tables below, `Wa`/`Wy` denote the input/result widths and all signal
+widths must satisfy the stated equalities exactly. "Unsigned 1" means width 1
+with `signed = false`. Outputs named `y` or `q` are signal IDs driven by the
+cell. Every cell has exactly one output.
+
+#### `const`
+
+| Field | Rule |
+| --- | --- |
+| `y` | Result signal; width `Wy >= 1`, any signedness |
+| `bits` | String of exactly `Wy` `'0'`/`'1'` characters, MSB first |
+
+Semantics: `y[k] = bits[Wy-1-k]` (bit 0 is LSB). No input operands.
+
+#### `unary`
+
+| Field | Rule |
+| --- | --- |
+| `op` | `copy`, `not`, `neg`, `red_and`, `red_or`, `red_xor`, `red_nand`, `red_nor`, `red_xnor`, `logical_not` |
+| `a` | Input signal ID |
+| `y` | Output signal ID |
+
+| Op | Width rule | Signedness rule | Semantics |
+| --- | --- | --- | --- |
+| `copy` | `Wy = Wa` | `y.signed = a.signed` | `y = a` bit-for-bit |
+| `not` | `Wy = Wa` | `y.signed = a.signed` | bitwise complement |
+| `neg` | `Wy = Wa` | `y.signed = a.signed` | two's-complement negation modulo `2^W` |
+| `red_and` | `Wa >= 1`, `Wy = 1` | `y` unsigned | AND of all bits of `a` |
+| `red_or` | `Wa >= 1`, `Wy = 1` | `y` unsigned | OR of all bits of `a` |
+| `red_xor` | `Wa >= 1`, `Wy = 1` | `y` unsigned | XOR parity of all bits of `a` |
+| `red_nand` | `Wa >= 1`, `Wy = 1` | `y` unsigned | inverted `red_and` |
+| `red_nor` | `Wa >= 1`, `Wy = 1` | `y` unsigned | inverted `red_or` |
+| `red_xnor` | `Wa >= 1`, `Wy = 1` | `y` unsigned | inverted `red_xor` |
+| `logical_not` | `Wy = 1` | `y` unsigned | `1` iff every bit of `a` is `0` |
+
+#### `binary`
+
+| Field | Rule |
+| --- | --- |
+| `op` | `add`, `sub`, `mul`, `and`, `or`, `xor`, `xnor`, `shl`, `shr_logical`, `shr_arith` |
+| `a`, `b` | Input signal IDs |
+| `y` | Output signal ID |
+
+| Op | Width rule | Signedness rule | Semantics |
+| --- | --- | --- | --- |
+| `add`, `sub`, `mul` | `Wa = Wb = Wy = W` | `y.signed` explicit; bits independent of signedness | modulo `2^W` arithmetic |
+| `and`, `or`, `xor`, `xnor` | `Wa = Wb = Wy = W` | `y.signed` explicit; bits independent | bitwise logic |
+| `shl`, `shr_logical` | `Wa = Wy = W`, `Wb = A >= 1` | `y.signed = a.signed`; shift amount `b` is interpreted unsigned | shift by integer value of `b`; if amount `>= W`, result is all zero |
+| `shr_arith` | `Wa = Wy = W`, `Wb = A >= 1` | `a.signed = true`, `y.signed = true` | arithmetic right shift; if amount `>= W`, every result bit equals `a[W-1]` |
+
+Division, remainder, power, wildcard equality, and other operators are not
+supported under `ir_version: "0.1"`; they MUST error, not approximate. The
+elaborator is responsible for inserting width extensions before arithmetic so
+that the equal-width rule holds.
+
+#### `compare`
+
+| Field | Rule |
+| --- | --- |
+| `op` | `eq`, `ne`, `lt`, `le`, `gt`, `ge` |
+| `a`, `b` | Input signal IDs, `Wa = Wb = W >= 1`, and `a.signed = b.signed` |
+| `y` | Output signal ID, `Wy = 1`, unsigned |
+
+`eq`/`ne` are bitwise equality/inequality. `lt`/`le`/`gt`/`ge` are unsigned
+comparisons when operands are unsigned and two's-complement signed comparisons
+when operands are signed. Mixed-signedness comparisons are rejected; the front
+end must make both operands the same signedness explicitly.
+
+#### `mux`
+
+| Field | Rule |
+| --- | --- |
+| `sel` | 1-bit unsigned select signal |
+| `t`, `f` | Input signal IDs; `Wt = Wf = Wy = W >= 1` |
+| `y` | Output signal ID; `y.signed` explicit |
+
+Semantics: `y = sel ? t : f` (select 1 chooses `t`). Selector truthiness is
+already reduced to one bit by elaboration.
+
+#### `slice`
+
+| Field | Rule |
+| --- | --- |
+| `a` | Input signal, width `Wa` |
+| `lsb` | Integer `0 <= lsb` |
+| `width` | Integer `R >= 1`, with `lsb + R <= Wa` |
+| `y` | Output signal, `Wy = R`, unsigned |
+
+Semantics: `y[k] = a[lsb + k]` for `0 <= k < R`. A constant part-select is a
+`slice`; variable indexing must be lowered to a mux network by elaboration.
+
+#### `concat`
+
+| Field | Rule |
+| --- | --- |
+| `parts` | Nonempty list of input signal IDs ordered **MSB-first** |
+| `y` | Output signal, `Wy = sum(part widths)`, unsigned |
+
+Semantics: the first part occupies the most-significant bits and the last part
+the least-significant bits.
+
+#### `extend`
+
+| Field | Rule |
+| --- | --- |
+| `kind` | `zero` or `sign` |
+| `a` | Input signal, width `Wa` |
+| `y` | Output signal, width `Wy > Wa` |
+| Signedness | `zero`: `y` unsigned; `sign`: `a.signed = true` and `y.signed = true` |
+
+`zero` fills upper bits with 0. `sign` replicates `a[Wa-1]` into all upper
+bits. Equal-width extension is a no-op and SHOULD be omitted rather than
+emitted.
+
+#### `dff`
+
+| Field | Rule |
+| --- | --- |
+| `d` | Data input signal, width `W >= 1` |
+| `q` | State output signal, `Wq = W`, `q.signed = d.signed` |
+| `clk` | Clock signal, width 1 unsigned, direct module input |
+| `clk_edge` | `posedge` or `negedge` |
+| `reset_kind` | `none`, `sync`, or `async` |
+| `rst?` | 1-bit unsigned reset signal; present iff `reset_kind != none` |
+| `reset_active?` | `high` or `low`; present iff `reset_kind != none` |
+| `reset_value?` | Bit string of length `W` (MSB first); present iff `reset_kind != none` |
+| `en?` | Optional 1-bit unsigned active-high enable signal |
+
+Semantics follow section 2.4: reset dominates; async reset acts independently
+of clock; otherwise at the active clock edge, `q <= en ? d : q` when reset is
+inactive, or `q <= d` if enable is absent. If `reset_kind == none`, `q` holds
+its prior state between edges and has no implicit power-up value. The cell's
+`clk`, `rst`, and `en` signals are ordinary loads for driver validation, except
+that `clk` (and an async `rst`) must be driven directly by a module input port.
+A word `dff` is the **only** sequential word cell and contains no other logic.
+
+### 4.3 Process lowering rules
+
+- **`always_comb`.** The block is evaluated as a combinational dataflow network.
+  Every variable assigned by the block MUST be assigned on every control path,
+  counting a top-of-block default assignment as covering later paths; otherwise
+  the tool MUST report `E_LATCH`. Reads of a variable before its covering
+  assignment are also `E_LATCH` unless the read is of a value driven outside the
+  block. Conditions reduce to a 1-bit unsigned value by nonzero truthiness.
+  `if` lowers to `mux`; `case` lowers to a priority mux chain in item order,
+  including the `default` arm. A `case` without `default` is accepted only when
+  the elaborator can prove the items cover every two-state value of the
+  selector; otherwise it is `E_LATCH` (or `E_UNSUPPORTED` if coverage is not
+  attempted). A variable assigned by `always_comb` MUST NOT be driven by another
+  process, continuous assignment, or cell, and MUST NOT be assigned in
+  `always_ff`.
+- **`always_ff`.** Supported blocks have exactly one clock edge, no delays or
+  event controls beyond that edge, and state updates written as nonblocking
+  assignments to variables that are not driven elsewhere. Each such variable
+  becomes a `dff` output; RHS expressions become combinational cells feeding
+  `d`. Reset and enable patterns accepted by the subset map to the explicit
+  `dff` fields; unsupported patterns produce `E_RESET`/`E_STATE`/`E_UNSUPPORTED`
+  and MUST NOT be silently approximated. Blocking assignments inside
+  `always_ff` are unsupported unless the approved subset explicitly defines
+  them for temporary combinational logic.
+- **Continuous assignments.** Lower to combinational cells. Multiple assignments
+  to the same signal are a multiple-driver error, even if bit ranges happen to
+  be disjoint, unless the subset explicitly defines disjoint bit-range drivers
+  (then they must be lowered to a bit-layer bus split before validation).
+- **Constants and expressions.** All condition values, case patterns, and
+  bit-select indices in synthesizable control must be resolved by elaboration.
+  Variable bit/part selects and variable shifts must be lowered to mux/shift
+  cells; no dynamic indexing remains in the word netlist.
+
+### 4.4 Parameters, generate, hierarchy, and flattening
+
+- Parameters/localparams MUST be evaluated to constants before cells are built.
+  Parameter overrides, expression evaluation, recursion detection, width
+  truncation diagnostics, and elaboration order are elaboration duties
+  (`E_PARAM` on failure).
+- Generate loops/conditions MUST be unrolled using constant values. The result
+  may create many signals/cells; an implementation limit MUST error with
+  `E_LIMIT`, not partially elaborate.
+- Every module instance MUST resolve to a defined module in the input (no
+  implicit black boxes in the synthesizable subset). Recursive instantiation
+  and missing modules produce `E_HIER`. Port connections are resolved by name/
+  position per the subset and become `copy` cells or direct signal wiring at the
+  bit boundaries; flattening MUST preserve width/signedness conversions
+  explicitly.
+- After elaboration, the word document contains one module with no instances,
+  no parameters, and no generate constructs. Flattened names MUST be
+  deterministic and collision-free; escaping rules belong to the emitter, not
+  to connectivity.
+
+### 4.5 Word-level invariants
+
+A `word_netlist` is valid only if all of the following hold:
+
+1. `ir_version` and `kind` are correct; `module`, port, signal, and cell IDs are
+   unique and every reference resolves to the correct namespace.
+2. Widths are `>= 1`; `const`, `dff` reset bits, and all cell typing rules in
+   section 4.2 hold; slice bounds and concat sums are valid.
+3. Ports are `input` or `output` only; every input has no internal driver; every
+   output and internal signal has exactly one driver (word-granular); no signal
+   has more than one port.
+4. Every combinational cell's operands are connected; every used signal has a
+   valid driver; no undriven or multiply driven signal exists.
+5. Sequential state exists only in `dff` cells. Every `dff` satisfies the clock,
+   reset, enable, and priority policy of section 2.4, including direct-port
+   clocks and direct-port asynchronous resets.
+6. The combinational dependency graph (all cells except `dff`; edges from input
+   operands to result) is acyclic. Edges through `dff` are sequential cuts and
+   do not create combinational cycles. Any other cycle is `E_LOOP`.
+7. No latches exist (`E_LATCH`), no `inout`/tri-state exists, and no unsupported
+   opcode or construct exists.
+8. Ports are `input`/`output` with at least one driver path; an input port with
+   no loads is legal, an output port with no driver is `E_UNDRIVEN`.
+
+A deterministic topological order of combinational cells SHOULD be computed by
+the validator and recorded in debug output to aid reproducibility.
+
+---
+
+## 5. Layer 3: Bit-level netlist
+
+A bit-level document (`kind: "bit_netlist"`) is one flattened module made only
+of 1-bit wires and bit primitives. Word types, arithmetic cells, and implicit
+conversions MUST NOT appear.
+
+### 5.1 Document structure
+
+```text
+BitDesign {
+  ir_version: "0.1",
+  kind: "bit_netlist",
+  module: BitModule
+}
+
+BitModule {
+  name: string,
+  ports: [BitPort],       // LSB-first within each port
+  bits: [Bit],            // 1-bit nets
+  cells: [BitCell]
+}
+
+BitPort {
+  name: string,
+  direction: "input" | "output",
+  bits: [BitId]           // index 0 is LSB; width = bits.length >= 1
+}
+
+Bit {
+  id: BitId,
+  name: string,
+  span?: SourceSpan,
+  origin?: SourceSpan
+}
+
+BitCell {
+  id: CellId,
+  kind: "const0" | "const1" | "buf" | "not" | "and2" | "or2" | "xor2" |
+        "nand2" | "nor2" | "xnor2" | "mux2" | "dff",
+  span?: SourceSpan,
+  origin?: SourceSpan,
+  ...kind-specific fields
+}
+```
+
+Every cell has exactly one 1-bit output named `y`, except `dff` whose output is
+`q`. All input operands are bit IDs. Bit IDs are unique and are not reused
+within the document. Port bits are ordered LSB first (index 0 is the least
+significant bit of the port); a scalar port has a one-element list.
+
+### 5.2 Bit primitive catalogue
+
+| Kind | Operands | Output | Semantics |
+| --- | --- | --- | --- |
+| `const0` | none | `y` | constant 0 |
+| `const1` | none | `y` | constant 1 |
+| `buf` | `a` | `y` | `y = a` |
+| `not` | `a` | `y` | `y = !a` |
+| `and2` | `a`, `b` | `y` | `y = a & b` |
+| `or2` | `a`, `b` | `y` | `y = a | b` |
+| `xor2` | `a`, `b` | `y` | `y = a ^ b` |
+| `nand2` | `a`, `b` | `y` | `y = !(a & b)` |
+| `nor2` | `a`, `b` | `y` | `y = !(a | b)` |
+| `xnor2` | `a`, `b` | `y` | `y = !(a ^ b)` |
+| `mux2` | `sel`, `t`, `f` | `y` | `y = sel ? t : f` |
+| `dff` | `d`, `clk`, `rst?`, `en?` | `q` | 1-bit state element |
+
+A `dff` has:
+
+| Field | Rule |
+| --- | --- |
+| `d` | 1-bit data input bit ID |
+| `q` | 1-bit state output bit ID |
+| `clk` | 1-bit clock bit ID, driven directly by a module input port |
+| `clk_edge` | `posedge` or `negedge` |
+| `reset_kind` | `none`, `sync`, or `async` |
+| `rst?` | 1-bit reset bit ID; present iff `reset_kind != none` |
+| `reset_active?` | `high` or `low`; present iff `reset_kind != none` |
+| `reset_value?` | `0` or `1`; present iff `reset_kind != none` |
+| `en?` | optional 1-bit active-high enable bit ID |
+
+Reset/enable semantics and priority are exactly section 2.4. Async reset MUST
+be driven directly by a module input port (the bit at the reset port output is
+the same net or has no intervening logic). There is no `initial` state, no
+latch primitive, no multi-bit primitive, and no `inout`.
+
+### 5.3 Bit numbering and lowering from words
+
+- Bit index `0` is the LSB everywhere: word signal of width `W` maps to a list
+  of `W` bit IDs ordered `[bit0, bit1, ..., bit(W-1)]`; port lists use the same
+  order; `slice` output bit `k` is source bit `lsb + k`; `concat` parts are
+  placed MSB-first as in section 4.2.
+- Every word signal gets `W` bits. Word ports become `BitPort`s with the same
+  direction and width; the original port grouping and name are retained.
+- Constant words become `const0`/`const1` drivers per bit. Every `copy` becomes
+  `buf` (or direct bit identity), `not` becomes per-bit `not`, bitwise binary
+  ops become per-bit gates, reductions become trees of the corresponding gates
+  with the required output inversion, and `mux` becomes per-bit `mux2` with the
+  same select bit.
+- Arithmetic, comparison, shift, extension, and variable indexing are lowered
+  to bit-primitive networks whose two-state output equals the word-cell
+  semantics in section 4.2. The implementation may choose ripple-carry,
+  prefix, or array structures; any choice MUST preserve modulo-`2^W`
+  arithmetic, signed comparison, shift out-of-range rules, and zero/sign
+  extension. Each generated internal bit MUST have exactly one driver and a
+  unique deterministic name or ID.
+- A word `dff` of width `W` becomes `W` bit `dff`s. All share the same `clk`,
+  clock edge, reset kind/polarity (if present), reset value per bit from the
+  word reset string, and `en` signal lowered to a 1-bit control. The per-bit
+  D inputs are the lowered data bits; outputs form the word Q. Control loads may
+  fan out to all `W` DFFs.
+- The lowerer MUST preserve original and generated source origin information
+  where available and MUST NOT drop state or change reset polarity/edge.
+
+### 5.4 Bit-level invariants
+
+1. All bits are 1-bit; all cells are in the primitive catalogue; no word cells
+   or parameters remain; every operand/output reference resolves.
+2. Every module input bit is driven externally; every module output bit and
+   every internal bit has exactly one driver among primitive outputs. Every
+   connected input operand and every output bit is driven; no floating inputs.
+3. The combinational graph (all primitive inputs to outputs, cutting at `dff`
+   outputs `q`) is acyclic. A path from a `dff` `q` through combinational logic
+   back to its own `d`/`en`/`rst` is legal sequentially (feedback via state) but
+   must not form a combinational cycle. A combinational cycle is `E_LOOP`.
+4. Each DFF satisfies the clock/reset/enable policy; clocks and async resets
+   are direct module inputs; there are no latches or unsupported state cells.
+5. Cell IDs and bit IDs are unique and stable within the document; the
+   combinational cell list MUST be emitted in a topological order (the validator
+   computes and can enforce one; consumers MUST NOT assume input list order
+   alone proves acyclicity).
+6. Constants are explicit `const0`/`const1` cells; no implicit tie-offs.
+
+---
+
+## 6. Layer 4: AIG
+
+An AIG document (`kind: "aig"`) is a **combinational** and-inverter graph with
+optionally attached DFF boundary metadata. It contains no word cells, no mux
+cells, and no DFF nodes in the graph itself; state is represented by cutting
+register Q outputs as primary inputs and exposing D/reset/enable functions at
+the boundary.
+
+### 6.1 Graph representation
+
+- Nodes are numbered `0 .. N-1`. **Node 0 is constant 0** and is not stored in
+  the AND-node list. **Primary-input nodes** occupy `1 .. P` in the order of the
+  `inputs` array. AND nodes occupy `P+1 .. N-1` and MUST be listed in strictly
+  increasing node-ID order, with every fanin literal referencing a node ID
+  strictly smaller than the AND node's ID.
+- A **literal** is `(node: NodeId, neg: bool)`. Its value is the node's value
+  XOR `neg`. The constants are literal `(0, false) = 0` and
+  `(0, true) = 1`. Inversion exists only on edges; there is no complemented
+  node kind.
+- An AND node stores two literals `a` and `b`; its value is
+  `value(a) & value(b)`. Its output is available as the positive literal
+  `(id, false)`; consumers may negate it.
+- Serialized literals use `{ "node": <id>, "neg": <bool> }` in this document's
+  examples. Any compact in-memory encoding is allowed if semantics match.
+
+```text
+AigDocument {
+  ir_version: "0.1",
+  kind: "aig",
+  inputs: [ AigInput { name: string, node: NodeId } ],     // nodes 1..P in order
+  outputs: [ AigOutput { name: string, literal: Literal } ],
+  and_nodes: [ AndNode { id: NodeId, a: Literal, b: Literal } ],
+  dffs?: [ DffBoundary ]
+}
+
+DffBoundary {
+  id: u32,
+  q: NodeId,               // primary-input node representing Q
+  d: Literal,              // combinational D function
+  en?: Literal,            // active-high enable function
+  rst?: Literal,           // reset function (async: direct PI node)
+  clk_edge: "posedge" | "negedge",
+  reset_kind: "none" | "sync" | "async",
+  reset_active?: "high" | "low",
+  reset_value?: 0 | 1
+}
+```
+
+For a `none` reset, `rst`/`reset_active`/`reset_value` are absent. For a reset,
+all three are present. `q` MUST be one of the primary-input nodes and each
+primary-input node MUST be used by at most one `DffBoundary`. A `DffBoundary`
+represents one bit-level DFF; word DFFs have already been split per bit. Clock
+bits are metadata, not AIG inputs: clocks are not combinational data. Any
+combinational logic feeding a DFF's `en` or synchronous `rst` appears as a
+literal in the boundary; an asynchronous `rst` literal MUST be exactly a
+positive primary-input literal driven by a module input port (no inversions or
+logic beyond a library-level allowed polarity handling at the bit layer).
+
+### 6.2 Canonical structural hashing
+
+AIG construction is hash-consed. For every requested `and(lit_a, lit_b)` the
+builder applies these rules in order:
+
+1. If either literal is constant 0, return constant 0.
+2. If one literal is constant 1, return the other literal.
+3. If `lit_a == lit_b`, return `lit_a`.
+4. If `lit_a == negate(lit_b)`, return constant 0.
+5. Otherwise order the two literals canonically: compare `(node, neg)` with
+   `false < true` and place the smaller first. Look up the ordered pair in the
+   unique table; return the existing node's positive literal if present;
+   otherwise allocate the next AND node ID and record it.
+
+Structural hashing makes construction deterministic for a given sequence of
+requests, but **does not make an AIG canonical for a Boolean function**:
+different construction sequences or rewrites can yield different node tables
+for functionally equivalent logic. Two AIGs are structurally equal when they
+have the same number and order of primary inputs and, after canonical
+construction/pruning, identical node tables, DFF boundary mappings, and output
+literals. Functional equality requires SAT equivalence checking. Never assume
+structural inequality implies functional inequality.
+
+### 6.3 Lifting and invariants
+
+Lifting from a bit-level netlist groups combinational cones and cuts every DFF:
+
+- Primary inputs are module input data bits plus every DFF `q` bit. (Clock bits
+  are not data inputs; reset inputs used by logic are ordinary primary inputs.)
+- External output bits become AIG outputs. Every bit-level DFF becomes a
+  `DffBoundary` with `d`, optional `en`, optional `rst`, edge/reset metadata,
+  and `q` mapped to its primary-input node. These boundary literals are part of
+  the equivalence correspondence even when they are not external outputs.
+- Constants map to literals `0` and `1`; `buf`/`not`/gates are built with
+  canonical `and` and literal inversion; `mux2(sel,t,f)` maps to
+  `(sel & t) | (!sel & f)` built using AND nodes and complemented edges;
+  DFFs are not inserted into the graph.
+
+A valid AIG document satisfies all of the following:
+
+1. `ir_version` and `kind` are correct; node 0 is constant 0; input node IDs are
+   exactly `1..P` in array order; AND node IDs are exactly `P+1..N-1` in
+   strictly increasing order; every fanin node ID is strictly less than the AND
+   node ID; literals reference existing nodes.
+2. No AND node violates canonicalization: no constant fanins, no identical
+   fanins, no complementary fanins, both fanins ordered canonically, and no
+   duplicate `(a,b)` node pairs. Every AND node is reachable from at least one
+   output literal or DFF boundary literal (`reachable` includes DFF `d`, `en`,
+   `rst`, and output literals); dead nodes MUST be pruned before serialization.
+3. Every primary-input node is either a module data input or a DFF `q`; every
+   primary-input node used as a DFF `q` has exactly one `DffBoundary`; boundary
+   `q` nodes are distinct and valid; reset/enable fields are consistent with
+   their `reset_kind` and presence rules.
+4. AIG is purely combinational; there are no cell instances, no clock nodes, no
+   latches, and no unmapped constructs. LEC of two AIGs with DFF boundaries
+   MUST compare all external outputs and all boundary `d`/`en`/`rst` literals
+   under matched primary inputs and state correspondence; unconstrained state
+   is not proven equivalent merely because external outputs match for one
+   trace.
+
+---
+
+## 7. Layer 5: Mapped netlist, technology library, and timing targets
+
+A mapped document (`kind: "mapped_netlist"`) contains only instances of cells
+from a validated technology library and explicit pin-to-bit connections. Area
+and timing are library-derived; timing constraints are an optional attached
+section.
+
+### 7.1 Technology library model (`techlib`)
+
+The library model is a separate schema produced by parsing a Liberty subset.
+It is loaded alongside a mapped document for validation, LEC, emission, and
+STA. Every model field used by mapping or timing MUST be validated; unsupported
+Liberty attributes MUST be rejected or explicitly marked unsupported for the
+requested analysis, never silently filled with zero.
+
+```text
+Library {
+  name: string,
+  revision?: string,
+  cells: [CellModel]
+}
+
+CellModel {
+  name: string,
+  area: f64,                    // finite, >= 0
+  pg_pins: [string],            // implicit power/ground, not logic nets
+  input_pins: [string],         // order defines truth-table input indices
+  output_pins: [OutputPinModel],
+  ff?: FfModel,
+  timing?: TimingModel          // optional at M6; required subset at M8
+}
+
+OutputPinModel {
+  name: string,
+  function?: string             // truth table; required except on ff.state_pin
+}
+
+FfModel {
+  state_pin: string,            // must be an output pin and the only state output
+  clock_pin: string,
+  clock_edge: "posedge" | "negedge",
+  data_pin: string,
+  enable?: { pin: string, active: "high" | "low" },
+  reset?: { pin: string, kind: "async" | "sync", active: "high" | "low", value: 0 | 1 }
+}
+```
+
+- **Truth tables.** For a combinational cell with `n = input_pins.length`
+  logic inputs, each output pin MUST have a `function` string of exactly `2^n`
+  characters `'0'`/`'1'`. For table index `i` in `0 .. 2^n-1`, bit `j` of `i`
+  (LSB is `j=0`) is the value of `input_pins[j]`; the character at
+  `function[i]` is the output value for that input combination. A zero-input
+  cell has a one-character table; `"0"` and `"1"` cells are tie cells. Truth
+  tables, not ad-hoc boolean-expression strings, are the normative model after
+  parsing.
+- **Sequential cells.** A cell with `ff` is a one-state-bit flip-flop:
+  `state_pin` is the only state-holding output and MUST be an output pin with
+  no `function` field (its value is modeled by `FfModel`, not as a
+  combinational truth table); `clock_pin` and `data_pin` are input pins;
+  optional enable/reset pins have the stated active level, kind, and reset
+  value on the state output. The next state is: reset overrides clock, enable
+  low holds, otherwise load `data_pin`; clock edge is as declared. Cells with
+  multiple independent state bits, both set and reset, or scan/test pins are
+  outside the baseline model and MUST be rejected for mapping. Any additional
+  output pin that is a pure combinational function of the logic inputs MUST
+  have a normal truth table; an output derived from the internal state (for
+  example an inverted state output) is not supported by the baseline model and
+  MUST be rejected for mapping rather than approximated.
+- **Pin legality.** Logic pins are exactly `input_pins` plus output pins;
+  `pg_pins` are implicit power/ground and are not present in mapped pin
+  connections. Duplicate pin names, an output function referencing missing
+  inputs, invalid table lengths, unknown state/data/clock pins, negative or
+  non-finite area, and malformed timing data are library errors (`E_LIB`).
+- **Timing model.** M6 uses area plus an optional documented scalar cost for
+  covering. M8 defines the normative timing subset: pin capacitance, cell delay
+  arcs, setup/clock-to-Q (and hold/min-delay only if explicitly implemented),
+  units, and how missing arcs are treated. A cell used by STA with an
+  unsupported or missing required arc MUST cause an error, not a zero delay.
+
+### 7.2 Mapped document structure
+
+```text
+MappedDesign {
+  ir_version: "0.1",
+  kind: "mapped_netlist",
+  library: string,                // must match the loaded Library name
+  module: MappedModule,
+  timing?: TimingConstraints
+}
+
+MappedModule {
+  name: string,
+  ports: [MappedPort],            // LSB-first bits, width >= 1
+  bits: [Bit],                    // 1-bit nets, same shape as bit layer
+  instances: [Instance]
+}
+
+MappedPort {
+  name: string,
+  direction: "input" | "output",
+  bits: [BitId]                   // index 0 = LSB
+}
+
+Instance {
+  id: InstanceId,
+  cell: string,                   // must exist in the loaded Library
+  pins: { [pin_name: string]: BitId },
+  span?: SourceSpan,
+  origin?: SourceSpan
+}
+```
+
+- **One output driver.** A library output pin drives the bit connected to it.
+  Every non-input-port bit (internal bit or output port bit) MUST have exactly
+  one driving instance output pin. A top-level input port bit is driven
+  externally and MUST NOT be connected to any instance output pin. Every
+  instance input pin MUST connect to a driven non-floating bit. All output pins
+  of an instantiated cell MUST be connected in the baseline (dangling outputs
+  are `E_MAP`); every logic input pin of the cell MUST be connected.
+- **No bare constants.** Constants are materialized as instances of library
+  tie cells (cells whose truth table is constant 0/1). A design requiring a
+  constant but carrying no legal tie cell fails with `E_MAP`. Do not invent a
+  hidden `const0` instance outside the library.
+- **Implicit power/ground.** `pg_pins` are not included in `pins` and are not
+  bits in the module. Power intent, voltage domains, and supply nets are not
+  modeled by this IR; a cell library that requires explicit power connections
+  for a downstream flow needs a separate handoff step.
+- **Retained state controls.** Mapped flip-flop instances MUST connect their
+  clock, data, enable (if used), and reset (if used) pins explicitly. Each
+  clock pin MUST connect directly to a top-level clock input bit (no
+  combinational logic or data cell in between; clock-tree/CTS insertion is out
+  of scope). Each asynchronous reset pin MUST connect directly to a top-level
+  input bit; synchronous reset may be combinationally driven. The library cell's
+  edge/reset/enable semantics MUST match the source DFF exactly. No clock gating
+  is inferred unless a later explicit milestone enables it with a proven
+  clock-gating cell model.
+- **Ports and groups.** Mapped ports preserve top-level names, directions,
+  widths, and LSB-first bit order. Port grouping belongs to the mapped module;
+  instance pin connections are always individual bits.
+- **Area.** The reported area is the sum of `area` over instantiated cells
+  (derived, not an independent field). If an area annotation is stored in a
+  debug document, the validator MUST recompute and compare it.
+
+### 7.3 Timing constraints (minimal SDC subset)
+
+The optional `timing` section is the parsed, normalized form of the approved
+SDC subset. The baseline subset and units are:
+
+```text
+TimingConstraints {
+  time_unit: "ns",
+  capacitance_unit: "pF",
+  clocks: [ { name: string, port: string, period: f64, waveform?: [f64, f64] } ],
+  input_delays: [ { port: string, clock: string, delay: f64 } ],
+  output_delays: [ { port: string, clock: string, delay: f64 } ],
+  loads: [ { port: string, capacitance: f64 } ]
+}
+```
+
+- `create_clock`: `period > 0`; default waveform is `[0, period/2]` if omitted;
+  if provided, two values with `0 <= rise < fall <= period`. The target is a
+  top-level clock input port. Generated clocks, virtual clocks, and
+  clock-group modifications are not in the baseline.
+- `set_input_delay` / `set_output_delay`: target is a top-level data input or
+  output port, associated with a declared clock name, delay finite and `>= 0`
+  (baseline), optional min/max split is not in the baseline. If the same
+  port/clock pair is specified more than once in an unsupported way, error.
+- `set_load`: target is a top-level output port; capacitance finite `>= 0`.
+- Unsupported SDC commands (`set_false_path`, `set_multicycle_path`, generated
+  clocks, min/max exceptions, design-rule constraints, etc.) MUST produce
+  `E_SDC`. Adding any of them requires a spec revision and timing semantics.
+- Constraints MUST NOT alter connectivity or function. They are checked for
+  legal references and used only for analysis; a netlist with an invalid
+  constraint set must not be reported as passing timing.
+
+### 7.4 Mapping contract and mapped invariants
+
+Mapping takes a bit-level netlist (and its DFF boundaries) plus a validated
+library. It computes k-feasible cuts, matches cut truth tables against cell
+models (including pin binding and output inversion), and selects a cover under
+the declared cost. Sequential boundary bits map to library flip-flops with
+identical semantics; they are not covered by combinational cells.
+
+A mapped result is valid only if:
+
+1. `ir_version` and `kind` are correct; `library` names the validated library;
+   all instance, bit, and port IDs are valid and unique; all cell names and pin
+   names exist in the library.
+2. Single-driver, input-port, load, and no-floating rules in section 7.2 hold;
+   every DFF clock/reset/enable pin is explicitly connected with legal nets.
+3. Every mapped combinational cone implements the corresponding input
+   function: each cover cell's truth table equals the cut function under its
+   pin binding; tie cells cover all constants; no unmapped logic remains.
+4. Every mapped state element corresponds one-to-one to an input state element
+   with identical clock edge, reset kind/active/value, and enable behavior (or
+   a later documented sequential transformation with its own proof).
+5. A SAT miter against the pre-map bit-level netlist, with library Boolean and
+   FF models, reports UNSAT for all observable outputs and all boundary
+   functions; any SAT or UNKNOWN result fails mapping. Icarus simulation with
+   behavioral library models is also run, but does not replace the proof.
+6. No output is emitted on validation, matching, coverage, library, or
+   equivalence failure (`E_MAP`/`E_LIB`/`E_EQUIV`).
+
+---
+
+## 8. Lowering, pass, equivalence, and serialization contracts
+
+### 8.1 Lowering contracts between layers
+
+Each lowering has a precise input layer, output layer, and preservation claim.
+The preservation claim is not "the tests pass"; it is the relation the tests
+and proofs instantiate.
+
+| Lowering | Preserves | State/clock/reset obligation | Required evidence |
+| --- | --- | --- | --- |
+| AST -> word (`elaborate`) | Elaborated two-state behavior of the approved SV subset for the selected top | Every source state variable becomes a `dff` with exact edge/reset/enable; hierarchy flattened; widths/signedness explicit | Word validator; Icarus differential simulation against source; negative tests. Formal miter cannot directly consume arbitrary SV, so SAT against the AST is out of scope unless a separate trusted front end is added. |
+| Word -> bit (`bit-blast`) | Same combinational function on every signal bit; same state transition relation | Each word DFF becomes per-bit DFFs with identical shared controls and per-bit reset bits; Q/D bit correspondence explicit | Bit validator; differential simulation; from M4, SAT on combinational cones with DFF Q mapped as inputs and D/en/rst boundary outputs matched |
+| Bit -> AIG (`aig`) | Same combinational functions and same DFF boundary relation | Q bits become primary inputs; D/en/rst functions become boundary literals; state metadata copied unchanged | AIG validator; SAT equivalence against bit-level cones and boundary functions |
+| AIG -> mapped (`techmap`) | Same Boolean functions and same state transition relation | Every DFF maps to a library FF with identical semantics; no state is added, removed, or merged | Library/model validation; mapped validator; SAT equivalence with library models; Icarus simulation with behavioral cell models |
+| Mapped -> Verilog (`emit`) | Exact structural connectivity, names, constants via tie cells, and timing constraints in output | Clock/reset/enable pins and parameters emitted exactly; no optimization or inference | Emitter golden tests; Icarus simulation of emitted netlist with cell models; re-parse/compare where supported. Emission itself must not transform logic. |
+
+Notes:
+
+- **Constant folding during elaboration** is allowed when it is part of
+  evaluating parameters, generate conditions, or constant expressions; it must
+  agree with the language's two-state semantics. No Boolean optimization pass
+  may be hidden in `elaborate` beyond what the subset explicitly needs.
+- **Width and signedness conversion** is explicit: the lowerer inserts `extend`,
+  `slice`, or `copy` cells; later layers never guess. When lowering to bits,
+  signedness no longer exists as a wire attribute; its effect is already
+  encoded in the gate network.
+- **Hierarchy flattening** must preserve port direction and all connections.
+  Flattened display names must not collide; if a name is escaped or generated,
+  connectivity still uses IDs.
+- **Unsupported at a boundary** is a hard error. Lowering must not drop state,
+  approximate an opcode, turn an async reset into a sync one, or tie an unknown
+  input to a constant.
+
+### 8.2 Pass contract
+
+Every pass in `passes` (and every equivalent transform elsewhere) MUST obey:
+
+1. **Typed and pure.** It takes an immutable input document plus explicit
+   options and returns a new document plus structured stats. It performs no
+   file I/O, no global-state mutation, and no hidden dependency on wall-clock
+   time or hash iteration order for semantics.
+2. **Validate before and after.** It validates the input layer and the output
+   layer. If the input is invalid, the pass fails; it does not "repair" invalid
+   input silently. The output must pass the layer validator before it is
+   returned.
+3. **Preserve semantics as stated.** Every functional transform MUST run the
+   applicable equivalence obligation (section 8.3) and MUST fail closed on
+   `Different`, `Unknown`, timeout, or checker error. It MUST NOT emit or return
+   an unproved transformed netlist as success. Before M4 exists, only
+   invariant checks and differential simulation are available; reports MUST
+   state that limitation rather than imply proof.
+4. **Stats and reproducibility.** Each pass reports input/output counts (cells,
+   bits/nodes, area estimate, depth/level where relevant), options, and the
+   proof result. Output ordering and generated IDs/names SHOULD be
+   deterministic for identical input and options.
+5. **Source provenance.** Passes SHOULD preserve or compose `span`/`origin`
+   information on rewritten objects, or at least attach the originating span of
+   the rewritten cone. Dead objects may drop spans with the object.
+6. **No idempotence or monotonicity promise.** Running a pass twice may change
+   counts or prove nothing new; a rewrite may increase area locally while
+   reducing delay or enabling later wins. Do not assert idempotence or
+   monotonic improvement in a contract unless a specific pass defines it.
+7. **Failure is atomic.** A failed transform leaves no partial result in the
+   session, and the CLI does not write a transformed output file for the failed
+   step.
+8. **No silent weakening.** Passes MUST NOT delete tests, waive layer checks, or
+   skip an equivalence obligation for a "known safe" case; special cases need a
+   proved lemma or a documented, reviewed exception.
+
+### 8.3 Equivalence obligations and result meanings
+
+For two netlists with matched primary inputs and matched observable outputs,
+the combinational miter is:
+
+```text
+differ = OR over outputs (output_ref XOR output_impl)
+```
+
+The miter is encoded to CNF via Tseitin clauses; a SAT solver returns:
+
+- **UNSAT -> Equivalent.** No input assignment makes any matched output
+  differ, within the encoded model.
+- **SAT -> Different.** The satisfying assignment is a counterexample; it MUST
+  be replayable on both circuits and must actually produce a difference.
+- **UNKNOWN / timeout / solver error -> Error.** Never treat as equivalent.
+
+For a bit-or-word netlist with DFFs, combinational LEC compares external
+outputs and all DFF boundary functions (`d`, and `en`/`rst` where present)
+under matched data-input primary inputs and matched state correspondence
+(each reference Q to its implementation Q). This proves one-step transition
+equivalence under the state mapping, not arbitrary sequential equivalence and
+not equal reset behavior unless reset values/polarity are checked separately.
+Sequential transformations such as FSM re-encoding or retiming need a separate
+sequential proof with an explicit reset assumption, invariant, bound, or
+induction argument; bounded depth MUST be reported.
+
+Additional rules:
+
+- Output matching and input matching MUST be explicit and total for the
+  compared scope. Missing or extra observable outputs are a mismatch, not
+  ignored.
+- Counterexample replay uses the IR evaluator or simulation; a witness that
+  cannot be replayed is a checker error and fails closed.
+- SAT solver resource limits are reported. A proof is only for the encoded
+  combinational/one-step boundary; it cannot establish timing, power, or
+  physical correctness.
+- From M4 onward every pass and lowering that changes logic or state MUST be
+  gated by its applicable equivalence check. Technology mapping additionally
+  uses the validated library cell models.
+
+### 8.4 Serialization guidance
+
+**JSON debug documents.** JSON is for debugging, review, and test fixtures; it
+is not a performance format and is not a simulation netlist. Requirements:
+
+- Include the common envelope from section 2.6, emit arrays in deterministic
+  order, and use the exact field names and cell opcodes defined above. Do not
+  serialize Rust internal layout or hash-map order.
+- Numbers used for widths, IDs, and bit positions are integers; constant bits
+  are the exact MSB-first string of `'0'`/`'1'` of length `width`; no implicit
+  zero/sign extension occurs on load. A reader MUST reject a width mismatch or
+  invalid bit character.
+- Unknown fields, versions, kinds, opcodes, and enum spellings MUST be rejected.
+  Optional fields not relevant to a layer MUST either be absent or validated
+  according to that layer's schema; they must not change semantics.
+
+Word-level example for the `and_gate` smoke design:
+
+```json
+{
+  "ir_version": "0.1",
+  "kind": "word_netlist",
+  "module": {
+    "name": "and_gate",
+    "ports": [
+      { "name": "a", "direction": "input",  "signal": 0 },
+      { "name": "b", "direction": "input",  "signal": 1 },
+      { "name": "y", "direction": "output", "signal": 2 }
+    ],
+    "signals": [
+      { "id": 0, "name": "a", "width": 1, "signed": false },
+      { "id": 1, "name": "b", "width": 1, "signed": false },
+      { "id": 2, "name": "y", "width": 1, "signed": false }
+    ],
+    "cells": [
+      { "id": 0, "kind": "binary", "op": "and", "a": 0, "b": 1, "y": 2 }
+    ]
+  }
+}
+```
+
+Corresponding AIG example (inputs at nodes 1 and 2, AND at node 3):
+
+```json
+{
+  "ir_version": "0.1",
+  "kind": "aig",
+  "inputs": [
+    { "name": "a", "node": 1 },
+    { "name": "b", "node": 2 }
+  ],
+  "outputs": [
+    { "name": "y", "literal": { "node": 3, "neg": false } }
+  ],
+  "and_nodes": [
+    { "id": 3, "a": { "node": 1, "neg": false }, "b": { "node": 2, "neg": false } }
+  ]
+}
+```
+
+**Verilog output.** Emitted netlists for simulation/implementation are
+structural: module ports, net declarations, and named library-cell instances
+with named pin connections plus tie-cell instances for constants. They MUST NOT
+contain behavioral `always`, delays, initial blocks, or synthesis pragmas that
+change semantics. Use deterministic naming, escape or avoid identifier
+collisions, and explicitly connect clock/reset/enable pins on sequential cells.
+Preserve port width and LSB-first bit order. Do not emit a partial module on
+error.
+
+**BLIF (if emitted).** BLIF is an optional AIG/logic exchange format for tools
+such as ABC. Its `.inputs`, `.outputs`, `.names`, and sequential directives must
+be generated from the validated layer semantics without silently dropping
+reset/clock metadata; if the target format cannot express a sequential feature,
+error rather than lose it.
+
+**Debug word-level Verilog.** Before mapped emission exists, a clearly labeled
+debug emission of word-level IR (for example `assign`/`always_ff` forms) may be
+used for M2 differential simulation. It must preserve reset/clock semantics
+exactly and must not be presented as a standard-cell mapped netlist.
+
+---
+
+## 9. M0 implementation state and roadmap
+
+### 9.1 What M0 actually implements
+
+M0 is a **harness skeleton**, not a synthesizer. The required behavior is:
+
+| Invocation | Required behavior |
+| --- | --- |
+| `synth-rs -h` | Print usage to stdout, exit 0 |
+| `synth-rs --version` | Print the Cargo package version to stdout, exit 0 |
+| `synth-rs -p "<script>"` | Execute the script statement by statement; exit 0 only if every statement succeeds |
+| `read_verilog <path>` | Read the whole source file as bytes into the session; no parsing or validation |
+| `synth` | No-op synthesis step; requires a loaded source; records that synthesis ran |
+| `stat` | Requires a loaded source; print a minimal non-normative summary (at least source path and byte count) and exit successfully |
+| `write_verilog <path>` | Requires a loaded, synthesized single source; write the exact bytes read, byte-for-byte, to `<path>` |
+| Unknown flag, unknown verb, wrong arity, malformed/empty script | Diagnostic on stderr, nonzero exit, no output file written |
+
+M0 script syntax and session rules (deliberately minimal):
+
+- Statements are separated by `;`. Leading/trailing whitespace and empty
+  statements (for example a trailing `;`) are ignored. A script containing no
+  nonempty statement is an `E_CLI` error. Splitting is on ASCII
+  whitespace; quoting, escapes, comments, and variable expansion are not
+  supported at M0. A path containing whitespace cannot be expressed.
+- Verbs and paths are case-sensitive. Paths are interpreted relative to the
+  process current directory. Exactly one `read_verilog` is allowed per session;
+  a second is an error. `synth` and `stat` may be repeated once a source is
+  loaded. `write_verilog` requires that `synth` has succeeded in the session.
+- `write_verilog` is a **byte-exact identity passthrough**: no newline is added
+  or removed and no formatting is changed. It must not create parent
+  directories. On any failure, including an unwritable path, it must not leave
+  a partial/new target file behind. On success it may overwrite the target.
+- Execution stops at the first failing statement. Errors go to stderr with a
+  nonzero exit; a failed session must not be reported as success. Script,
+  session-order, and argument failures use `E_CLI`; file read/write failures
+  use `E_IO`.
+- M0 does not parse SystemVerilog, build any IR layer, optimize, map, or check
+  equivalence. The M0 `write_verilog` exception exists only to prove CLI,
+  files, and harness plumbing; it MUST be replaced by real lowering/emission as
+  soon as the relevant milestone exists, and MUST NOT be described as synthesis.
+
+The harness `synth-rs/scripts/diff_test.sh` at M0 MUST:
+
+1. run the canonical flow on `examples/and_gate.sv`, writing under `build/`;
+2. compare the output byte-for-byte with the input and fail on any difference;
+3. compile and simulate the example/testbench with Icarus and fail unless the
+   self-checking testbench prints PASS;
+4. exit nonzero on any failure and print enough context (command, exit code,
+   first difference) to diagnose it.
+
+M0 has no SAT equivalence evidence. Reports MUST say that byte identity and
+simulation are the only M0 evidence.
+
+### 9.2 Explicitly unimplemented at M0
+
+The following are **not** present in M0 and MUST return explicit errors or not
+be exposed at all; they must not fake success:
+
+- lexer/parser/AST construction and SystemVerilog diagnostics;
+- parameter/generate evaluation, expression typing, process lowering, hierarchy
+  flattening, or any word-level netlist;
+- bit-blasting, constant propagation, DCE, structural hashing, AIGs, rewriting,
+  SAT sweeping, technology mapping, FSM/memory transforms;
+- Liberty or SDC parsing, delay models, static timing, area reports;
+- real Verilog/JSON/BLIF emission of a transformed netlist;
+- miter/CNF/SAT equivalence checking;
+- any CLI verb or option other than the M0 set above. Future verbs/flags for
+  LEC, mapping, constraints, or reporting are defined by their milestone
+  briefs and a revision of this document; M0 must reject them rather than
+  guessing.
+
+IR type definitions and validators MAY exist in the M0 skeleton as planned
+contract scaffolding, but only the M0 CLI path in section 9.1 is required to
+work. A skeleton validator that is not wired to any accepted flow is not
+evidence for a later layer.
+
+### 9.3 Layer/milestone roadmap
+
+| Milestone | IR or capability added | End-state evidence expected |
+| --- | --- | --- |
+| M0 | CLI skeleton, harness, identity passthrough, IR contract | Build/tests, help/version, byte diff, Icarus example PASS; no formal proof claimed |
+| M1 | AST (`sv-frontend`) with spans and unsupported-syntax rejection | Positive/negative parser corpus, Icarus syntax cross-check |
+| M2 | Word-level netlist (`elaborate`) | Word validator; Icarus differential simulation vs source; negative structural tests |
+| M3 | Bit-level netlist and `const_prop`/`dce`/`hashing` | Bit validator; exhaustive/random simulation; pass stats; no SAT yet |
+| M4 | Miter + CNF + SAT equivalence in `passes::equiv` | UNSAT claims, SAT witnesses replayed, pass gating active |
+| M5 | AIG + `aig`/sweep passes | Canonical AIG tests; per-pass SAT proofs; node/depth stats |
+| M6 | `techlib` Liberty subset + mapped netlist + `techmap` | Cell model checks, mapped validator, proof with library models, mapped Verilog simulation |
+| M7 | Sequential normalization, FSM, memory lowering (schema additions bump version as needed) | Sequential trace tests, bounded/inductive proofs with stated assumptions, exact memory semantics |
+| M8 | Timing/area model and minimal SDC constraints | Hand-checked STA/slack, area sums, constraint validation, pre-layout limits documented |
+| M9 | Tape-out boundary documentation and handoff checks | Capability matrix, evidence index, external LEC instructions/results or explicit gaps |
+
+Any schema extension introduced at M7 or later that changes cell kinds,
+required fields, or accepted constructs MUST follow section 1.3 and update this
+specification with tests.
+
+---
+
+## 10. Assumptions and conformance checklist
+
+### 10.1 Draft assumptions
+
+The following are labeled **[ASSUMPTION]** because they are design choices in
+this draft, not requirements supplied from outside:
+
+1. **Two-state-only IR.** `X`/`Z` and don't-care optimization are rejected
+   rather than assigned semantics (section 2.2).
+2. **Source location columns are byte columns**; byte offsets are authoritative
+   (section 2.1).
+3. **Word-level single driver is bus-granular**, while bit-level single driver
+   is per-bit; partial word drivers lower through the bit layer (section 4.1).
+4. **Async reset is constrained to a direct top-level input**, while sync reset
+   may be combinational; multiple independent clocks are representable in the
+   IR, but CDC checking/synchronization is out of scope (section 2.4).
+5. **Word cell opcodes, field names, and typing rules** (including unsigned
+   slices/concats, equal-width arithmetic operands, and same-signedness compare
+   operands) are this draft's chosen IR contract (sections 2.5 and 4.2).
+6. **Memory opcodes are reserved but not accepted under `0.1`**; memory
+   lowering and any sequential schema additions require an M7 version bump
+   (sections 2.5 and 9.3).
+7. **AIG structural equality is not functional equality**; functional claims
+   require SAT. DFF boundaries are matched by a state mapping, and one-step
+   combinational LEC is not a full sequential proof (sections 6 and 8.3).
+8. **Library truth tables use the first input as the LSB of the table index**,
+   and the baseline FF model is single-state-bit without scan pins; other
+   library constructs are rejected or deferred (section 7.1).
+9. **The M8 timing/constraint subset** (ns/pF, create_clock, input/output delay,
+   set_load, no generated clocks/exceptions) and pre-layout wire-delay
+   assumptions are the baseline; additions need a spec revision (section 7.3).
+10. **M0 CLI details** (semicolon/whitespace script splitting, one source,
+    `synth` required before `write_verilog`, non-normative `stat` text,
+    byte-exact passthrough) are minimal harness choices (section 9.1).
+11. **SAT/mapping support remains inside `passes`** unless an explicit
+    architecture decision adds a crate (see CURRICULUM.md).
+
+### 10.2 Conformance checklist
+
+Before claiming an implementation conforms to this specification:
+
+- [ ] The layer document has the correct `ir_version` and `kind`; unknown
+      fields/kinds/versions are rejected.
+- [ ] Every required ID reference resolves; IDs are unique in their namespace;
+      widths and constant bit strings are exact (`W >= 1`).
+- [ ] Layer invariants pass: single driver, no undriven/floating loads, legal
+      clocks/resets/enables, no latches/tri-states/unsupported opcodes, and
+      combinational acyclicity with DFF edges cut.
+- [ ] Lowerings performed only the transforms allowed at that stage; widths,
+      signedness, state controls, and hierarchy were handled explicitly.
+- [ ] Every functional pass validated input/output and ran its required
+      equivalence check; `Different`, `Unknown`, timeout, and checker errors
+      failed closed with no emitted output.
+- [ ] Sequential/FSM/memory claims state their reset assumption, bound, and
+      correspondence; no bounded result is described as unbounded proof.
+- [ ] Mapped netlists validate against the actual loaded library, use no bare
+      constants, retain clock/reset pins, and were proved against their input.
+- [ ] JSON/Verilog/BLIF serialization is deterministic where required and never
+      drops or alters semantics; M0 passthrough is labeled as such.
+- [ ] Tests include both positive and negative cases, Icarus differential
+      evidence, and SAT equivalence where applicable; no test or warning was
+      weakened to obtain a pass.
+- [ ] The report lists changed files, assumptions, exact commands run, and
+      quoted results, and clearly states what was not implemented or not proven.
+

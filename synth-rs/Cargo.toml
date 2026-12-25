@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/sv-frontend",
+    "crates/ir",
+    "crates/elaborate",
+    "crates/passes",
+    "crates/techlib",
+    "crates/emit",
+    "crates/cli",
+]

@@ -1,0 +1,12 @@
+[package]
+name = "elaborate"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "elaborate"
+path = "src/lib.rs"
+
+[dependencies]
+sv-frontend = { path = "../sv-frontend" }
+ir = { path = "../ir" }
