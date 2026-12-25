@@ -1,61 +1,7 @@
 //! Independent checks for the word layer, IR_SPEC §§2.1–2.4 and 4.2–4.5.
 use crate::word::*;
+use crate::{diagnostic::check_span, topology, WordError};
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt;
-
-/// Word-layer diagnostic. In addition to the IR baseline codes, E_ID denotes
-/// duplicate identities, E_REF a missing signal and E_SPAN a malformed location.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct WordError {
-    pub code: &'static str,
-    pub layer: &'static str,
-    pub message: String,
-    pub span: Option<SourceSpan>,
-    pub notes: Vec<String>,
-}
-
-impl WordError {
-    pub(crate) fn new(
-        code: &'static str,
-        message: impl Into<String>,
-        span: Option<&SourceSpan>,
-    ) -> Self {
-        Self {
-            code,
-            layer: "word",
-            message: message.into(),
-            span: span.cloned(),
-            notes: vec![],
-        }
-    }
-}
-
-impl fmt::Display for WordError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        if let Some(s) = &self.span {
-            write!(f, "{}:{}:{}: ", s.file, s.line, s.column)?;
-        }
-        write!(f, "{}: {}", self.code, self.message)?;
-        for note in &self.notes {
-            write!(f, "\nnote: {note}")?;
-        }
-        Ok(())
-    }
-}
-impl std::error::Error for WordError {}
-
-fn check_span(span: Option<&SourceSpan>) -> Result<(), WordError> {
-    if let Some(s) = span {
-        if s.end < s.start || s.line == 0 || s.column == 0 {
-            return Err(WordError::new(
-                "E_SPAN",
-                "invalid source range or one-based location",
-                span,
-            ));
-        }
-    }
-    Ok(())
-}
 
 impl WordNetlist {
     /// Revalidate after edits. Returns combinational IDs in dependency order,
@@ -71,9 +17,10 @@ type Signals<'a> = BTreeMap<SignalId, &'a Signal>;
 pub fn validate(net: &WordNetlist) -> Result<Vec<CellId>, WordError> {
     let m = &net.module;
     let span = m.span.as_ref();
-    check_span(span)?;
+    check_span("word", span)?;
     if net.ir_version != IR_VERSION || net.kind != WORD_KIND {
         return Err(WordError::new(
+            "word",
             "E_UNSUPPORTED",
             format!(
                 "expected {WORD_KIND} v{IR_VERSION}, got {} v{}",
@@ -84,10 +31,11 @@ pub fn validate(net: &WordNetlist) -> Result<Vec<CellId>, WordError> {
     }
     let mut signals = Signals::new();
     for s in &m.signals {
-        check_span(s.span.as_ref())?;
+        check_span("word", s.span.as_ref())?;
         let at = s.span.as_ref().or(span);
         if signals.insert(s.id, s).is_some() {
             return Err(WordError::new(
+                "word",
                 "E_ID",
                 format!("duplicate signal ID {}", s.id.0),
                 at,
@@ -95,6 +43,7 @@ pub fn validate(net: &WordNetlist) -> Result<Vec<CellId>, WordError> {
         }
         if s.width == 0 {
             return Err(WordError::new(
+                "word",
                 "E_WIDTH",
                 format!("signal {} has zero width", s.id.0),
                 at,
@@ -106,10 +55,11 @@ pub fn validate(net: &WordNetlist) -> Result<Vec<CellId>, WordError> {
     let mut names = BTreeSet::new();
     let mut inputs = BTreeSet::new();
     for p in &m.ports {
-        check_span(p.span.as_ref())?;
+        check_span("word", p.span.as_ref())?;
         let at = p.span.as_ref().or(span);
         if !signals.contains_key(&p.signal) {
             return Err(WordError::new(
+                "word",
                 "E_REF",
                 format!("port {} references missing signal {}", p.name, p.signal.0),
                 at,
@@ -117,6 +67,7 @@ pub fn validate(net: &WordNetlist) -> Result<Vec<CellId>, WordError> {
         }
         if !names.insert(&p.name) || ports.insert(p.signal, p).is_some() {
             return Err(WordError::new(
+                "word",
                 "E_ID",
                 format!(
                     "port {} repeats a port name or signal {}",
@@ -133,8 +84,8 @@ pub fn validate(net: &WordNetlist) -> Result<Vec<CellId>, WordError> {
     let mut cells = BTreeMap::new();
     let mut drivers = BTreeMap::new();
     for c in &m.cells {
-        check_span(c.span.as_ref())?;
-        check_span(c.origin.as_ref())?;
+        check_span("word", c.span.as_ref())?;
+        check_span("word", c.origin.as_ref())?;
         let y = c.kind.output();
         let at = c
             .span
@@ -144,6 +95,7 @@ pub fn validate(net: &WordNetlist) -> Result<Vec<CellId>, WordError> {
             .or(span);
         if cells.insert(c.id, c).is_some() {
             return Err(WordError::new(
+                "word",
                 "E_ID",
                 format!("duplicate cell ID {}", c.id.0),
                 at,
@@ -152,6 +104,7 @@ pub fn validate(net: &WordNetlist) -> Result<Vec<CellId>, WordError> {
         for id in std::iter::once(y).chain(c.kind.inputs()) {
             if !signals.contains_key(&id) {
                 return Err(WordError::new(
+                    "word",
                     "E_REF",
                     format!("cell {} references missing signal {}", c.id.0, id.0),
                     at,
@@ -160,6 +113,7 @@ pub fn validate(net: &WordNetlist) -> Result<Vec<CellId>, WordError> {
         }
         if inputs.contains(&y) {
             return Err(WordError::new(
+                "word",
                 "E_MULTIDRIVER",
                 format!("cell {} drives input signal {}", c.id.0, y.0),
                 at,
@@ -167,6 +121,7 @@ pub fn validate(net: &WordNetlist) -> Result<Vec<CellId>, WordError> {
         }
         if let Some(prev) = drivers.insert(y, c.id) {
             return Err(WordError::new(
+                "word",
                 "E_MULTIDRIVER",
                 format!("cells {} and {} both drive signal {}", prev.0, c.id.0, y.0),
                 at,
@@ -183,6 +138,7 @@ pub fn validate(net: &WordNetlist) -> Result<Vec<CellId>, WordError> {
                 .or_else(|| ports.get(&s.id)?.span.as_ref())
                 .or(span);
             return Err(WordError::new(
+                "word",
                 "E_UNDRIVEN",
                 format!("signal {} ({}) has no driver", s.id.0, s.name),
                 at,
@@ -205,6 +161,7 @@ fn check_cell(
     let y = signals[&c.kind.output()];
     let error = |code, msg: &str| {
         WordError::new(
+            "word",
             code,
             format!("cell {} driving {}: {msg}", c.id.0, y.name),
             span,
@@ -363,63 +320,27 @@ fn check_cell(
     Ok(())
 }
 
-// Kahn's algorithm with ID-ordered ready cells. Keep only combinational edges.
-// A repeated pin such as a & a creates one dependency, not two.
 fn topological_order(
     cells: &BTreeMap<CellId, &Cell>,
     drivers: &BTreeMap<SignalId, CellId>,
     signals: &Signals<'_>,
     span: Option<&SourceSpan>,
 ) -> Result<Vec<CellId>, WordError> {
-    let mut pending = BTreeMap::new();
-    let mut ready = BTreeSet::new();
-    let mut loads: BTreeMap<CellId, Vec<CellId>> = BTreeMap::new();
-    for (&id, c) in cells {
+    let graph = cells.iter().filter_map(|(&id, c)| {
         if matches!(c.kind, CellKind::Dff { .. }) {
-            continue;
+            return None;
         }
-        let deps: BTreeSet<_> = c
+        let deps = c
             .kind
             .inputs()
             .filter_map(|s| drivers.get(&s).copied())
-            .filter(|d| !matches!(cells[d].kind, CellKind::Dff { .. }))
-            .collect();
-        for &d in &deps {
-            loads.entry(d).or_default().push(id);
-        }
-        if deps.is_empty() {
-            ready.insert(id);
-        }
-        pending.insert(id, deps);
-    }
-    let mut order = Vec::with_capacity(pending.len());
-    while let Some(id) = ready.pop_first() {
-        pending.remove(&id);
-        order.push(id);
-        if let Some(users) = loads.get(&id) {
-            for user in users {
-                let deps = pending
-                    .get_mut(user)
-                    .expect("dependent cell is still pending");
-                deps.remove(&id);
-                if deps.is_empty() {
-                    ready.insert(*user);
-                }
-            }
-        }
-    }
-    if let Some(&first) = pending.keys().next() {
-        // A blocked load can be downstream of the cycle. Walk predecessors
-        // until we repeat an actual loop member, without recursive DFS.
-        let mut id = first;
-        let mut seen = BTreeSet::new();
-        while seen.insert(id) {
-            id = *pending[&id]
-                .first()
-                .expect("blocked cells have a predecessor");
-        }
+            .filter(|d| !matches!(cells[d].kind, CellKind::Dff { .. }));
+        Some((id, deps))
+    });
+    topology::order(graph).map_err(|id| {
         let c = cells[&id];
-        return Err(WordError::new(
+        WordError::new(
+            "word",
             "E_LOOP",
             format!(
                 "combinational loop through cell {} driving signal {}",
@@ -431,7 +352,6 @@ fn topological_order(
                 .or(c.origin.as_ref())
                 .or(signals[&c.kind.output()].span.as_ref())
                 .or(span),
-        ));
-    }
-    Ok(order)
+        )
+    })
 }

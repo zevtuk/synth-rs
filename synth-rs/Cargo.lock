@@ -61,6 +61,11 @@ dependencies = [
 [[package]]
 name = "passes"
 version = "0.1.0"
+dependencies = [
+ "elaborate",
+ "ir",
+ "sv-frontend",
+]
 
 [[package]]
 name = "sv-frontend"

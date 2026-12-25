@@ -1,24 +1,20 @@
-//! Layered intermediate representations. The word layer implements IR v0.1.
-//! Lower layers are still placeholders.
-
+//! Layered intermediate representations. Word and bit layers implement IR v0.1.
+pub mod bit;
+mod bit_builder;
+mod bit_validate;
 mod builder;
+mod diagnostic;
+mod topology;
 mod validate;
 pub mod word;
 
+pub use bit::*;
+pub use bit_builder::BitBuilder;
+pub use bit_validate::validate_bit;
 pub use builder::WordBuilder;
-pub use validate::{validate, WordError};
+pub use diagnostic::{BitError, WordError};
+pub use validate::validate;
 pub use word::*;
-
-/// Bit-level netlist placeholder.
-///
-/// See `docs/synth-rs/IR_SPEC.md` for the bit-level IR contract.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct BitNetlist {
-    /// Design or module name.
-    pub name: String,
-    /// Number of bit-level nodes (placeholder count).
-    pub bit_count: usize,
-}
 
 /// And-inverter graph placeholder.
 ///
@@ -65,7 +61,6 @@ mod tests {
 
     #[test]
     fn placeholder_netlists_default_to_empty() {
-        assert_eq!(BitNetlist::default().bit_count, 0);
         assert_eq!(Aig::default().and_count, 0);
         assert_eq!(MappedNetlist::default().cell_count, 0);
     }

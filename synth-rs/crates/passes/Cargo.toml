@@ -6,3 +6,10 @@ edition = "2021"
 [lib]
 name = "passes"
 path = "src/lib.rs"
+
+[dependencies]
+ir = { path = "../ir" }
+
+[dev-dependencies]
+elaborate = { path = "../elaborate" }
+sv-frontend = { path = "../sv-frontend" }

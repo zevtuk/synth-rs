@@ -42,12 +42,12 @@ impl WordBuilder {
         signed: bool,
         span: Option<SourceSpan>,
     ) -> Result<SignalId, WordError> {
-        let id = SignalId(
-            u32::try_from(self.module.signals.len())
-                .map_err(|_| WordError::new("E_LIMIT", "signal IDs exhausted", span.as_ref()))?,
-        );
+        let id = SignalId(u32::try_from(self.module.signals.len()).map_err(|_| {
+            WordError::new("word", "E_LIMIT", "signal IDs exhausted", span.as_ref())
+        })?);
         if width == 0 {
             return Err(WordError::new(
+                "word",
                 "E_WIDTH",
                 "signal width must be positive",
                 span.as_ref(),
@@ -94,6 +94,7 @@ impl WordBuilder {
     ) -> Result<CellId, WordError> {
         let id = CellId(u32::try_from(self.module.cells.len()).map_err(|_| {
             WordError::new(
+                "word",
                 "E_LIMIT",
                 "cell IDs exhausted",
                 span.as_ref().or(origin.as_ref()),

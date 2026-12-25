@@ -1,0 +1,142 @@
+//! Lower every validated word primitive to explicit one-bit gates and registers.
+mod arithmetic;
+mod compare;
+mod logic;
+mod sequential;
+mod shift;
+
+use ir::{
+    BitBuilder, BitCellKind, BitError, BitId, BitNetlist, Cell, SignalId, SourceSpan, WordNetlist,
+};
+use std::collections::BTreeMap;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BitLowerPass {
+    /// Limit total bits, including intermediate results of quadratic multipliers.
+    pub max_bits: usize,
+}
+
+impl Default for BitLowerPass {
+    fn default() -> Self {
+        Self {
+            max_bits: 1_000_000,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BitLowerStats {
+    pub options: BitLowerPass,
+    pub word_cells: usize,
+    pub word_bits: usize,
+    pub bit_cells: usize,
+    pub bits: usize,
+}
+
+/// Lower a complete word netlist using the default one-million-bit budget.
+/// Statistics count all signals, including ports. Success indicates structural
+/// validation only. Formal equivalence is deferred to M4.
+pub fn bitblast(net: &WordNetlist) -> Result<(BitNetlist, BitLowerStats), BitError> {
+    BitLowerPass::default().run(net)
+}
+
+type Wires = BTreeMap<SignalId, Vec<BitId>>;
+
+impl BitLowerPass {
+    pub fn run(&self, net: &WordNetlist) -> Result<(BitNetlist, BitLowerStats), BitError> {
+        net.validate()?;
+        let m = &net.module;
+        let mut builder = BitBuilder::new(&m.name);
+        let mut wires = Wires::new();
+        let mut remaining = self.max_bits;
+        // Allocate word boundaries first so cell ordering never affects connectivity.
+        let signals: BTreeMap<_, _> = m.signals.iter().map(|s| (s.id, s)).collect();
+        for s in signals.values() {
+            let at = s.span.as_ref().or(m.span.as_ref());
+            remaining = remaining
+                .checked_sub(s.width as usize)
+                .ok_or_else(|| limit(at))?;
+            let mut bits = Vec::with_capacity(s.width as usize);
+            for i in 0..s.width {
+                bits.push(builder.add_bit(format!("s{}[{i}]", s.id.0), at.cloned())?);
+            }
+            wires.insert(s.id, bits);
+        }
+        for p in &m.ports {
+            builder.add_port(&p.name, p.direction, wires[&p.signal].clone());
+        }
+        let word_bits = self.max_bits - remaining;
+        let mut cells: Vec<_> = m.cells.iter().collect();
+        cells.sort_unstable_by_key(|c| c.id);
+        for cell in cells {
+            let origin = cell
+                .origin
+                .as_ref()
+                .or(cell.span.as_ref())
+                .or(signals[&cell.kind.output()].span.as_ref())
+                .or(m.span.as_ref());
+            let mut gates = Gates {
+                builder: &mut builder,
+                cell,
+                origin,
+                remaining: &mut remaining,
+                next: 0,
+            };
+            gates.lower(&wires, &signals)?;
+        }
+        let result = builder.finish()?;
+        result.validate()?;
+        let stats = BitLowerStats {
+            options: *self,
+            word_cells: m.cells.len(),
+            word_bits,
+            bit_cells: result.module.cells.len(),
+            bits: result.module.bits.len(),
+        };
+        Ok((result, stats))
+    }
+}
+
+fn limit(at: Option<&SourceSpan>) -> BitError {
+    BitError {
+        code: "E_LIMIT",
+        layer: "bit",
+        message: "bit lowering exceeds max_bits".into(),
+        span: at.cloned(),
+        notes: vec![],
+    }
+}
+
+/// Per-word-cell allocator. All generated gates and temporary bits retain provenance.
+struct Gates<'a> {
+    builder: &'a mut BitBuilder,
+    cell: &'a Cell,
+    origin: Option<&'a SourceSpan>,
+    remaining: &'a mut usize,
+    next: usize,
+}
+
+impl Gates<'_> {
+    fn emit(&mut self, kind: BitCellKind) -> Result<(), BitError> {
+        self.builder
+            .add_cell_with_origin(kind, self.cell.span.clone(), self.origin.cloned())?;
+        Ok(())
+    }
+
+    fn wire(&mut self) -> Result<BitId, BitError> {
+        *self.remaining = self
+            .remaining
+            .checked_sub(1)
+            .ok_or_else(|| limit(self.origin))?;
+        let name = format!("c{}.{}", self.cell.id.0, self.next);
+        self.next += 1;
+        self.builder
+            .add_bit_with_origin(name, None, self.origin.cloned())
+    }
+
+    fn temp(&mut self, make: impl FnOnce(BitId) -> BitCellKind) -> Result<BitId, BitError> {
+        let y = self.wire()?;
+        self.emit(make(y))?;
+        Ok(y)
+    }
+}
