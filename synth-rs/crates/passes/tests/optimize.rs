@@ -47,7 +47,7 @@ fn folds_transitive_constants_then_removes_unused_cone() {
         (cp.pass, cp.changes, cp.before.depth, cp.after.depth),
         ("const_prop", 4, 4, 1)
     );
-    assert_eq!(cp.proof, ProofStatus::NotProven);
+    assert_eq!(cp.proof, ProofStatus::Equivalent);
     assert_eq!(folded.module.cells[4].kind, Const0 { y });
     let (live, dead) = dce(&folded).unwrap();
     assert_eq!(cp.after, dead.before);

@@ -1,0 +1,128 @@
+use super::{error, Cnf, Lit, Solver, State, Stats};
+use ir::BitError;
+
+/// Deterministic budgets for one search. Exhaustion returns E_LIMIT.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Limits {
+    pub max_decisions: usize,
+    pub max_conflicts: usize,
+    pub max_learned_literals: usize,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Self {
+            max_decisions: 1_000_000,
+            max_conflicts: 100_000,
+            max_learned_literals: 4_000_000,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Outcome {
+    Sat(Vec<bool>),
+    Unsat,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Report {
+    pub outcome: Outcome,
+    pub stats: Stats,
+    pub limits: Limits,
+}
+
+/// Always start at the root. A conflict under caller-chosen assumptions
+/// must never be mistaken for a proof about the whole formula.
+pub fn solve(cnf: &Cnf, limits: Limits) -> Result<Report, BitError> {
+    solve_with_probes(cnf, limits, std::iter::empty())
+}
+
+// Probe plans only suggest decisions. Contradictory or inconclusive plans
+// can be discarded. All learned clauses come from ordinary CDCL analysis.
+pub(in crate::equiv) fn solve_with_probes(
+    cnf: &Cnf,
+    limits: Limits,
+    plans: impl Iterator<Item = Vec<Lit>>,
+) -> Result<Report, BitError> {
+    let mut solver = Solver::new(cnf);
+    let outcome = solver.search(limits, plans)?;
+    Ok(Report {
+        outcome,
+        stats: solver.stats(),
+        limits,
+    })
+}
+
+impl Solver<'_> {
+    // Stop at the first unmet suggestion. If its opposite is already
+    // forced, the probe is over and we can undo its temporary decisions.
+    fn probe_choice(&self, plan: &[Lit]) -> Option<Lit> {
+        for &lit in plan {
+            match self.assignment(lit.var) {
+                None => return Some(lit),
+                Some(a) if a.value == lit.negated => return None,
+                Some(_) => {}
+            }
+        }
+        None
+    }
+
+    pub(super) fn search(
+        &mut self,
+        limits: Limits,
+        mut plans: impl Iterator<Item = Vec<Lit>>,
+    ) -> Result<Outcome, BitError> {
+        let exhausted = |limit: &str, stats: Stats| BitError {
+            code: "E_LIMIT",
+            ..error(format!(
+                "SAT unknown: {limit} exhausted; {limits:?}, {stats:?}"
+            ))
+        };
+        let mut plan = plans.next();
+        loop {
+            match self.state() {
+                State::Complete => {
+                    let model = self
+                        .assignments
+                        .iter()
+                        .map(|a| a.map(|a| a.value))
+                        .collect::<Option<Vec<_>>>()
+                        .ok_or_else(|| error("incomplete SAT model"))?;
+                    if !self.cnf.is_satisfied_by(&model)? {
+                        return Err(error("SAT model failed original CNF validation"));
+                    }
+                    return Ok(Outcome::Sat(model));
+                }
+                State::Branch(lit) => {
+                    if self.stats.decisions >= limits.max_decisions {
+                        return Err(exhausted("max_decisions", self.stats));
+                    }
+                    if let Some(choices) = &plan {
+                        if let Some(choice) = self.probe_choice(choices) {
+                            self.decide(choice)?;
+                            continue;
+                        }
+                        self.backtrack(0)?;
+                        plan = plans.next();
+                    } else {
+                        self.decide(lit)?;
+                    }
+                }
+                State::Conflict(id) => {
+                    if self.stats.conflicts > limits.max_conflicts {
+                        return Err(exhausted("max_conflicts", self.stats));
+                    }
+                    if self.level() == 0 {
+                        return Ok(Outcome::Unsat);
+                    }
+                    let (clause, jump) = self.analyze(id)?;
+                    if clause.len() > limits.max_learned_literals - self.stats.learned_literals {
+                        return Err(exhausted("max_learned_literals", self.stats));
+                    }
+                    self.learn(clause, jump)?;
+                }
+            }
+        }
+    }
+}

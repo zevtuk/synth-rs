@@ -6,7 +6,12 @@ The CLI parses a [SystemVerilog subset](crates/sv-frontend/SUBSET.md),
 [elaborates](crates/elaborate/README.md) one top into a flat word netlist
 and emits unmapped Verilog for simulation. Optional [bit passes](crates/passes/README.md)
 lower words to gates, propagate constants, remove dead logic and share
-identical gates. Formal equivalence and technology mapping remain future work.
+identical gates. The [comparison API](crates/passes/README.md#comparing-bit-designs-m41m42) builds and evaluates a miter
+for two bit designs and encodes the disagreement query as [CNF](crates/passes/README.md#tseitin-cnf-m43m44).
+The [CDCL checker](crates/passes/README.md#cdcl-search-and-witness-replay-m47m48)
+can prove equivalence for the matched bit boundary or replay a counterexample.
+Each bit command requires UNSAT before accepting a new design.
+Technology mapping remains future work.
 
 ## Running the CLI
 
@@ -17,7 +22,7 @@ cargo build --workspace --locked
 mkdir -p build
 target/debug/synth-rs -p "read_verilog examples/and_gate.sv; synth; stat; write_verilog build/and_gate.v"
 target/debug/synth-rs -p "read_verilog crates/elaborate/tests/fixtures/bank.sv; synth -top bank; stat; write_verilog build/bank.v"
-target/debug/synth-rs -p "read_verilog examples/datapath.sv; synth; bitblast; write_verilog build/raw.v; const_prop; dce; hashing; stat; write_verilog build/optimized.v"
+target/debug/synth-rs -p "read_verilog examples/datapath.sv; synth; bitblast; write_verilog build/raw.v; const_prop; dce; hashing; stat; equiv; write_verilog build/optimized.v"
 ```
 
 Load one file per script. Use `synth -top <name>` when it contains multiple
@@ -33,6 +38,17 @@ active bit result. `stat` includes lowering and the current pass history.
 Repeating `bitblast` clears that history. Successful `synth` clears all bit
 state. `write_verilog` uses the active bit design when present and the word
 design otherwise.
+
+Use `stat` to inspect proof sizes and solver counters. Run `equiv` to
+compare the active bits with the latest successful lowering. The check
+covers outputs and matched register inputs for arbitrary shared state.
+Lowering also checks every word signal against independent symbolic
+evaluation. General sequential equivalence remains outside this scope.
+
+`sat_limits 1000000 100000 4000000` sets the default per-query budgets
+for decisions, conflicts and learned literals. Change these numbers for
+subsequent queries. Exhaustion returns `E_LIMIT` and stops the script.
+A mismatch reports a replayed counterexample when SAT finds one.
 
 `write_verilog` requires successful synthesis and an existing output
 directory. It validates the IR before rendering, then replaces the destination
@@ -59,4 +75,4 @@ custom runs. The default bench expects the AND gate interface. Each run
 must print a line starting with PASS and all four logs must match.
 Set `SYNTH_RS` to use a prebuilt binary. The elaboration tests also compare
 the two designs against an independent word-cell interpreter. Simulation
-covers only the exercised vectors and traces. Formal equivalence begins at M4.
+covers only the exercised vectors and traces. The harness also requires UNSAT for all four stages and the end-to-end bit comparison.

@@ -1386,6 +1386,17 @@ on success. `stat` includes the lowering and subsequent pass history.
 `write_verilog` selects the active bit design when present and keeps the
 file guarantees of §9.4. A new successful `synth` returns to word mode.
 
+### 9.6 M4 verification flow
+
+Each bit command in §9.5 requires UNSAT under §§8.1–8.3 before publishing
+its result. `stat` reports the proof and search counts for each stage.
+`equiv` checks the active design against the latest successful bitblast,
+reports the result and leaves history unchanged. It requires a bit design.
+`sat_limits <decisions> <conflicts> <learned_literals>` sets nonnegative
+per-query budgets for subsequent checks. Defaults are 1000000, 100000
+and 4000000 respectively. A failed query stops the script before later
+writes. Earlier successful writes remain in place.
+
 ---
 
 ## 10. Assumptions and conformance checklist

@@ -1,4 +1,4 @@
-use crate::{stats::run_pass, PassStats};
+use crate::{equiv::sat::Limits, stats::run_pass, PassStats};
 use ir::{
     BitCellKind::{self, *},
     BitError, BitId, BitNetlist,
@@ -8,7 +8,14 @@ use std::collections::BTreeMap;
 /// Fold combinational constants and identities in topological order. Preserve
 /// each destination ID and its provenance. DCE can then remove unused drivers.
 pub fn const_prop(input: &BitNetlist) -> Result<(BitNetlist, PassStats), BitError> {
-    run_pass("const_prop", input, |net| {
+    const_prop_with_limits(input, Limits::default())
+}
+
+pub fn const_prop_with_limits(
+    input: &BitNetlist,
+    limits: Limits,
+) -> Result<(BitNetlist, PassStats), BitError> {
+    run_pass("const_prop", input, limits, |net| {
         let mut facts = Facts::default();
         let mut changes = 0;
         for cell in &mut net.module.cells {

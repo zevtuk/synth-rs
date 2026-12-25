@@ -1,0 +1,442 @@
+//! Independent symbolic word semantics for the lowering obligation (§8.1).
+//! Only the correspondence to candidate bits comes from bitblast. Evaluate
+//! whole vectors in dependency order without using any production lowerer.
+use super::{error, sat::Limits, Boundary, Observable, Pair};
+use crate::{stats, ProofStats};
+use ir::{
+    BinaryOp as B, BitBuilder,
+    BitCellKind::{self, *},
+    BitError, BitId, BitNetlist, BitReset, CellId, CellKind as C, CompareOp as P, Direction,
+    ExtendKind, SignalId, UnaryOp as U, WordNetlist,
+};
+use std::collections::{BTreeMap, BTreeSet};
+
+type Bus = Vec<BitId>;
+type Values = BTreeMap<SignalId, Bus>;
+type Result<T> = std::result::Result<T, BitError>;
+
+pub(crate) fn verify(
+    word: &WordNetlist,
+    order: &[CellId],
+    candidate: &BitNetlist,
+    wires: &Values,
+    limits: Limits,
+) -> Result<ProofStats> {
+    let (reference, values) = evaluate(word, order)?;
+    if values.len() != word.module.signals.len() || wires.len() != values.len() {
+        return Err(error("incomplete word signal correspondence"));
+    }
+    let mut unused: BTreeSet<_> = candidate.module.bits.iter().map(|bit| bit.id).collect();
+    let mut q_map = BTreeMap::new();
+    let mut registers = BTreeSet::new();
+    for cell in &word.module.cells {
+        if let C::Dff { q, .. } = cell.kind {
+            registers.insert(q);
+        }
+    }
+    let mut signals = Vec::new();
+    for (id, bus) in values {
+        let actual = wires
+            .get(&id)
+            .filter(|bits| bits.len() == bus.len())
+            .ok_or_else(|| error(format!("missing or incomplete mapping for {id:?}")))?;
+        for (i, (reference, &implementation)) in bus.into_iter().zip(actual).enumerate() {
+            if !unused.remove(&implementation) {
+                return Err(error(format!("missing or reused bit for {id:?}[{i}]")));
+            }
+            if registers.contains(&id) {
+                q_map.insert(reference, implementation);
+            }
+            signals.push(Pair {
+                label: Observable::Signal(id, i),
+                reference,
+                implementation,
+            });
+        }
+    }
+    let boundary = Boundary::matched(&reference, candidate, Some(&q_map)).map(|mut pair| {
+        pair.observables.extend(signals);
+        pair
+    });
+    stats::verify("bitblast", boundary, limits)
+}
+
+fn evaluate(word: &WordNetlist, order: &[CellId]) -> Result<(BitNetlist, Values)> {
+    let m = &word.module;
+    let mut b = Symbols::new(&m.name)?;
+    let mut values = Values::new();
+    let cells: BTreeMap<_, _> = m.cells.iter().map(|c| (c.id, &c.kind)).collect();
+    let signals: BTreeMap<_, _> = m.signals.iter().map(|s| (s.id, s)).collect();
+    // Seed only external inputs and state. All other vectors are expressions.
+    let inputs = m
+        .ports
+        .iter()
+        .filter(|p| p.direction == Direction::Input)
+        .map(|p| p.signal);
+    let registers = cells.values().filter_map(|c| {
+        if let C::Dff { q, .. } = c {
+            Some(*q)
+        } else {
+            None
+        }
+    });
+    for id in inputs.chain(registers) {
+        let bits = (0..signals[&id].width)
+            .map(|i| b.net.add_bit(format!("{}[{i}]", id.0), None))
+            .collect::<Result<Bus>>()?;
+        values.insert(id, bits);
+    }
+    for id in order {
+        let cell = cells[id];
+        let y = cell.output();
+        let width = signals[&y].width as usize;
+        let get = |s: SignalId| values[&s].as_slice();
+        let expr = match *cell {
+            C::Const { ref bits, .. } => bits
+                .bytes()
+                .rev()
+                .map(|bit| if bit == b'1' { b.one } else { b.zero })
+                .collect(),
+            C::Unary { op, a, .. } => b.unary(op, get(a))?,
+            C::Binary { op, a, b: r, .. } => b.binary(op, get(a), get(r))?,
+            C::Compare { op, a, b: r, .. } => {
+                vec![b.compare(op, get(a), get(r), signals[&a].signed)?]
+            }
+            C::Mux { sel, t, f, .. } => b.select(get(sel)[0], get(t), get(f))?,
+            C::Slice { a, lsb, .. } => get(a)[lsb as usize..][..width].to_vec(),
+            C::Concat { ref parts, .. } => parts
+                .iter()
+                .rev()
+                .flat_map(|&s| get(s).iter().copied())
+                .collect(),
+            C::Extend { a, kind, .. } => {
+                let mut bits = get(a).to_vec();
+                let fill = if kind == ExtendKind::Sign {
+                    *bits.last().unwrap()
+                } else {
+                    b.zero
+                };
+                bits.resize(width, fill);
+                bits
+            }
+            C::Dff { .. } => unreachable!("validated combinational order"),
+        };
+        values.insert(y, expr);
+    }
+    for p in &m.ports {
+        b.net
+            .add_port(&p.name, p.direction, values[&p.signal].clone());
+    }
+    for cell in cells.values() {
+        let C::Dff {
+            q,
+            d,
+            clk,
+            clk_edge,
+            en,
+            reset,
+        } = *cell
+        else {
+            continue;
+        };
+        let pin = |s: SignalId| values[&s][0];
+        let mut digits = reset.as_ref().map(|r| r.value.bytes().rev());
+        for (i, &bit) in values[q].iter().enumerate() {
+            let reset = reset.as_ref().map(|r| BitReset {
+                kind: r.kind,
+                active: r.active,
+                rst: pin(r.rst),
+                value: digits.as_mut().unwrap().next() == Some(b'1'),
+            });
+            b.net.add_cell(
+                Dff {
+                    q: bit,
+                    d: values[d][i],
+                    clk: pin(*clk),
+                    clk_edge: *clk_edge,
+                    en: en.map(pin),
+                    reset,
+                },
+                None,
+            )?;
+        }
+    }
+    Ok((b.net.finish()?, values))
+}
+
+struct Symbols {
+    net: BitBuilder,
+    zero: BitId,
+    one: BitId,
+}
+
+impl Symbols {
+    fn new(name: &str) -> Result<Self> {
+        let mut net = BitBuilder::new(name);
+        let zero = net.add_bit("zero", None)?;
+        let one = net.add_bit("one", None)?;
+        net.add_cell(Const0 { y: zero }, None)?;
+        net.add_cell(Const1 { y: one }, None)?;
+        Ok(Self { net, zero, one })
+    }
+
+    fn gate(&mut self, make: impl FnOnce(BitId) -> BitCellKind) -> Result<BitId> {
+        let y = self.net.add_bit("expr", None)?;
+        self.net.add_cell(make(y), None)?;
+        Ok(y)
+    }
+
+    fn select(&mut self, sel: BitId, t: &[BitId], f: &[BitId]) -> Result<Bus> {
+        t.iter()
+            .zip(f)
+            .map(|(&t, &f)| self.gate(|y| Mux2 { sel, t, f, y }))
+            .collect()
+    }
+
+    fn unary(&mut self, op: U, x: &[BitId]) -> Result<Bus> {
+        match op {
+            U::Copy => Ok(x.to_vec()),
+            U::Not => x.iter().map(|&a| self.gate(|y| Not { a, y })).collect(),
+            U::Neg => self.sub(&vec![self.zero; x.len()], x),
+            _ => {
+                let a = self.reduce(op, x)?;
+                let bit = if matches!(op, U::LogicalNot | U::RedNand | U::RedNor | U::RedXnor) {
+                    self.gate(|y| Not { a, y })?
+                } else {
+                    a
+                };
+                Ok(vec![bit])
+            }
+        }
+    }
+
+    // Recursion is logarithmic in vector width.
+    fn reduce(&mut self, op: U, x: &[BitId]) -> Result<BitId> {
+        if x.len() == 1 {
+            return Ok(x[0]);
+        }
+        let (left, right) = x.split_at(x.len().next_power_of_two() / 2);
+        let a = self.reduce(op, left)?;
+        let b = self.reduce(op, right)?;
+        self.gate(|y| match op {
+            U::RedAnd | U::RedNand => And2 { a, b, y },
+            U::RedOr | U::RedNor | U::LogicalNot => Or2 { a, b, y },
+            U::RedXor | U::RedXnor => Xor2 { a, b, y },
+            _ => unreachable!(),
+        })
+    }
+
+    fn binary(&mut self, op: B, x: &[BitId], z: &[BitId]) -> Result<Bus> {
+        match op {
+            B::Add => self.add(x, z, self.zero),
+            B::Sub => self.sub(x, z),
+            B::Mul => {
+                // Sum full-width shifted partial products modulo 2^W.
+                // No early output commits or shrinking accumulator.
+                let mut product = vec![self.zero; x.len()];
+                for (i, &b) in z.iter().enumerate() {
+                    let mut row = vec![self.zero; i];
+                    for &a in &x[..x.len() - i] {
+                        row.push(self.gate(|y| And2 { a, b, y })?);
+                    }
+                    product = self.add(&product, &row, self.zero)?;
+                }
+                Ok(product)
+            }
+            B::Shl | B::ShrLogical | B::ShrArith => self.shift(op, x, z),
+            _ => x
+                .iter()
+                .zip(z)
+                .map(|(&a, &b)| {
+                    self.gate(|y| match op {
+                        B::And => And2 { a, b, y },
+                        B::Or => Or2 { a, b, y },
+                        B::Xor => Xor2 { a, b, y },
+                        B::Xnor => Xnor2 { a, b, y },
+                        _ => unreachable!(),
+                    })
+                })
+                .collect(),
+        }
+    }
+
+    fn sub(&mut self, x: &[BitId], z: &[BitId]) -> Result<Bus> {
+        let complement = self.unary(U::Not, z)?;
+        self.add(x, &complement, self.one)
+    }
+
+    fn add(&mut self, x: &[BitId], z: &[BitId], mut carry: BitId) -> Result<Bus> {
+        let mut sum = Vec::with_capacity(x.len());
+        for (&a, &b) in x.iter().zip(z) {
+            let parity = self.gate(|y| Xor2 { a, b, y })?;
+            sum.push(self.gate(|y| Xor2 {
+                a: carry,
+                b: parity,
+                y,
+            })?);
+            if sum.len() < x.len() {
+                let both = self.gate(|y| And2 { a, b, y })?;
+                let pass = self.gate(|y| And2 {
+                    a: carry,
+                    b: parity,
+                    y,
+                })?;
+                carry = self.gate(|y| Or2 {
+                    a: both,
+                    b: pass,
+                    y,
+                })?;
+            }
+        }
+        Ok(sum)
+    }
+
+    fn shift(&mut self, op: B, x: &[BitId], amount: &[BitId]) -> Result<Bus> {
+        let w = x.len();
+        let fill = if op == B::ShrArith {
+            x[w - 1]
+        } else {
+            self.zero
+        };
+        let mut bits = x.to_vec();
+        let mut distance = 1;
+        for (k, &sel) in amount.iter().enumerate() {
+            if distance >= w {
+                let any = self.reduce(U::RedOr, &amount[k..])?;
+                return self.select(any, &vec![fill; w], &bits);
+            }
+            let mut shifted = vec![fill; w];
+            if op == B::Shl {
+                shifted[distance..].copy_from_slice(&bits[..w - distance]);
+            } else {
+                shifted[..w - distance].copy_from_slice(&bits[distance..]);
+            }
+            bits = self.select(sel, &shifted, &bits)?;
+            distance = distance.saturating_mul(2);
+        }
+        Ok(bits)
+    }
+
+    fn compare(&mut self, op: P, x: &[BitId], z: &[BitId], signed: bool) -> Result<BitId> {
+        if matches!(op, P::Eq | P::Ne) {
+            let equal = self.binary(B::Xnor, x, z)?;
+            let a = self.reduce(U::RedAnd, &equal)?;
+            return if op == P::Eq {
+                Ok(a)
+            } else {
+                self.gate(|y| Not { a, y })
+            };
+        }
+        // An unsigned borrow indicates strict less-than. Reverse the
+        // operands for greater-than and reverse sign-bit ordering.
+        let (left, right) = if matches!(op, P::Gt | P::Le) {
+            (z, x)
+        } else {
+            (x, z)
+        };
+        let mut borrow = self.zero;
+        for (i, (&a, &b)) in left.iter().zip(right).enumerate() {
+            let (a, b) = if signed && i + 1 == x.len() {
+                (b, a)
+            } else {
+                (a, b)
+            };
+            let same = self.gate(|y| Xnor2 { a, b, y })?;
+            borrow = self.gate(|y| Mux2 {
+                sel: same,
+                t: borrow,
+                f: b,
+                y,
+            })?;
+        }
+        if matches!(op, P::Ge | P::Le) {
+            self.gate(|y| Not { a: borrow, y })
+        } else {
+            Ok(borrow)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ir::{Direction::*, Edge, WordBuilder};
+
+    #[test]
+    fn hidden_signal_and_state_faults_block_lowering() {
+        let mut b = WordBuilder::new("test");
+        let [clk, a, q, dead] =
+            ["clk", "a", "q", "dead"].map(|s| b.add_signal(s, 1, false, None).unwrap());
+        b.add_port("clk", Input, clk, None);
+        b.add_port("a", Input, a, None);
+        b.add_port("q", Output, q, None);
+        b.add_cell(
+            C::Unary {
+                op: U::Not,
+                a,
+                y: dead,
+            },
+            None,
+        )
+        .unwrap();
+        b.add_cell(
+            C::Dff {
+                clk,
+                clk_edge: Edge::Posedge,
+                d: a,
+                q,
+                reset: None,
+                en: None,
+            },
+            None,
+        )
+        .unwrap();
+        let word = b.finish().unwrap();
+        let order = word.validate().unwrap();
+        let (bits, _) = crate::bitblast(&word).unwrap();
+        let wires: Values = [clk, a, q, dead]
+            .into_iter()
+            .zip(&bits.module.bits)
+            .map(|(s, b)| (s, vec![b.id]))
+            .collect();
+        let check =
+            |net: &BitNetlist, map: &Values| verify(&word, &order, net, map, Limits::default());
+        assert_eq!(check(&bits, &wires).unwrap().observables, 6);
+        let mut bad = wires.clone();
+        bad.insert(dead, wires[&a].clone());
+        assert!(check(&bits, &bad).is_err());
+        let mut faulty = bits.clone();
+        let mut tested = 0;
+        for (index, cell) in bits.module.cells.iter().enumerate() {
+            let (kind, label) = match cell.kind {
+                Not { a, y } => (Buf { a, y }, "Signal("),
+                Dff {
+                    clk,
+                    clk_edge,
+                    q,
+                    reset,
+                    en,
+                    ..
+                } => (
+                    Dff {
+                        clk,
+                        clk_edge,
+                        d: q,
+                        q,
+                        reset,
+                        en,
+                    },
+                    "Data(",
+                ),
+                _ => continue,
+            };
+            faulty.module.cells[index].kind = kind;
+            let e = check(&faulty, &wires).unwrap_err();
+            assert_eq!(e.code, "E_EQUIV");
+            assert!(e.message.contains(label), "{e}");
+            faulty.module.cells[index].kind = cell.kind;
+            tested += 1;
+        }
+        assert_eq!(tested, 2);
+    }
+}

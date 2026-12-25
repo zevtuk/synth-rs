@@ -5,7 +5,10 @@ mod logic;
 mod sequential;
 mod shift;
 
-use crate::{NetlistStats, ProofStatus};
+use crate::{
+    equiv::{sat::Limits, word},
+    NetlistStats, ProofStats, ProofStatus,
+};
 use ir::{
     BitBuilder, BitCellKind, BitError, BitId, BitNetlist, Cell, SignalId, SourceSpan, WordNetlist,
 };
@@ -35,11 +38,11 @@ pub struct BitLowerStats {
     pub registers: usize,
     pub depth: usize,
     pub proof: ProofStatus,
+    pub proof_stats: ProofStats,
 }
 
 /// Lower a complete word netlist using the default one-million-bit budget.
-/// Statistics count all signals, including ports. Success indicates structural
-/// validation only. Formal equivalence is deferred to M4.
+/// Success requires an UNSAT check of all signal bits and register boundaries.
 pub fn bitblast(net: &WordNetlist) -> Result<(BitNetlist, BitLowerStats), BitError> {
     BitLowerPass::default().run(net)
 }
@@ -48,7 +51,15 @@ type Wires = BTreeMap<SignalId, Vec<BitId>>;
 
 impl BitLowerPass {
     pub fn run(&self, net: &WordNetlist) -> Result<(BitNetlist, BitLowerStats), BitError> {
-        net.validate()?;
+        self.run_with_limits(net, Limits::default())
+    }
+
+    pub fn run_with_limits(
+        &self,
+        net: &WordNetlist,
+        limits: Limits,
+    ) -> Result<(BitNetlist, BitLowerStats), BitError> {
+        let order = net.validate()?;
         let m = &net.module;
         let mut builder = BitBuilder::new(&m.name);
         let mut wires = Wires::new();
@@ -89,7 +100,7 @@ impl BitLowerPass {
             gates.lower(&wires, &signals)?;
         }
         let result = builder.finish()?;
-        result.validate()?;
+        let proof_stats = word::verify(net, &order, &result, &wires, limits)?;
         let measured = NetlistStats::measure(&result);
         let stats = BitLowerStats {
             options: *self,
@@ -99,7 +110,8 @@ impl BitLowerPass {
             bits: measured.bits,
             registers: measured.registers,
             depth: measured.depth,
-            proof: ProofStatus::NotProven,
+            proof: ProofStatus::Equivalent,
+            proof_stats,
         };
         Ok((result, stats))
     }

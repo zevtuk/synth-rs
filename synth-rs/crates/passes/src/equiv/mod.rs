@@ -1,0 +1,30 @@
+//! One-step bit-netlist comparison (IR_SPEC §8.3). Only a completed
+//! UNSAT query establishes equivalence under the matched boundary.
+mod boundary;
+mod check;
+mod cnf;
+mod encode;
+mod evaluate;
+mod miter;
+mod probe;
+pub mod sat;
+pub(crate) mod word;
+
+pub use boundary::{Boundary, Observable, Pair, Source};
+pub use check::{Check, Verdict};
+pub use cnf::{Cnf, Lit, Var};
+pub use encode::Encoding;
+pub use evaluate::{Difference, Sample};
+pub use miter::Miter;
+
+use ir::BitError;
+
+fn error(message: impl Into<String>) -> BitError {
+    BitError {
+        layer: "equiv",
+        code: "E_EQUIV",
+        message: message.into(),
+        span: None,
+        notes: vec![],
+    }
+}

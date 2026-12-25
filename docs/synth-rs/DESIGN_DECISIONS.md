@@ -1,4 +1,4 @@
-# Design decisions through M3
+# Design decisions through M4.10
 
 [Resume guide](RESUME.md) · [M3 completion](M3_REMAINING.md) · [Curriculum](CURRICULUM.md) · [IR contract](IR_SPEC.md)
 
@@ -85,7 +85,7 @@ The original brainstorming mentioned arena libraries, clap, serde, mutable
 passes and external SAT engines. Those were options. Current code uses typed
 numeric IDs, vectors and ordered maps/sets, a small handwritten CLI and pure
 passes on borrowed input. No JSON/BLIF round trip is implemented. The
-curriculum puts the future SAT engine in `passes`. Keep the seven-crate
+curriculum puts the SAT engine in `passes`. Keep the seven-crate
 layout unless deliberately revisited.
 
 ## 3. M0 and M1 outcomes
@@ -283,7 +283,7 @@ IDs. No state removal, retiming or inferred power-up assumptions.
 cleanup passes use `stats::run_pass` internally and return a new network
 plus `PassStats`. Validate input and output. Track cells, bits, registers,
 depth and changes. No hidden I/O or mutation of the supplied netlist.
-`ProofStatus::NotProven` is intentional pending M4. See the
+M4.9 added mandatory proof before returning the result. See the
 [pass guide](../../synth-rs/crates/passes/README.md) and
 [tests](../../synth-rs/crates/passes/tests).
 
@@ -306,7 +306,145 @@ references input pins directly and drives output positions separately so
 aliases never create additional drivers. The harness checks the emission
 mode and runs one bench per design on all four representations.
 
-## 6. Rules for extensions
+## 6. M4.1–2 · Boundary correspondence and executable miter
+
+The [comparison module](../../synth-rs/crates/passes/src/equiv/mod.rs)
+uses the name `passes::equiv` from IR_SPEC §9.3. For passes preserving the
+M3 interface, match ports in order with identical names, directions and
+widths. Match each DFF by stable cell ID. The two designs have separate
+bit namespaces. Require corresponding clock inputs, identical edges,
+the same control presence and identical reset kind, polarity and value.
+Reject mismatched interfaces before building a circuit. Arbitrary state
+renaming requires a future explicit mapping.
+
+Each primary input pair and each Q pair becomes one shared miter input.
+Each output position and each D, enable and reset pin contributes an XOR.
+Even a register invisible at the ports has observable input functions.
+A balanced OR tree combines the differences. The empty OR is false when
+both validated designs have no observables. Use ordinary bit IR for this
+combinational circuit so the validator and encoder can consume it.
+
+A second path evaluates the two original designs for the same assignment
+and reports every differing observable. It shares primitive evaluation
+with the miter evaluator but bypasses copying, remapping and comparison
+gates. The test simulator supplies an independent check. Sample agreement
+has no effect on pass proof status. M4.1–2 offer no SAT verdict.
+
+### M4.3–4 · Tseitin encoding and exhaustive checks
+
+[CNF](../../synth-rs/crates/passes/src/equiv/cnf.rs) assigns a typed
+variable to each bit, including constants and unused sources. Allocate in
+ascending ID order to avoid sparse arrays. Keep the input projection in
+port order so a model can be replayed. Normalize repeated literals and
+discard tautological clauses within each gate. Preserve empty clauses,
+which are always false. A formula with no clauses is true.
+
+The [encoder](../../synth-rs/crates/passes/src/equiv/encode.rs) constrains
+each driver in both directions. For example, `y = a & b` contributes
+`(!y | a) & (!y | b) & (y | !a | !b)`. The first two clauses require
+both inputs when y is true. The third forces y high when both inputs
+are true. Together they give exactly one legal y for each input pair.
+Inverting literals reuses these clauses for NAND, OR and NOR. Guarded
+equalities encode the mux. Each gate contributes at most four clauses
+of at most three literals each.
+
+Keep the unasserted circuit relation available for testing. Use
+`Miter::disagreement_cnf()` to add the positive root unit clause for
+a search. A complete satisfying model can be checked and projected
+back to inputs and state. Replay on the original designs remains
+essential because a model check alone cannot detect a miswired miter.
+
+### M4.5–6 · Decision levels and watched literals
+
+The [SAT module](../../synth-rs/crates/passes/src/equiv/sat/mod.rs)
+borrows immutable CNF. The trail records true literals in the order in
+which the solver assigned them. Root units and their consequences stay
+at level zero. Each decision creates one level. Every forced assignment
+records the clause that was unit at that point, so conflict analysis can
+later walk the implications backward. The initial branching rule chooses
+the lowest free variable and tries false first for reproducible traces.
+
+A clause such as `a | b | c` can initially watch a and b. If a becomes
+false, move its watch to c when c is available. If c is already false,
+b must be true. If b is also false, report the conflicting clause.
+[Propagation](../../synth-rs/crates/passes/src/equiv/sat/propagate.rs)
+uses an index into the trail as a queue and visits just the clauses
+watching a newly false literal. Unit and empty clauses are handled at
+initialization. Each decision begins after the preceding level has been
+fully propagated. Undo restores that prefix. Watches can stay where they
+moved because undo only frees variables. Keep unvisited entries when a
+conflict interrupts a watch list scan.
+
+A branch conflict rules out the current prefix. Inferring UNSAT from
+one failed decision would be unsound. The tests explore both branches
+on tiny formulas. The production API leaves the next action to the
+caller at this level.
+
+### M4.7–8 · Conflict learning, search and replay
+
+[First-UIP analysis](../../synth-rs/crates/passes/src/equiv/sat/analyze.rs)
+walks the trail backward, resolving the false clause against the reasons
+of its most recent implications. Stop when one literal remains at the
+current level. Its variable is the first unique implication point.
+Jump back to the highest other level in the clause, or zero for a unit.
+The remaining literal is then forced. For example, if decisions at
+levels 1 and 3 cause the conflict and level 2 is irrelevant, a learned
+clause can jump directly to 1. The tests exercise a UIP that is itself
+an implication. Original clause IDs stay fixed. Learned clauses append
+after them. Each new clause watches the asserting literal and the highest
+remaining level when a second watch exists.
+
+[Search](../../synth-rs/crates/passes/src/equiv/sat/search.rs) starts
+from a fresh root. Every branch reaches a propagation fixed point or
+conflict. Only a root conflict yields UNSAT. Check SAT models against
+the immutable input formula. The [boundary API](../../synth-rs/crates/passes/src/equiv/check.rs)
+also projects the complete model onto primary inputs and Qs, evaluates
+the miter and replays both original designs. Errors and budget exhaustion
+yield no verdict. Default budgets of 1,000,000 decisions, 100,000 conflicts
+and 4,000,000 learned literals are engineering choices for reproducible
+runs. There is no wall-clock timer or learned clause deletion.
+
+The ordinary lowest-index order exhausted the learned-literal budget
+on the arithmetic datapath. Conflict activity and sampled gate values
+also struggled. The [circuit heuristic](../../synth-rs/crates/passes/src/equiv/probe.rs)
+uses a local eight-row truth table for each primitive over at most three
+distinct inputs. Match by table and candidate fanin identities. Probe
+both ways a matching pair might differ, or the opposite of a suspected
+constant, followed by decisions on the gates' inputs. Undo temporary
+decisions between probes and keep learned clauses. Resume ordinary
+branching after the probes. This ordering can expose local contradictions
+before branching on the entire multiplier input. Hints never change the
+CNF, assume a relationship or authorize a verdict. Generic CNF search
+remains available without probing.
+
+The solver is in the trusted computing base. Tests check learned clauses
+using independent full-scan reverse unit propagation on small formulas.
+There is no external proof certificate.
+
+### M4.9–10 · Mandatory verification and CLI integration
+
+Reusing the production lowerer as the reference would repeat its mistakes.
+[Symbolic word evaluation](../../synth-rs/crates/passes/src/equiv/word.rs)
+computes vectors in dependency order using the shared bit primitives.
+It checks every word signal, including otherwise dead logic that output
+comparison alone would miss. For example, the reference accumulates
+full-width partial products while production skips unchanged low bits.
+The two builders can allocate different cell IDs. Pair Qs by word signal
+and bit position for lowering, then by preserved DFF ID across optimizations.
+
+[Pass verification](../../synth-rs/crates/passes/src/stats.rs) requires
+UNSAT even when a pass reports zero changes. A replayed witness, an
+exhausted budget or a validation error blocks the result. The CLI retains
+the original lowering and active design through immutable shared pointers.
+This lets `equiv` compare both ends of the optimization chain without
+rerunning lowering or storing every intermediate design. The extra query
+supplements each local check. `stat` reports the limits used at each step.
+
+The [differential harness](../../synth-rs/scripts/diff_test.sh) requires
+all five UNSAT reports and compares Icarus traces. Simulation continues
+to exercise source elaboration and emitted Verilog outside the SAT boundary.
+
+## 7. Rules for extensions
 
 Use the [IR contract](IR_SPEC.md) for invariants and versioning.
 The document version is `0.1.0-draft` and the IR version is `0.1`.

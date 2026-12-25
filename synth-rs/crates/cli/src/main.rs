@@ -1,9 +1,11 @@
 //! Script interface to the word and bit synthesis pipeline.
+use passes::equiv::sat::Limits;
 use std::env;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process;
+use std::sync::Arc;
 
 const USAGE: &str = "\
 synth-rs - Rust RTL synthesis tool (word and bit simulation)
@@ -25,9 +27,13 @@ COMMANDS:
     const_prop            Simplify constants and aliases after bitblast
     dce                   Remove dead combinational logic after bitblast
     hashing               Share identical combinational gates after bitblast
-    stat                  Report source, word and active bit pass statistics
+    equiv                 Check active bits against the original bitblast result
+    sat_limits <decisions> <conflicts> <learned_literals>
+                          Set per-query budgets for subsequent checks
+    stat                  Report source, word, bit and SAT proof statistics
     write_verilog <file>  Write active word or bit simulation Verilog after synth
 
+bitblast, const_prop, dce and hashing require UNSAT before updating the design.
 Scripts are split on ';'. Empty statements are ignored. Quoting, escapes,
 comments, and variable expansion are unsupported. Exit codes: 0
 success, 1 command error, 2 usage error.";
@@ -39,10 +45,12 @@ struct Design {
     filename: Option<String>,
     net: Option<ir::WordNetlist>,
     bits: Option<BitDesign>,
+    limits: Limits,
 }
 
 struct BitDesign {
-    net: ir::BitNetlist,
+    original: Arc<ir::BitNetlist>,
+    net: Arc<ir::BitNetlist>,
     lowering: passes::BitLowerStats,
     history: Vec<passes::PassStats>,
 }
@@ -121,6 +129,8 @@ fn execute_command(line: &str, design: &mut Design) -> Result<(), String> {
         "read_verilog" => cmd_read_verilog(&args, design),
         "synth" => cmd_synth(&args, design),
         "bitblast" | "const_prop" | "dce" | "hashing" => cmd_bit(verb, &args, design),
+        "sat_limits" => cmd_sat_limits(&args, design),
+        "equiv" => cmd_equiv(&args, design),
         "stat" => cmd_stat(&args, design),
         "write_verilog" => cmd_write_verilog(&args, design),
         _ => Err(format!("E_CLI: unknown command '{}'", verb)),
@@ -175,27 +185,77 @@ fn cmd_bit(verb: &str, args: &[&str], design: &mut Design) -> Result<(), String>
                 .net
                 .as_ref()
                 .ok_or("E_CLI: bitblast requires a successful synth")?;
-            let (net, lowering) = passes::bitblast(word).map_err(|e| e.to_string())?;
+            let (net, lowering) = passes::BitLowerPass::default()
+                .run_with_limits(word, design.limits)
+                .map_err(|e| e.to_string())?;
+            let net = Arc::new(net);
             design.bits = Some(BitDesign {
+                original: Arc::clone(&net),
                 net,
                 lowering,
                 history: Vec::new(),
             });
             return Ok(());
         }
-        "const_prop" => passes::const_prop,
-        "dce" => passes::dce,
-        "hashing" => passes::hashing,
+        "const_prop" => passes::const_prop_with_limits,
+        "dce" => passes::dce_with_limits,
+        "hashing" => passes::hashing_with_limits,
         _ => unreachable!(),
     };
     let bits = design
         .bits
         .as_mut()
         .ok_or_else(|| format!("E_CLI: {verb} requires bitblast"))?;
-    let (net, stats) = pass(&bits.net).map_err(|e| e.to_string())?;
-    bits.net = net;
+    let (net, stats) = pass(&bits.net, design.limits).map_err(|e| e.to_string())?;
+    bits.net = Arc::new(net);
     bits.history.push(stats);
     Ok(())
+}
+
+fn cmd_sat_limits(args: &[&str], design: &mut Design) -> Result<(), String> {
+    let [decisions, conflicts, literals] = args else {
+        return Err("E_CLI: usage: sat_limits <decisions> <conflicts> <learned_literals>".into());
+    };
+    let parse = |s: &str| {
+        s.parse::<usize>()
+            .map_err(|_| format!("E_CLI: invalid SAT budget '{s}'"))
+    };
+    design.limits = Limits {
+        max_decisions: parse(decisions)?,
+        max_conflicts: parse(conflicts)?,
+        max_learned_literals: parse(literals)?,
+    };
+    Ok(())
+}
+
+fn cmd_equiv(args: &[&str], design: &Design) -> Result<(), String> {
+    if !args.is_empty() {
+        return Err("E_CLI: usage: equiv".into());
+    }
+    let bits = design
+        .bits
+        .as_ref()
+        .ok_or("E_CLI: equiv requires bitblast")?;
+    let proof = passes::require_equivalent(&bits.original, &bits.net, design.limits)
+        .map_err(|e| e.to_string())?;
+    println!("equiv: bitblast -> active proof Equivalent (UNSAT)");
+    print_proof(proof);
+    Ok(())
+}
+
+fn print_proof(proof: passes::ProofStats) {
+    let s = proof.search;
+    let l = proof.limits;
+    println!(
+        "  SAT: sources {} observables {} variables {} clauses {}",
+        proof.sources, proof.observables, proof.variables, proof.clauses
+    );
+    println!("  search: decisions {}/{} conflicts {}/{} learned_literals {}/{} learned_clauses {} nonchronological_jumps {}",
+        s.decisions, l.max_decisions, s.conflicts, l.max_conflicts, s.learned_literals, l.max_learned_literals, s.learned_clauses, s.nonchronological_jumps);
+    println!(
+        "  propagation: implications {} watch_visits {} watch_moves {}",
+        s.implications, s.watch_visits, s.watch_moves
+    );
 }
 
 fn cmd_stat(args: &[&str], design: &Design) -> Result<(), String> {
@@ -224,14 +284,16 @@ fn cmd_stat(args: &[&str], design: &Design) -> Result<(), String> {
     if let Some(bits) = &design.bits {
         let l = bits.lowering;
         println!(
-            "bitblast: word cells {} bits {} -> bit cells {} bits {} registers {} depth {} max_bits {} proof {:?}",
+            "bitblast: word cells {} bits {} -> bit cells {} bits {} registers {} depth {} max_bits {} proof {}",
             l.word_cells, l.word_bits, l.bit_cells, l.bits, l.registers, l.depth, l.options.max_bits, l.proof
         );
+        print_proof(l.proof_stats);
         for stats in &bits.history {
             let (a, b) = (stats.before, stats.after);
-            println!("{}: cells {} -> {} bits {} -> {} registers {} -> {} depth {} -> {} changes {} proof {:?}",
+            println!("{}: cells {} -> {} bits {} -> {} registers {} -> {} depth {} -> {} changes {} proof {}",
                 stats.pass, a.cells, b.cells, a.bits, b.bits, a.registers, b.registers,
                 a.depth, b.depth, stats.changes, stats.proof);
+            print_proof(stats.proof_stats);
         }
     }
     let stats = ir::source_stats(source);
@@ -302,4 +364,38 @@ fn cmd_write_verilog(args: &[&str], design: &Design) -> Result<(), String> {
     }
     println!("write_verilog: wrote '{}' ({} bytes)", path, output.len());
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn failed_checks_preserve_session() {
+        let mut design = Design {
+            filename: Some("test.sv".into()),
+            source: Some("module m(input a,b,output y); assign y=a&b; endmodule".into()),
+            ..Design::default()
+        };
+        for cmd in ["synth", "bitblast", "const_prop", "sat_limits 0 100 100"] {
+            execute_command(cmd, &mut design).unwrap();
+        }
+        let previous = design.bits.as_ref().unwrap();
+        let net = Arc::clone(&previous.net);
+        let original = Arc::clone(&previous.original);
+        let history = previous.history.clone();
+        let limits = design.limits;
+        assert!(execute_command("sat_limits 1 2 bad", &mut design).is_err());
+        assert_eq!(design.limits, limits);
+        for cmd in ["bitblast", "const_prop", "dce", "hashing", "equiv"] {
+            let error = execute_command(cmd, &mut design).unwrap_err();
+            assert!(error.contains("E_LIMIT") && error.contains(cmd), "{error}");
+            let active = design.bits.as_ref().unwrap();
+            assert!(Arc::ptr_eq(&active.net, &net));
+            assert!(Arc::ptr_eq(&active.original, &original));
+            assert_eq!(active.history, history);
+        }
+        execute_command("sat_limits 100 100 100", &mut design).unwrap();
+        execute_command("equiv", &mut design).unwrap();
+    }
 }

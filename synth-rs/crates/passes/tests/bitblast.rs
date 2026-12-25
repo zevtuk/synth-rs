@@ -7,6 +7,9 @@ fn stages(tag: &str, net: &BitNetlist) -> [BitNetlist; 3] {
     assert_eq!(cp.after, dead.before);
     let (shared, merges) = hashing(&live).unwrap();
     assert_eq!(dead.after, merges.before);
+    for pass in [cp, dead, merges] {
+        assert_eq!(pass.proof, passes::ProofStatus::Equivalent);
+    }
     if !tag.is_empty() {
         println!("{tag}: {merges:?}");
         println!(
@@ -105,6 +108,18 @@ fn exhaustive_logic_and_arithmetic() {
             let word = operations(width, signed);
             let (net, stats) = bitblast(&word).unwrap();
             let [folded, live, shared] = stages("", &net);
+            assert_eq!(stats.proof, passes::ProofStatus::Equivalent);
+            assert_eq!(
+                stats.proof_stats.observables,
+                stats.word_bits
+                    + net
+                        .module
+                        .ports
+                        .iter()
+                        .filter(|p| p.direction == Output)
+                        .map(|p| p.bits.len())
+                        .sum::<usize>()
+            );
             assert_eq!(stats.word_cells, 18);
             assert_eq!(stats.bits, net.module.bits.len());
             assert_eq!(stats.bit_cells, net.validate().unwrap().len());

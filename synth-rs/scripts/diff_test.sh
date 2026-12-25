@@ -37,7 +37,14 @@ compare_design() {
   if [[ -n "$top" ]]; then synth="synth -top $top"; fi
   rm -f "$word" "$lowered" "$optimized"
   "$SYNTH_RS" -p "read_verilog $source; $synth; write_verilog $word;
-    bitblast; write_verilog $lowered; const_prop; dce; hashing; stat; write_verilog $optimized"
+    bitblast; write_verilog $lowered; const_prop; dce; hashing; stat; equiv; write_verilog $optimized" | tee "$work/proof.log"
+  local stage
+  for stage in bitblast const_prop dce hashing equiv; do
+    grep -q "^$stage: .*proof Equivalent (UNSAT)$" "$work/proof.log" || {
+      echo "error: missing $stage proof for $source" >&2
+      exit 1
+    }
+  done
   local kind design level
   for kind in original word lowered optimized; do
     design="$source"

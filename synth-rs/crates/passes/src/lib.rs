@@ -4,13 +4,14 @@ pub use bitblast::{bitblast, BitLowerPass, BitLowerStats};
 
 mod const_prop;
 mod dce;
+pub mod equiv;
 mod hashing;
 mod stats;
 
-pub use const_prop::const_prop;
-pub use dce::dce;
-pub use hashing::hashing;
-pub use stats::{NetlistStats, PassStats, ProofStatus};
+pub use const_prop::{const_prop, const_prop_with_limits};
+pub use dce::{dce, dce_with_limits};
+pub use hashing::{hashing, hashing_with_limits};
+pub use stats::{require_equivalent, NetlistStats, PassStats, ProofStats, ProofStatus};
 
 /// Placeholder for word-level optimization passes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

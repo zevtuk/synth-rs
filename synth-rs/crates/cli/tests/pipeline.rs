@@ -154,12 +154,48 @@ fn bit_session_restarts_and_writes_atomically() {
     }
     assert!(stats
         .lines()
-        .any(|l| l.starts_with("hashing:") && l.contains("changes 2 proof NotProven")));
+        .any(|l| l.starts_with("hashing:") && l.contains("changes 2 proof Equivalent (UNSAT)")));
     let read = |name: &str| fs::read_to_string(dir.join(name)).unwrap();
     assert_eq!(read("a.v"), read("b.v"));
     assert_eq!(read("out.v"), read("c.v"));
     assert_ne!(read("a.v"), read("out.v"));
     assert!(read("out.v").starts_with("// synth-rs: bit-level"));
     assert!(read("word.v").starts_with("// synth-rs: word-level"));
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn proof_errors_stop_the_script_before_emission() {
+    let dir = std::env::temp_dir().join(format!("synth-proof-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(
+        dir.join("in.sv"),
+        "module m(input a,b,output y); assign y=a&b; endmodule",
+    )
+    .unwrap();
+    for cmd in [
+        "equiv",
+        "equiv extra",
+        "sat_limits 1 2",
+        "sat_limits 1 -2 3",
+    ] {
+        reject(&dir, cmd, "E_CLI");
+    }
+    let out = dir.join("out.sv");
+    for stage in ["bitblast", "const_prop", "dce", "hashing", "equiv"] {
+        let lower = if stage == "bitblast" { "" } else { "bitblast;" };
+        let script=format!("read_verilog in.sv; synth; {lower} sat_limits 0 100 100; {stage}; write_verilog out.sv");
+        let message = reject(&dir, &script, "E_LIMIT");
+        assert!(
+            message.contains(&format!("{stage} verification")),
+            "{message}"
+        );
+        assert!(!out.exists());
+        fs::write(&out, "previous").unwrap();
+        reject(&dir, &script, "E_LIMIT");
+        assert_eq!(fs::read_to_string(&out).unwrap(), "previous");
+        fs::remove_file(&out).unwrap();
+    }
+    assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
     fs::remove_dir_all(dir).unwrap();
 }

@@ -1,12 +1,19 @@
 //! Share structurally identical combinational drivers, including constants.
-use crate::{stats::run_pass, PassStats};
+use crate::{equiv::sat::Limits, stats::run_pass, PassStats};
 use ir::{BitCellKind::*, BitError, BitId, BitNetlist};
 use std::collections::{hash_map::Entry, HashMap};
 
 /// The first driver in validated dependency order wins. Changes count deleted
 /// duplicates, excluding redirected loads. No implicit DCE or buffer insertion.
 pub fn hashing(input: &BitNetlist) -> Result<(BitNetlist, PassStats), BitError> {
-    run_pass("hashing", input, |net| {
+    hashing_with_limits(input, Limits::default())
+}
+
+pub fn hashing_with_limits(
+    input: &BitNetlist,
+    limits: Limits,
+) -> Result<(BitNetlist, PassStats), BitError> {
+    run_pass("hashing", input, limits, |net| {
         let m = &mut net.module;
         let mut shared = HashMap::new();
         let mut aliases = HashMap::new();
