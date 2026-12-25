@@ -1,9 +1,13 @@
 # synth-rs
 
+**Resuming this project?** Start with the [handoff and verification guide](../docs/synth-rs/RESUME.md), [design decisions](../docs/synth-rs/DESIGN_DECISIONS.md) and [remaining M3 work](../docs/synth-rs/M3_REMAINING.md).
+
 The M2 pipeline parses a [SystemVerilog subset](crates/sv-frontend/SUBSET.md),
 [elaborates](crates/elaborate/README.md) one top into a flat word netlist,
-validates it and emits unmapped Verilog for simulation. Boolean optimization,
-technology mapping and formal equivalence are future milestones.
+validates it and emits unmapped Verilog for simulation. The [passes library](crates/passes/README.md) also lowers to one-bit
+primitives, propagates constants and removes dead logic. The CLI currently
+stops at word-level output. Structural hashing, bit-level CLI integration,
+formal equivalence and technology mapping remain future work.
 
 ## Running the CLI
 
