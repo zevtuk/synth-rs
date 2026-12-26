@@ -4,7 +4,7 @@ mod boundary;
 mod check;
 mod cnf;
 mod encode;
-mod evaluate;
+pub(crate) mod evaluate;
 mod miter;
 mod probe;
 pub mod sat;
@@ -19,7 +19,7 @@ pub use miter::Miter;
 
 use ir::BitError;
 
-fn error(message: impl Into<String>) -> BitError {
+pub(crate) fn error(message: impl Into<String>) -> BitError {
     BitError {
         layer: "equiv",
         code: "E_EQUIV",

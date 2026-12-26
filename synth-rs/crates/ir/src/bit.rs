@@ -1,6 +1,8 @@
 //! Flat, two-state bit IR (IR_SPEC §5). Connectivity uses IDs, never positions.
 use crate::{CellId, Direction, Edge, Polarity, ResetKind, SourceSpan};
 
+use std::collections::BTreeSet;
+
 pub const BIT_KIND: &str = "bit_netlist";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -153,5 +155,34 @@ impl BitCellKind {
             } => [Some(d), Some(clk), reset.map(|r| r.rst), en],
         };
         pins.into_iter().flatten()
+    }
+}
+
+impl BitNetlist {
+    /// A clock pin never consumes a literal. A separate data use of the
+    /// same external signal must still see its ordinary port value.
+    pub fn clock_only_inputs(&self) -> BTreeSet<BitId> {
+        let mut clocks = BTreeSet::new();
+        let mut data = BTreeSet::new();
+        for c in &self.module.cells {
+            match c.kind {
+                BitCellKind::Dff {
+                    clk, d, en, reset, ..
+                } => {
+                    clocks.insert(clk);
+                    data.insert(d);
+                    data.extend(en);
+                    data.extend(reset.map(|r| r.rst));
+                }
+                gate => data.extend(gate.inputs()),
+            }
+        }
+        for p in &self.module.ports {
+            if p.direction == Direction::Output {
+                data.extend(&p.bits);
+            }
+        }
+        clocks.retain(|i| !data.contains(i));
+        clocks
     }
 }

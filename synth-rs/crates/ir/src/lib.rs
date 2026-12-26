@@ -1,4 +1,7 @@
-//! Layered intermediate representations. Word and bit layers implement IR v0.1.
+//! Layered intermediate representations. Word, bit and AIG layers implement IR v0.1.
+pub mod aig;
+mod aig_builder;
+mod aig_validate;
 pub mod bit;
 mod bit_builder;
 mod bit_validate;
@@ -8,24 +11,16 @@ mod topology;
 mod validate;
 pub mod word;
 
+pub use aig::*;
+pub use aig_builder::AigBuilder;
+pub use aig_validate::validate_aig;
 pub use bit::*;
 pub use bit_builder::BitBuilder;
 pub use bit_validate::validate_bit;
 pub use builder::WordBuilder;
-pub use diagnostic::{BitError, WordError};
+pub use diagnostic::{AigError, BitError, WordError};
 pub use validate::validate;
 pub use word::*;
-
-/// And-inverter graph placeholder.
-///
-/// See `docs/synth-rs/IR_SPEC.md` for the AIG contract.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct Aig {
-    /// Design or module name.
-    pub name: String,
-    /// Number of AND nodes (placeholder count).
-    pub and_count: usize,
-}
 
 /// Technology-mapped netlist placeholder.
 ///
@@ -60,8 +55,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn placeholder_netlists_default_to_empty() {
-        assert_eq!(Aig::default().and_count, 0);
+    fn netlists_default_to_empty() {
+        assert_eq!(Aig::default().and_nodes.len(), 0);
         assert_eq!(MappedNetlist::default().cell_count, 0);
     }
 

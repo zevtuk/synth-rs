@@ -50,7 +50,7 @@ impl<'a> Boundary<'a> {
 }
 
 // Only called for validated DAGs with all primary inputs and Qs bound.
-pub(super) fn settle(
+pub(crate) fn settle(
     net: &BitNetlist,
     sources: impl ExactSizeIterator<Item = BitId>,
     assignment: &[bool],

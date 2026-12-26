@@ -38,12 +38,28 @@ pub fn solve(cnf: &Cnf, limits: Limits) -> Result<Report, BitError> {
     solve_with_probes(cnf, limits, std::iter::empty())
 }
 
+/// Candidate literals followed by optional split variables. A forced
+/// disagreement with the required prefix ends this probe alone.
+pub(in crate::equiv) struct Probe {
+    pub required: usize,
+    pub choices: Vec<Lit>,
+}
+
+impl Probe {
+    pub fn all(choices: Vec<Lit>) -> Self {
+        Self {
+            required: choices.len(),
+            choices,
+        }
+    }
+}
+
 // Probe plans only suggest decisions. Contradictory or inconclusive plans
 // can be discarded. All learned clauses come from ordinary CDCL analysis.
 pub(in crate::equiv) fn solve_with_probes(
     cnf: &Cnf,
     limits: Limits,
-    plans: impl Iterator<Item = Vec<Lit>>,
+    plans: impl Iterator<Item = Probe>,
 ) -> Result<Report, BitError> {
     let mut solver = Solver::new(cnf);
     let outcome = solver.search(limits, plans)?;
@@ -55,13 +71,11 @@ pub(in crate::equiv) fn solve_with_probes(
 }
 
 impl Solver<'_> {
-    // Stop at the first unmet suggestion. If its opposite is already
-    // forced, the probe is over and we can undo its temporary decisions.
-    fn probe_choice(&self, plan: &[Lit]) -> Option<Lit> {
-        for &lit in plan {
+    pub(super) fn probe_choice(&self, plan: &Probe) -> Option<Lit> {
+        for (i, &lit) in plan.choices.iter().enumerate() {
             match self.assignment(lit.var) {
                 None => return Some(lit),
-                Some(a) if a.value == lit.negated => return None,
+                Some(a) if i < plan.required && a.value == lit.negated => return None,
                 Some(_) => {}
             }
         }
@@ -71,7 +85,7 @@ impl Solver<'_> {
     pub(super) fn search(
         &mut self,
         limits: Limits,
-        mut plans: impl Iterator<Item = Vec<Lit>>,
+        mut plans: impl Iterator<Item = Probe>,
     ) -> Result<Outcome, BitError> {
         let exhausted = |limit: &str, stats: Stats| BitError {
             code: "E_LIMIT",

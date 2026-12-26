@@ -112,6 +112,15 @@ pub(crate) fn verify(
     boundary: Result<Boundary<'_>, BitError>,
     limits: Limits,
 ) -> Result<ProofStats, BitError> {
+    verify_with_replay(pass, boundary, limits, |_, _| Ok(()))
+}
+
+pub(crate) fn verify_with_replay(
+    pass: &str,
+    boundary: Result<Boundary<'_>, BitError>,
+    limits: Limits,
+    replay: impl FnOnce(&Boundary<'_>, &[bool]) -> Result<(), BitError>,
+) -> Result<ProofStats, BitError> {
     let context = |mut e: BitError| {
         e.message = format!("{pass} verification: {}", e.message);
         e
@@ -131,6 +140,7 @@ pub(crate) fn verify(
             assignment,
             differences,
         } => {
+            replay(&pair, &assignment).map_err(context)?;
             let witness: Vec<_> = pair
                 .sources()
                 .iter()

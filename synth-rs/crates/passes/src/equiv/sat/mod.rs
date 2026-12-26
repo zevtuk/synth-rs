@@ -1,8 +1,8 @@
 //! Deterministic CDCL search and a separate low-level propagation interface.
 mod analyze;
 mod search;
-pub(super) use search::solve_with_probes;
 pub use search::{solve, Limits, Outcome, Report};
+pub(super) use search::{solve_with_probes, Probe};
 mod propagate;
 
 use super::{error, Cnf, Lit, Var};

@@ -1,0 +1,328 @@
+//! Interpret the finished AIG as explicit AND/NOT gates for M4.
+//! Only port layout and external identities come from the bit design.
+use super::simulate;
+use crate::{
+    equiv::{error, evaluate::settle, sat::Limits, Boundary},
+    stats, ProofStats,
+};
+use ir::{
+    Aig, AigError, AigSource, BitBuilder, BitCellKind::*, BitId, BitNetlist, BitPort, BitReset,
+    CellId, Direction::*, Literal,
+};
+use std::collections::{BTreeMap, BTreeSet};
+
+/// Compare external outputs in flattened port order and state by DFF ID.
+/// The bit design supplies the port widths and original clock identities.
+pub fn require_aig_equivalent(
+    net: &BitNetlist,
+    g: &Aig,
+    limits: Limits,
+) -> Result<ProofStats, AigError> {
+    net.validate()?;
+    g.validate()?;
+    // When checking against the original lowering, DCE may have removed
+    // the last data use of a clock. Its port still appears in both miter
+    // views and the DFF metadata must still match. SAT checks any data use.
+    let actual: BTreeSet<_> = g.inputs.iter().map(|p| p.source).collect();
+    let mut expected: BTreeSet<_> = net
+        .module
+        .ports
+        .iter()
+        .filter(|p| p.direction == Input)
+        .flat_map(|p| p.bits.iter().copied().map(AigSource::Port))
+        .collect();
+    for c in &net.module.cells {
+        if let Dff { clk, .. } = c.kind {
+            expected.insert(AigSource::Q(c.id));
+            if !actual.contains(&AigSource::Port(clk)) {
+                expected.remove(&AigSource::Port(clk));
+            }
+        }
+    }
+    if expected != actual {
+        return Err(error("AIG port or register sources differ"));
+    }
+    let view = View::new(&net.module.ports, g)?;
+    verify("aig", net, None, g, &view, limits)
+}
+
+/// Require two validated graphs to agree on every output position and
+/// register sink. Inputs correspond by source identity, including clocks.
+pub fn require_graph_equivalent(
+    before: &Aig,
+    after: &Aig,
+    limits: Limits,
+) -> Result<ProofStats, AigError> {
+    check_graphs("aig equivalence", before, after, limits)
+}
+
+pub(super) fn check_graphs(
+    pass: &str,
+    before: &Aig,
+    after: &Aig,
+    limits: Limits,
+) -> Result<ProofStats, AigError> {
+    before.validate()?;
+    after.validate()?;
+    let sources = |g: &Aig| g.inputs.iter().map(|p| p.source).collect::<BTreeSet<_>>();
+    if sources(before) != sources(after) {
+        return Err(error("AIG port or register sources differ"));
+    }
+    // Both views use the same scalar port layout. Clock-only sources are
+    // restored solely to check clock identities against the reference.
+    let mut ids: BTreeSet<_> = before.dffs.iter().map(|ff| ff.clk).collect();
+    for p in &before.inputs {
+        if let AigSource::Port(id) = p.source {
+            ids.insert(id);
+        }
+    }
+    let mut layout: Vec<_> = ids
+        .into_iter()
+        .map(|id| BitPort {
+            name: format!("input{}", id.0),
+            direction: Input,
+            bits: vec![id],
+        })
+        .collect();
+    if !before.outputs.is_empty() {
+        layout.push(BitPort {
+            name: "outputs".into(),
+            direction: Output,
+            bits: vec![BitId(0); before.outputs.len()],
+        });
+    }
+    let left = View::new(&layout, before)?;
+    let right = View::new(&layout, after)?;
+    verify(
+        pass,
+        &left.net,
+        Some((before, &left)),
+        after,
+        &right,
+        limits,
+    )
+}
+
+fn verify(
+    pass: &str,
+    net: &BitNetlist,
+    reference: Option<(&Aig, &View)>,
+    g: &Aig,
+    view: &View,
+    limits: Limits,
+) -> Result<ProofStats, AigError> {
+    stats::verify_with_replay(
+        pass,
+        Boundary::new(net, &view.net).map(|mut pair| {
+            pair.simulation_probes = true;
+            pair
+        }),
+        limits,
+        |pair, assignment| {
+            if let Some((graph, left)) = reference {
+                left.replay(
+                    graph,
+                    pair.sources().iter().map(|p| p.reference),
+                    assignment,
+                )?;
+            }
+            view.replay(
+                g,
+                pair.sources().iter().map(|p| p.implementation),
+                assignment,
+            )
+        },
+    )
+}
+
+struct View {
+    net: BitNetlist,
+    inputs: Vec<BitId>,
+    roots: Vec<BitId>,
+}
+
+impl View {
+    fn replay(
+        &self,
+        g: &Aig,
+        sources: impl ExactSizeIterator<Item = BitId>,
+        assignment: &[bool],
+    ) -> Result<(), AigError> {
+        let values = settle(&self.net, sources, assignment)?;
+        let inputs: Vec<_> = self.inputs.iter().map(|id| values[id]).collect();
+        if simulate(g, &inputs)?
+            .into_iter()
+            .ne(self.roots.iter().map(|id| values[id]))
+        {
+            return Err(error("SAT witness failed direct AIG replay"));
+        }
+        Ok(())
+    }
+
+    fn new(layout: &[BitPort], g: &Aig) -> Result<Self, AigError> {
+        let mut b = BitBuilder::new(&g.name);
+        let mut ports = BTreeMap::new();
+        for p in layout.iter().filter(|p| p.direction == Input) {
+            for &id in &p.bits {
+                ports.insert(id, b.add_bit(format!("port{}", id.0), None)?);
+            }
+        }
+        let zero = b.add_bit("zero", None)?;
+        b.add_cell(Const0 { y: zero }, None)?;
+        let mut nodes = vec![zero];
+        for p in &g.inputs {
+            nodes.push(match p.source {
+                AigSource::Port(id) => ports[&id],
+                AigSource::Q(_) => b.add_bit(&p.name, None)?,
+            });
+        }
+        let inputs = nodes[1..].to_vec();
+        let mut inverted = BTreeMap::new();
+        let mut wire =
+            |b: &mut BitBuilder, nodes: &[BitId], l: Literal| -> Result<BitId, AigError> {
+                let a = nodes[l.node.0 as usize];
+                if !l.neg {
+                    return Ok(a);
+                }
+                if let Some(&id) = inverted.get(&a) {
+                    return Ok(id);
+                }
+                let y = b.add_bit(format!("neg{}", l.node.0), None)?;
+                b.add_cell(Not { a, y }, None)?;
+                inverted.insert(a, y);
+                Ok(y)
+            };
+        for n in &g.and_nodes {
+            let a = wire(&mut b, &nodes, n.a)?;
+            let r = wire(&mut b, &nodes, n.b)?;
+            let y = b.add_bit(format!("and{}", n.id.0), None)?;
+            b.add_cell(And2 { a, b: r, y }, None)?;
+            nodes.push(y);
+        }
+        let roots = g
+            .roots()
+            .map(|l| wire(&mut b, &nodes, l))
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut outputs = roots[..g.outputs.len()].iter().copied();
+        for p in layout {
+            let bits = match p.direction {
+                Input => p.bits.iter().map(|id| ports[id]).collect(),
+                Output => outputs.by_ref().take(p.bits.len()).collect::<Vec<_>>(),
+            };
+            if bits.len() != p.bits.len() {
+                return Err(error("missing AIG output"));
+            }
+            b.add_port(&p.name, p.direction, bits);
+        }
+        if outputs.next().is_some() {
+            return Err(error("extra AIG output"));
+        }
+        let mut stable = BTreeMap::new();
+        for ff in &g.dffs {
+            let clk = *ports
+                .get(&ff.clk)
+                .ok_or_else(|| error(format!("DFF {} has unknown clock", ff.id.0)))?;
+            let d = wire(&mut b, &nodes, ff.d)?;
+            let en = ff.en.map(|l| wire(&mut b, &nodes, l)).transpose()?;
+            let reset = if let Some(r) = ff.reset {
+                Some(BitReset {
+                    rst: wire(&mut b, &nodes, r.rst)?,
+                    kind: r.kind,
+                    active: r.active,
+                    value: r.value,
+                })
+            } else {
+                None
+            };
+            let id = b.add_cell(
+                Dff {
+                    q: nodes[ff.q.0 as usize],
+                    d,
+                    clk,
+                    clk_edge: ff.clk_edge,
+                    en,
+                    reset,
+                },
+                None,
+            )?;
+            stable.insert(id, ff.id);
+        }
+        // Builder IDs are temporary. Restore sparse DFF identities without
+        // colliding with the newly allocated combinational cells.
+        let mut view = b.finish()?;
+        let reserved: BTreeSet<_> = stable.values().copied().collect();
+        let mut free = (0..=u32::MAX)
+            .map(CellId)
+            .filter(|id| !reserved.contains(id));
+        for c in &mut view.module.cells {
+            c.id = match stable.get(&c.id) {
+                Some(id) => *id,
+                None => free.next().ok_or_else(|| error("cell IDs exhausted"))?,
+            };
+        }
+        Ok(Self {
+            net: view,
+            inputs,
+            roots,
+        })
+    }
+}
+
+/// Compare two single-output cones with the same independent leaf order.
+/// A separating assignment is a normal sweep outcome, subject to replay.
+pub(super) fn compare_cones(
+    left: &Aig,
+    right: &Aig,
+    limits: Limits,
+) -> Result<(ProofStats, Option<Vec<bool>>), AigError> {
+    use crate::equiv::Verdict;
+    if left.inputs != right.inputs {
+        return Err(error("sweep cone inputs differ"));
+    }
+    let mut layout = Vec::new();
+    if !left.inputs.is_empty() {
+        layout.push(BitPort {
+            name: "leaves".into(),
+            direction: Input,
+            bits: left
+                .inputs
+                .iter()
+                .map(|p| match p.source {
+                    AigSource::Port(id) => Ok(id),
+                    AigSource::Q(_) => Err(error("uncut sweep cone register")),
+                })
+                .collect::<Result<_, _>>()?,
+        });
+    }
+    layout.push(BitPort {
+        name: "y".into(),
+        direction: Output,
+        bits: vec![BitId(0)],
+    });
+    let a = View::new(&layout, left)?;
+    let b = View::new(&layout, right)?;
+    let mut pair = Boundary::new(&a.net, &b.net)?;
+    pair.simulation_probes = true;
+    let check = pair.check(limits).map_err(|mut e| {
+        e.message = format!("sweep candidate: {}", e.message);
+        e
+    })?;
+    let stats = ProofStats {
+        sources: pair.sources().len(),
+        observables: pair.observables().len(),
+        variables: check.variables,
+        clauses: check.clauses,
+        search: check.stats,
+        limits,
+    };
+    let witness = match check.verdict {
+        Verdict::Equivalent => None,
+        Verdict::Different { assignment, .. } => {
+            if simulate(left, &assignment)? == simulate(right, &assignment)? {
+                return Err(error("sweep witness failed cone replay"));
+            }
+            Some(assignment)
+        }
+    };
+    Ok((stats, witness))
+}

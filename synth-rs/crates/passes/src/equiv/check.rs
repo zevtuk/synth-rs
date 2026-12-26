@@ -27,7 +27,16 @@ impl<'a> Boundary<'a> {
         let miter = self.miter()?;
         let query = miter.disagreement_cnf()?;
         let cnf = query.cnf();
-        let result = sat::solve_with_probes(cnf, limits, miter.probes(&query))?;
+        let extra = self
+            .simulation_probes
+            .then(|| miter.simulation_probes(&query))
+            .into_iter()
+            .flatten();
+        let result = sat::solve_with_probes(
+            cnf,
+            limits,
+            miter.probes(&query).map(sat::Probe::all).chain(extra),
+        )?;
         let verdict = match result.outcome {
             sat::Outcome::Unsat => Verdict::Equivalent,
             sat::Outcome::Sat(model) => {

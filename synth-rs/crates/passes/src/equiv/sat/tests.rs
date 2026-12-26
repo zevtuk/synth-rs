@@ -391,11 +391,29 @@ fn misleading_probes_never_become_assumptions() {
     f.push([a, b]);
     f.push([a, !b]);
     let plans = vec![vec![!a, c], vec![b, !b], vec![!a]];
-    let report = solve_with_probes(&f, Limits::default(), plans.into_iter()).unwrap();
+    let report =
+        solve_with_probes(&f, Limits::default(), plans.into_iter().map(Probe::all)).unwrap();
     let Outcome::Sat(model) = report.outcome else {
         panic!("false UNSAT")
     };
     assert!(model[0]);
     assert!(f.is_satisfied_by(&model).unwrap());
     assert!(report.stats.conflicts > 0);
+}
+
+#[test]
+fn optional_split_can_be_forced_against_the_probe() {
+    let [a, b, c] = [0, 1, 2].map(lit);
+    let mut f = Cnf::new(3);
+    f.push([!b]);
+    let mut solver = Solver::new(&f);
+    assert!(matches!(solver.state(), State::Branch(_)));
+    solver.decide(a).unwrap();
+    let mut plan = Probe {
+        required: 1,
+        choices: vec![a, b, c],
+    };
+    assert_eq!(solver.probe_choice(&plan), Some(c));
+    plan.required = 2;
+    assert_eq!(solver.probe_choice(&plan), None);
 }

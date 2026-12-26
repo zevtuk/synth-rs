@@ -1,4 +1,5 @@
-//! Script interface to the word and bit synthesis pipeline.
+//! Script interface to the word, bit and AIG synthesis pipeline.
+mod aig;
 use passes::equiv::sat::Limits;
 use std::env;
 use std::fs;
@@ -8,7 +9,7 @@ use std::process;
 use std::sync::Arc;
 
 const USAGE: &str = "\
-synth-rs - Rust RTL synthesis tool (word and bit simulation)
+synth-rs - Rust RTL synthesis tool (word, bit and AIG simulation)
 
 USAGE:
     synth-rs -h | --help
@@ -27,13 +28,19 @@ COMMANDS:
     const_prop            Simplify constants and aliases after bitblast
     dce                   Remove dead combinational logic after bitblast
     hashing               Share identical combinational gates after bitblast
-    equiv                 Check active bits against the original bitblast result
+    aig                   Start or restart an AIG from the retained bit design
+    balance               Reassociate AND trees to reduce depth
+    rewrite               Replace profitable four-leaf cuts
+    sweep                 Merge SAT-proven equivalent nodes
+    cuts [k]              Count AIG cuts by size (1 to 4, default 4)
+    equiv                 Check the active design against the original bitblast result
     sat_limits <decisions> <conflicts> <learned_literals>
                           Set per-query budgets for subsequent checks
-    stat                  Report source, word, bit and SAT proof statistics
-    write_verilog <file>  Write active word or bit simulation Verilog after synth
+    stat                  Report source, word, bit, AIG and SAT proof statistics
+    write_verilog <file>  Write simulation Verilog for the active design
 
-bitblast, const_prop, dce and hashing require UNSAT before updating the design.
+Bit and AIG transformations require UNSAT before updating the design.
+Use bitblast to restart in bit mode after aig.
 Scripts are split on ';'. Empty statements are ignored. Quoting, escapes,
 comments, and variable expansion are unsupported. Exit codes: 0
 success, 1 command error, 2 usage error.";
@@ -53,6 +60,7 @@ struct BitDesign {
     net: Arc<ir::BitNetlist>,
     lowering: passes::BitLowerStats,
     history: Vec<passes::PassStats>,
+    aig: Option<aig::Active>,
 }
 
 fn main() {
@@ -129,6 +137,7 @@ fn execute_command(line: &str, design: &mut Design) -> Result<(), String> {
         "read_verilog" => cmd_read_verilog(&args, design),
         "synth" => cmd_synth(&args, design),
         "bitblast" | "const_prop" | "dce" | "hashing" => cmd_bit(verb, &args, design),
+        "aig" | "balance" | "rewrite" | "sweep" | "cuts" => aig::command(verb, &args, design),
         "sat_limits" => cmd_sat_limits(&args, design),
         "equiv" => cmd_equiv(&args, design),
         "stat" => cmd_stat(&args, design),
@@ -194,6 +203,7 @@ fn cmd_bit(verb: &str, args: &[&str], design: &mut Design) -> Result<(), String>
                 net,
                 lowering,
                 history: Vec::new(),
+                aig: None,
             });
             return Ok(());
         }
@@ -206,6 +216,11 @@ fn cmd_bit(verb: &str, args: &[&str], design: &mut Design) -> Result<(), String>
         .bits
         .as_mut()
         .ok_or_else(|| format!("E_CLI: {verb} requires bitblast"))?;
+    if bits.aig.is_some() {
+        return Err(format!(
+            "E_CLI: {verb} requires bit mode, use bitblast to restart"
+        ));
+    }
     let (net, stats) = pass(&bits.net, design.limits).map_err(|e| e.to_string())?;
     bits.net = Arc::new(net);
     bits.history.push(stats);
@@ -236,9 +251,18 @@ fn cmd_equiv(args: &[&str], design: &Design) -> Result<(), String> {
         .bits
         .as_ref()
         .ok_or("E_CLI: equiv requires bitblast")?;
-    let proof = passes::require_equivalent(&bits.original, &bits.net, design.limits)
-        .map_err(|e| e.to_string())?;
-    println!("equiv: bitblast -> active proof Equivalent (UNSAT)");
+    let (target, result) = match &bits.aig {
+        Some(active) => (
+            "active AIG",
+            passes::aig::require_aig_equivalent(&bits.original, &active.graph, design.limits),
+        ),
+        None => (
+            "active",
+            passes::require_equivalent(&bits.original, &bits.net, design.limits),
+        ),
+    };
+    let proof = result.map_err(|e| format!("equiv: {e}"))?;
+    println!("equiv: bitblast -> {target} proof Equivalent (UNSAT)");
     print_proof(proof);
     Ok(())
 }
@@ -295,6 +319,9 @@ fn cmd_stat(args: &[&str], design: &Design) -> Result<(), String> {
                 a.depth, b.depth, stats.changes, stats.proof);
             print_proof(stats.proof_stats);
         }
+        if let Some(active) = &bits.aig {
+            active.print_stats();
+        }
     }
     let stats = ir::source_stats(source);
     println!(
@@ -313,7 +340,10 @@ fn cmd_write_verilog(args: &[&str], design: &Design) -> Result<(), String> {
         .as_ref()
         .ok_or("E_CLI: write_verilog requires a successful synth")?;
     let output = match &design.bits {
-        Some(bits) => emit::emit_bit_verilog(&bits.net),
+        Some(bits) => match &bits.aig {
+            Some(active) => emit::emit_aig_verilog(&bits.net, &active.graph),
+            None => emit::emit_bit_verilog(&bits.net),
+        },
         None => emit::emit_verilog(net),
     }
     .map_err(|e| e.to_string())?;
@@ -397,5 +427,35 @@ mod tests {
         }
         execute_command("sat_limits 100 100 100", &mut design).unwrap();
         execute_command("equiv", &mut design).unwrap();
+    }
+
+    #[test]
+    fn aig_queries_and_failures_preserve_graph_and_history() {
+        let mut d = Design {
+            filename: Some("m.sv".into()),
+            source: Some("module m(input a,b,output y); assign y=a&b; endmodule".into()),
+            ..Design::default()
+        };
+        for cmd in [
+            "synth",
+            "bitblast",
+            "aig",
+            "balance",
+            "rewrite",
+            "sweep",
+            "sat_limits 0 100 100",
+        ] {
+            execute_command(cmd, &mut d).unwrap();
+        }
+        let old = d.bits.as_ref().unwrap().aig.clone();
+        for cmd in ["aig", "balance", "rewrite", "sweep", "equiv"] {
+            let err = execute_command(cmd, &mut d).unwrap_err();
+            assert!(err.contains("E_LIMIT") && err.contains(cmd), "{err}");
+            assert_eq!(d.bits.as_ref().unwrap().aig, old);
+        }
+        for cmd in ["cuts", "cuts 1", "stat", "sat_limits 100 100 100", "equiv"] {
+            execute_command(cmd, &mut d).unwrap();
+            assert_eq!(d.bits.as_ref().unwrap().aig, old);
+        }
     }
 }

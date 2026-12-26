@@ -3,18 +3,22 @@ use ir::{BitCellKind::*, BitError, BitId, BitNetlist, Direction::*};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
-/// Render validated, unmapped one-bit logic. Outputs are loads, so several
-/// port positions can refer to a single driver (even an input port bit).
-pub fn emit_bit_verilog(net: &BitNetlist) -> Result<String, BitError> {
-    net.validate()?;
+pub(super) struct Header<'a> {
+    pub out: String,
+    pub names: BTreeMap<BitId, String>,
+    pub outputs: Vec<(String, BitId)>,
+    pub reserved: BTreeSet<&'a str>,
+}
+
+pub(super) fn header<'a>(net: &'a BitNetlist, layer: &'static str) -> Result<Header<'a>, BitError> {
     let m = &net.module;
-    let mut out = String::from("// synth-rs: bit-level simulation netlist (unmapped)\n");
-    writeln!(out, "module {}(", identifier("bit", &m.name, None)?).unwrap();
+    let mut out = format!("// synth-rs: {layer}-level simulation netlist (unmapped)\n");
+    writeln!(out, "module {}(", identifier(layer, &m.name, None)?).unwrap();
     let reserved: BTreeSet<_> = m.ports.iter().map(|p| p.name.as_str()).collect();
     let mut names = BTreeMap::new();
     let mut outputs = Vec::new();
     for (i, p) in m.ports.iter().enumerate() {
-        let name = identifier("bit", &p.name, None)?;
+        let name = identifier(layer, &p.name, None)?;
         let width = p.bits.len();
         let dir = if p.direction == Input {
             "input"
@@ -43,6 +47,25 @@ pub fn emit_bit_verilog(net: &BitNetlist) -> Result<String, BitError> {
         }
     }
     out.push_str(");\n");
+    Ok(Header {
+        out,
+        names,
+        outputs,
+        reserved,
+    })
+}
+
+/// Render validated, unmapped one-bit logic. Outputs are loads, so several
+/// port positions can refer to a single driver (even an input port bit).
+pub fn emit_bit_verilog(net: &BitNetlist) -> Result<String, BitError> {
+    net.validate()?;
+    let Header {
+        mut out,
+        mut names,
+        outputs,
+        reserved,
+    } = header(net, "bit")?;
+    let m = &net.module;
     for c in &m.cells {
         let id = c.kind.output();
         let mut name = format!("_b{}", id.0);

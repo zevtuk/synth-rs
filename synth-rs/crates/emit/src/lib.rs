@@ -1,4 +1,6 @@
-//! Deterministic simulation Verilog for validated word and bit IR (§8.4).
+//! Deterministic simulation Verilog for validated word, bit and AIG IR (§8.4).
+mod aig;
+pub use aig::emit_aig_verilog;
 mod bit;
 pub use bit::emit_bit_verilog;
 

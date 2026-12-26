@@ -806,6 +806,20 @@ literal in the boundary; an asynchronous `rst` literal MUST be exactly a
 positive primary-input literal driven by a module input port (no inversions or
 logic beyond a library-level allowed polarity handling at the bit layer).
 
+**Rust in-memory correspondence (M5.1).** The builder records the bit
+design identity of each input as `AigSource::Port(BitId)` or
+`AigSource::Q(CellId)`. The latter identifies the matching DFF. Its
+clock source is retained as a bit ID in boundary metadata. The optional
+reset record groups the literal, kind, polarity and value. These are
+in-memory representations of the correspondence described above.
+The serialized v0.1 schema is unchanged.
+
+The Rust lift flattens external data and output ports in declaration
+order, LSB first, and appends Q inputs by ascending DFF ID. A clock pin
+uses only metadata. If the same external bit separately drives data or
+an output, that use retains an ordinary input literal. The source bit
+interface supplies the port grouping and clock identities for comparison.
+
 ### 6.2 Canonical structural hashing
 
 AIG construction is hash-consed. For every requested `and(lit_a, lit_b)` the
@@ -1396,6 +1410,23 @@ reports the result and leaves history unchanged. It requires a bit design.
 per-query budgets for subsequent checks. Defaults are 1000000, 100000
 and 4000000 respectively. A failed query stops the script before later
 writes. Earlier successful writes remain in place.
+
+### 9.7 M5 AIG flow
+
+`aig` requires a successful `bitblast` and starts a graph from the current
+bit result. Repeating `aig` resets graph history. `balance`, `rewrite`
+and `sweep` require an active graph. These four commands take no arguments
+and publish results only after UNSAT. Local rewrite and sweep checks
+supplement the whole-graph checks. `cuts [k]` analyzes the graph without
+changing it. The bound ranges from one to four with default four.
+
+The CLI retains the bit layout to supply port grouping and clock identity.
+`stat` includes AIG input, output, register, AND, literal and depth counts
+and proof statistics. `equiv` compares the active graph directly to the
+original bitblast result under the matched DFF boundary. `write_verilog`
+renders the active graph as unmapped simulation Verilog using the file
+guarantees of §9.4. Bit optimizations in graph mode are errors. A new
+`bitblast` returns to bit mode and `synth` returns to word mode.
 
 ---
 

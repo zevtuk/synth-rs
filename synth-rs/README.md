@@ -10,8 +10,18 @@ identical gates. The [comparison API](crates/passes/README.md#comparing-bit-desi
 for two bit designs and encodes the disagreement query as [CNF](crates/passes/README.md#tseitin-cnf-m43m44).
 The [CDCL checker](crates/passes/README.md#cdcl-search-and-witness-replay-m47m48)
 can prove equivalence for the matched bit boundary or replay a counterexample.
-Each bit command requires UNSAT before accepting a new design.
+Each bit or AIG transformation requires UNSAT before accepting a new design.
 Technology mapping remains future work.
+
+The [AIG builder](crates/ir/src/aig_builder.rs) is available in the Rust
+`ir` library. It shares canonical ANDs and prunes unused gates while
+retaining register boundary functions. Run `cargo test --locked -p ir --test aig`
+for the construction and validation tests. The [verified lift](crates/passes/README.md#verified-bit-to-aig-lifting-m53m54)
+converts a bit design with `passes::aig(&bits)`. It returns a graph and
+statistics after an M4 SAT proof. The [AIG pass guide](crates/passes/README.md#balancing-and-cuts-m55m56)
+covers SAT-checked balancing and cut truth tables for up to four leaves.
+[Rewriting and sweeping](crates/passes/README.md#cut-rewriting-and-sat-sweeping-m57m58)
+verify local substitutions and check each complete transformed graph.
 
 ## Running the CLI
 
@@ -23,6 +33,8 @@ mkdir -p build
 target/debug/synth-rs -p "read_verilog examples/and_gate.sv; synth; stat; write_verilog build/and_gate.v"
 target/debug/synth-rs -p "read_verilog crates/elaborate/tests/fixtures/bank.sv; synth -top bank; stat; write_verilog build/bank.v"
 target/debug/synth-rs -p "read_verilog examples/datapath.sv; synth; bitblast; write_verilog build/raw.v; const_prop; dce; hashing; stat; equiv; write_verilog build/optimized.v"
+cargo build --release --locked -p synth-rs-cli
+target/release/synth-rs -p "read_verilog examples/aig_bench.sv; synth; bitblast; const_prop; dce; hashing; aig; balance; cuts; rewrite; sweep; stat; equiv; write_verilog build/aig.v"
 ```
 
 Load one file per script. Use `synth -top <name>` when it contains multiple
@@ -35,12 +47,24 @@ After `synth`, `bitblast` starts a fresh bit netlist from the retained words.
 Run `const_prop`, `dce` and `hashing` individually in the desired order.
 These four commands take no arguments. Each successful pass replaces the
 active bit result. `stat` includes lowering and the current pass history.
-Repeating `bitblast` clears that history. Successful `synth` clears all bit
-state. `write_verilog` uses the active bit design when present and the word
-design otherwise.
+Run `aig` to lift the current bits and start a new graph history.
+
+| AIG command | Effect |
+|---|---|
+| `balance` | Reassociate private AND trees to reduce depth. |
+| `cuts [k]` | Report cuts by leaf count for AND roots. The bound defaults to four and accepts 1–4. Size one includes the root itself. |
+| `rewrite` | Replace profitable cones after proving each replacement. |
+| `sweep` | Merge SAT-proven candidates and report how many were rejected. |
+
+These commands require `aig`. Only `cuts` takes an argument. Repeating
+`aig` restarts from the retained bit result. Use `bitblast` to return to
+bit mode and clear both histories before running more bit passes.
+A successful `synth` clears both derived designs. `write_verilog` emits
+the active AIG, bit or word design. AIG Verilog uses two-input ANDs,
+literal inversion and the original clocked register boundaries.
 
 Use `stat` to inspect proof sizes and solver counters. Run `equiv` to
-compare the active bits with the latest successful lowering. The check
+compare the active bits or AIG directly with the latest bitblast result. The check
 covers outputs and matched register inputs for arbitrary shared state.
 Lowering also checks every word signal against independent symbolic
 evaluation. General sequential equivalence remains outside this scope.
@@ -62,17 +86,23 @@ See the [IR contracts](../docs/synth-rs/IR_SPEC.md) for semantics.
 The simulator checks require Icarus Verilog and vvp on PATH.
 
 ```sh
-cargo test --workspace --locked
-cargo test --workspace --locked -- --ignored --nocapture
+cargo test --release --workspace --locked -- --include-ignored --nocapture
+cargo test --release --locked -p passes --test benchmarks -- --nocapture
 crates/sv-frontend/tests/regress.sh
 scripts/diff_test.sh
 ```
 
-The CLI harness compares RTL, word, lowered bit and optimized bit simulations
-of the AND gate, register controls, arithmetic datapath, mixed combinational
-logic and generated bank. It accepts `[source [testbench [top]]]` for
-custom runs. The default bench expects the AND gate interface. Each run
-must print a line starting with PASS and all four logs must match.
-Set `SYNTH_RS` to use a prebuilt binary. The elaboration tests also compare
-the two designs against an independent word-cell interpreter. Simulation
-covers only the exercised vectors and traces. The harness also requires UNSAT for all four stages and the end-to-end bit comparison.
+The CLI harness runs the same testbench on eight forms of each design.
+It checks the original RTL, word output, lowered and optimized bits,
+and AIG output after each of `aig`, `balance`, `rewrite` and `sweep`.
+Every log must match the original and report PASS. The harness also
+requires eight stage proofs and direct comparisons from bitblast to
+both the optimized bit design and the final AIG.
+
+The default suite covers the AND gate, register controls, arithmetic
+datapath, mixed combinational logic, generated bank and an exhaustive
+[small benchmark](examples/aig_bench.sv). For a custom run, supply
+`[source [testbench [top]]]`. The default bench expects the AND gate
+interface. The script builds the release CLI unless `SYNTH_RS` points
+to an existing binary. Release mode speeds up the multiplier proofs.
+Simulation evidence applies to the exercised vectors and traces.

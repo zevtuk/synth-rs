@@ -1,4 +1,4 @@
-# Design decisions through M4.10
+# Design decisions through M5.10
 
 [Resume guide](RESUME.md) · [M3 completion](M3_REMAINING.md) · [Curriculum](CURRICULUM.md) · [IR contract](IR_SPEC.md)
 
@@ -50,7 +50,7 @@ leaves a combinational DAG. Register D and control inputs remain observable.
 | AST | What syntax did the user write? | Preserve spans, literals, order and unresolved expressions. |
 | Word netlist | What hardware does that syntax describe? | Flat typed buses, explicit conversions, operators, muxes and DFFs. |
 | Bit netlist | Which one-bit operations implement it? | Primitive gates, explicit constant drivers, grouped ports and individual DFFs. |
-| AIG, planned M5 | How can Boolean structure be rewritten? | Two-input AND nodes and complemented edges. |
+| AIG, M5 | How can Boolean structure be rewritten? | Two-input AND nodes and complemented edges. |
 | Mapped netlist, planned M6 | Which library cells implement the function? | Named cell instances, pins and library models. |
 
 **Why retain both word and bit views?** A multiplier carries useful information
@@ -74,12 +74,12 @@ Paths below start in [the workspace's crates directory](../../synth-rs/crates).
 | Crate | Implementation and boundary |
 |---|---|
 | `sv-frontend` | `src/{span,diagnostic,token,lexer,ast}.rs`, `src/parser/`. Syntax and subset diagnostics only. |
-| `ir` | `word.rs`, `builder.rs`, `validate.rs`, `bit.rs`, `bit_builder.rs`, `bit_validate.rs`, `diagnostic.rs`, `topology.rs` under `src/`. Shared types and validators independent of the parser. |
+| `ir` | `word.rs`, `builder.rs`, `validate.rs`, `bit.rs`, `bit_builder.rs`, `bit_validate.rs`, `aig.rs`, `aig_builder.rs`, `aig_validate.rs`, `diagnostic.rs`, `topology.rs` under `src/`. Shared types and validators independent of the parser. |
 | `elaborate` | `src/{scope,constant,width,expr,lower,comb,sequential,hierarchy}.rs`. Connects AST to word IR. Uses `num-bigint` and `num-traits`. |
-| `passes` | `src/bitblast/`, `const_prop.rs`, `dce.rs`, `hashing.rs`, `stats.rs` under `src/`. Production dependency is `ir`. Frontend and elaboration are test dependencies. |
-| `emit` | `src/lib.rs` and `src/bit.rs` convert validated IR to deterministic text. Production dependency is `ir`. |
+| `passes` | `src/bitblast/`, `src/aig/`, `src/equiv/`, `const_prop.rs`, `dce.rs`, `hashing.rs`, `stats.rs` under `src/`. Production dependency is `ir`. Frontend and elaboration are test dependencies. |
+| `emit` | `src/lib.rs`, `src/bit.rs` and `src/aig.rs` convert validated IR to deterministic text. Production dependency is `ir`. |
 | `cli` | Cargo package `synth-rs-cli`, binary `synth-rs`, script and file orchestration in `src/main.rs`. |
-| `techlib` | Placeholder for future Liberty and technology models. AIG and mapped types and several pass markers are also placeholders. |
+| `techlib` | Placeholder for future Liberty and technology models. Mapped types and several pass markers are also placeholders. |
 
 The original brainstorming mentioned arena libraries, clap, serde, mutable
 passes and external SAT engines. Those were options. Current code uses typed
@@ -444,7 +444,150 @@ The [differential harness](../../synth-rs/scripts/diff_test.sh) requires
 all five UNSAT reports and compares Icarus traces. Simulation continues
 to exercise source elaboration and emitted Verilog outside the SAT boundary.
 
-## 7. Rules for extensions
+## 7. M5.1–2 · AIG representation and construction
+
+The [AIG](../../synth-rs/crates/ir/src/aig.rs) uses dense topological IDs
+and a phase bit per literal. Flipping the bit expresses inversion without
+allocating a node. Node zero supplies both constants. Input identities
+distinguish external bit IDs from register cell IDs. Each Q has one
+matching DFF record. A clock is an opaque source bit on that record.
+Checking clock provenance against a bit design belongs to the lift.
+
+The [builder](../../synth-rs/crates/ir/src/aig_builder.rs) orders fanins
+and interns each literal pair after simplification. For example, swapping
+`a` and `!b` in an AND reuses its ID. Changing the phase of just one
+fanin generally changes the function and the key. Structural sharing
+alone cannot detect all Boolean equivalences.
+
+During construction, simplification may leave intermediate logic unused.
+A reverse traversal marks ANDs needed by outputs and the D, enable and
+reset pins. Compaction preserves input IDs and the relative order of live
+ANDs, so the remapped fanins remain sorted. `finish_with_mapping` exposes
+the correspondence for clients holding intermediate literals. The
+[validator](../../synth-rs/crates/ir/src/aig_validate.rs) checks the final
+graph independently and rejects unreachable nodes in supplied documents.
+Pruning here is internal to construction. M5.3–4 checks the complete
+lift against the source bit design before publishing a result.
+
+### M5.3–4 · Lifting, simulation and proof
+
+[Bit-to-AIG lifting](../../synth-rs/crates/passes/src/aig/lift.rs) binds
+external data and Q inputs before traversing combinational cells. Port
+bits used only as clocks remain metadata. When a port bit also feeds
+logic, the same external bit supplies the data input. Register pins are
+attached after the walk so feedback and sparse IDs need no special order.
+
+The [proof adapter](../../synth-rs/crates/passes/src/aig/verify.rs)
+interprets the final graph using only constants, ANDs, explicit inversions
+and the recorded register boundary. This lets M4 compare the original
+gates directly with the AIG decomposition. Output positions come from
+the original ordered port layout. The graph alone does not store bus
+grouping. On SAT, evaluate the graph directly on the witness as a
+cross-check against the adapter.
+
+The datapath initially exhausted the four-million learned-literal limit.
+An XOR and its three-AND decomposition can have different immediate
+fanins, so M4's local truth-table hints miss useful pairs. AIG checks now
+also simulate 1,024 deterministic patterns on the miter, packed into
+sixteen 64-bit words. Matching or opposite signatures suggest decisions
+to try a disagreement. They add no clauses or assumptions and authorize
+no merges. A 64-pattern trial still exhausted the budget. The larger
+sample proved both datapath variants within the existing limits. These
+measurements describe these fixtures only.
+
+### M5.5–6 · Associative balancing and four-leaf cuts
+
+[Balancing](../../synth-rs/crates/passes/src/aig/balance.rs) traverses
+each maximal AND tree iteratively. Flattening through an inverted edge
+would change the function. Flattening through a shared AND could duplicate
+logic. Both end the current tree, as does a load at an output or DFF pin.
+Combine the shallowest pair first, using literal order to break ties.
+Look up each result's actual level because the builder can simplify a
+pair or reuse an existing node. The optimization targets AND levels and
+makes no timing or global optimality claim.
+
+Graph-to-graph verification pairs inputs by source identity, outputs by
+position and registers by cell ID. The reference supplies the common
+clock and data port layout. The M4 checker compares all observable
+functions and checks metadata. On SAT, both graphs must also reproduce
+their respective adapter values. Only UNSAT releases a balanced design.
+
+[Cut analysis](../../synth-rs/crates/passes/src/aig/cuts.rs) enumerates
+all inclusion-minimal structural cuts through four leaves. Merge fanin
+cuts, discard oversized unions, remove duplicates and supersets, and
+retain the unit cut at each nonconstant node. For reconvergent paths a
+shared leaf must occupy one variable in the merged table. Project each
+assignment back onto the two fanin leaf orders, apply edge polarities and
+AND the results. A 16-bit table suffices for every four-leaf function.
+Keeping the complete cut set within that bound avoids a ranking heuristic
+before M5.7. No logic changes during this analysis.
+
+### M5.7–8 · Cut rewriting and SAT sweeping
+
+[Rewrite](../../synth-rs/crates/passes/src/aig/rewrite.rs) builds a small
+dictionary by combining cheaper expressions in order of AND count.
+Keys are exact truth tables for one to four independent leaves. Store
+the first expression per function, up to four ANDs with free inversion.
+This bound keeps the dictionary small and leaves some functions without
+a replacement. Traverse in reverse topological order. Reference counts
+include output and register loads. Tentatively release fanins and restore
+them between trials. Reserve all cut leaves even when some would simplify
+away. Accept only positive estimated savings. Compare each replacement
+to the original cone with SAT under arbitrary leaf values.
+
+[Sweep](../../synth-rs/crates/passes/src/aig/sweep.rs) groups nodes using
+64 packed patterns, orienting each word by its first bit to recognize
+opposite phases. Match only against earlier representatives to exclude
+cycles. Each candidate needs a fresh SAT comparison. UNSAT authorizes a
+substitution. A SAT witness must distinguish both isolated cones and
+replay on the original graph. Split the remaining members of the class
+on that row. A rejected pair supplies useful evidence and preserves
+both functions. Solver errors and unknowns abort the pass.
+
+The [shared rebuild](../../synth-rs/crates/passes/src/aig/rebuild.rs)
+translates phases, output positions and DFF functions, compacts the
+graph and requires a final UNSAT comparison, even for a no-op. The
+local checks and final comparison guard different operations. A correct
+replacement can still be connected incorrectly.
+
+The first datapath rewrite passed its local checks but exhausted the
+learned-literal budget on the final miter. AIG miter probes now explore
+nearby fanins breadth first. If propagation contradicts a proposed pair
+disagreement the solver drops that probe. A forced value on an optional
+fanin only skips that suggestion. This lets the solver try other nearby
+splits. Both the formula and budgets stay unchanged. Miter probes use
+1,024 patterns and serve a separate purpose from sweep classification.
+The updated search counts are in [the handoff](RESUME.md).
+
+### M5.9–10 · CLI session, emission and acceptance
+
+The [AIG session](../../synth-rs/crates/cli/src/aig.rs) belongs to the
+retained bit design. Restarting bitblast or synthesis discards it only
+on success. Repeating `aig` starts over from the current bits. A bit
+optimization during graph mode would silently ignore graph edits, so
+the caller must explicitly restart. Keep compact per-pass statistics
+in the CLI. The library reports retain individual candidate evidence
+and node mappings. Local decisions sum across query budgets. The
+detailed search counters describe the final query for each stage.
+
+The graph-mode `equiv` query compares the original bitblast to the
+active graph. A port shared between clock and data can lose its last
+data load during DCE. It then survives solely as clock metadata. The
+miter retains the original input on both sides, checks the clock source
+and proves all data and control functions. A regression changes D to use
+that clock and verifies a separating assignment.
+
+[Direct Verilog emission](../../synth-rs/crates/emit/src/aig.rs) shares
+the bit port renderer and existing register processes. It validates the
+graph and interface and obtains each expression directly from literals.
+The [harness](../../synth-rs/scripts/diff_test.sh) runs Icarus at every
+graph stage, preserving the four earlier simulation forms. This tests
+the emitter independently from the SAT adapter. Default runs use a
+release build because of the arithmetic proof cost. The combined
+benchmark exhausts eleven inputs. Separate Rust benchmarks report
+structural effects for each type of cone.
+
+## 8. Rules for extensions
 
 Use the [IR contract](IR_SPEC.md) for invariants and versioning.
 The document version is `0.1.0-draft` and the IR version is `0.1`.

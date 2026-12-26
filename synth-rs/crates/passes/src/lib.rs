@@ -1,4 +1,6 @@
-//! Pure netlist transformations. Bit lowering implements IR_SPEC §5.
+//! Pure netlist transformations for the bit and AIG layers (IR_SPEC §§5–6).
+pub mod aig;
+pub use aig::{aig, AigPass, AigPassStats, AigStats};
 mod bitblast;
 pub use bitblast::{bitblast, BitLowerPass, BitLowerStats};
 
@@ -16,10 +18,6 @@ pub use stats::{require_equivalent, NetlistStats, PassStats, ProofStats, ProofSt
 /// Placeholder for word-level optimization passes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct OptPass;
-
-/// Placeholder for AIG construction passes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct AigPass;
 
 /// Placeholder for technology mapping passes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

@@ -254,3 +254,144 @@ failure behavior for a separate check. SAT returns `E_EQUIV` with labeled
 source values and differences. Use `Boundary::check` for structured
 witness data. The CLI harness runs this extra comparison via `equiv`
 after checking each pass. See the [measured results](../../../docs/synth-rs/RESUME.md).
+
+## Verified bit-to-AIG lifting (M5.3–M5.4)
+
+From a validated bit design, use the library API below.
+
+```rust
+let (graph, stats) = passes::aig(&bits)?;
+let assignment = vec![false; graph.inputs.len()];
+let sample = passes::aig::simulate(&graph, &assignment)?;
+assert_eq!(sample.len(), graph.roots().count());
+assert_eq!(stats.proof, passes::ProofStatus::Equivalent);
+```
+
+For explicit budgets use `AigPass.run_with_limits(&bits, limits)`.
+Run `passes::aig::require_aig_equivalent(&bits, &graph, limits)` to check
+an existing graph. The source bit design supplies the external port
+layout. Its input identities and DFF cell IDs establish correspondence.
+External outputs are paired by flattened position. Names are for display.
+
+The [lift](src/aig/lift.rs) orders data inputs by port and bit, LSB first,
+followed by arbitrary Q values in DFF ID order. Clock pins use the original
+bit ID in DFF metadata. A clock-only bit consumes no AIG input. A port
+that also drives data retains a literal for that use. Output aliases keep
+all their positions. The simulator returns output bits followed by D,
+optional enable and optional reset for each DFF. These are pin functions
+before applying polarity, reset priority or a clock edge.
+
+The [verification adapter](src/aig/verify.rs) reads the finished graph
+and builds explicit AND and NOT gates for M4. It restores the DFF IDs and
+clock connections and supplies the original port grouping. M4 checks the
+metadata and solves the miter. On SAT the adapter also replays the model
+through the direct AIG simulator. Any disagreement between the simulator
+and adapter is an error. Only UNSAT releases the lifted graph.
+
+`stats.after.ands` counts live AND nodes. Literal counts include two
+fanins per AND and each output and DFF sink occurrence. Depth counts
+AND levels from inputs, Qs and constants at zero. Inversion is free in
+this model. The bit and AIG representations use different primitives,
+so an increase in depth at conversion alone says little about timing.
+
+Run `cargo test --release --locked -p passes --test aig -- --nocapture`
+for the fixture proofs, exhaustive primitive and state checks, fault
+injection and budget tests.
+
+## Balancing and cuts (M5.5–M5.6)
+
+```rust
+use passes::aig::{balance, enumerate_cuts};
+
+let (balanced, report) = balance(&graph)?;
+let cuts = enumerate_cuts(&balanced, 4)?;
+for node in &balanced.and_nodes {
+    let choices = &cuts[node.id.0 as usize];
+    println!("{:?} has {} cuts", node.id, choices.len());
+}
+```
+
+[Balancing](src/aig/balance.rs) collects AND terms along positive,
+single-use internal edges. Outputs, DFF sinks, shared nodes and inversions
+end a tree. The two terms with the lowest current levels combine first.
+A late input can therefore join near the root. The canonical builder
+shares identical pairs and prunes dead logic. Every input keeps its ID.
+`report.mapping` maps each old positive node to its surviving literal,
+with `None` for absorbed or pruned intermediates. Cut tables belong to
+one graph, so recompute them after changing the graph.
+
+`balance_with_limits(&graph, limits)` accepts explicit solver budgets.
+The [graph comparison](src/aig/verify.rs) uses a common layout for the
+two M4 views and replays SAT witnesses directly on both graphs. Call
+`require_graph_equivalent(&before, &after, limits)` for a separate check.
+Even if the counts stay unchanged, balancing requires UNSAT.
+
+[Cut enumeration](src/aig/cuts.rs) is a read-only analysis. Choose
+`k` from 1 through 4. Each cut is an inclusion-minimal set of at most
+`k` nodes intersecting every path from a primary input to the root.
+A register Q is an input. Node zero has the empty cut with truth zero.
+Every other node has the unit cut containing itself, with truth `0b10`.
+Cuts sort by size and then by ascending leaf IDs.
+
+The low `2^n` bits of `Cut::truth` encode the positive root function of
+`n` independent leaves. Row `i` assigns bit `j` of `i` to leaf `j`.
+For leaves `[a, b]`, the function `a & !b` has truth `0b0010`.
+An inverted use of a root requires complementing only the active rows.
+An AND of four positive leaves has truth `0x8000`. A future rewrite
+must account for existing sharing when evaluating replacement cost.
+
+Run `cargo test --release --locked -p passes --test balance --test aig -- --nocapture`
+to reproduce the structural checks, truth-table comparisons and fixture proofs.
+
+## Cut rewriting and SAT sweeping (M5.7–M5.8)
+
+```rust
+use passes::aig::{balance, rewrite, sweep, SweepVerdict};
+
+let (balanced, _) = balance(&graph)?;
+let (rewritten, r) = rewrite(&balanced)?;
+let (swept, s) = sweep(&rewritten)?;
+for check in &s.checks {
+    if let SweepVerdict::Rejected { assignment } = &check.verdict {
+        println!("{:?} differs from {:?} on {:?}", check.node, check.representative, assignment);
+    }
+}
+```
+
+[Rewriting](src/aig/rewrite.rs) uses the four-leaf cuts above. It builds
+a deterministic dictionary of expressions costing at most four ANDs,
+including constants and both phases of each operand. For each root, working
+backward through the graph, it tries cuts with known implementations.
+A trial removes references to the old logic while retaining every cut leaf.
+An AND counts as removable only when its last use disappears. The best
+strictly positive saving wins. For example, factoring `a & b | a & c`
+saves one AND when both product terms are private. If both also drive
+external outputs, factoring would keep both and add new logic.
+
+Each entry in `r.replacements` records the old root, cut, removable
+ANDs, expression cost and an UNSAT proof on independent cut leaves.
+The bounded tree cost can overestimate the cost after structural sharing.
+This is one greedy traversal. It can miss savings from larger expressions,
+existing shared logic or a different order of choices.
+
+[Sweeping](src/aig/sweep.rs) simulates 64 deterministic patterns packed
+into one word per node, including arbitrary register Qs. A signature and
+its complement share a class. Each candidate compares a positive AND
+node with a possibly inverted earlier representative. A pair miter must
+return UNSAT before recording a merge. A SAT assignment must replay on
+both cones and the original graph. It splits the class for subsequent
+candidates. `s.checks` retains both types of evidence. The assignment
+order is `rewritten.inputs`. Source nodes and state identities remain
+independent. The number of merges can differ from the change in AND
+count because rebuilding also simplifies gates and prunes dead fanins.
+
+Both passes return a new graph, before/after statistics, an old-node
+to final-literal mapping and a separate whole-graph proof. A missing
+mapping denotes a pruned intermediate. Use `rewrite_with_limits` or
+`sweep_with_limits` to set the budget for each SAT query. Any validation,
+replay or solver error blocks the entire result, including prior local
+successes. A timeout or unknown cannot authorize a merge.
+
+Run `cargo test --release --locked -p passes --test rewrite_sweep --test aig -- --nocapture`
+for local cases and the full fixture pipeline. The release build speeds
+up the multiplier proofs substantially. See the [measured results](../../../docs/synth-rs/RESUME.md).

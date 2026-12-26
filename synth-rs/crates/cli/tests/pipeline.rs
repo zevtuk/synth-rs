@@ -199,3 +199,84 @@ fn proof_errors_stop_the_script_before_emission() {
     assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn aig_history_proofs_and_explicit_restarts() {
+    let dir = std::env::temp_dir().join(format!("synth-aig-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(dir.join("in.sv"),"module m(input [7:0] a, output y); assign y=a[0]&a[1]&a[2]&a[3]&a[4]&a[5]&a[6]&a[7]; endmodule").unwrap();
+    let start = "read_verilog in.sv; synth; bitblast";
+    let flow="aig; write_verilog lift.v; balance; cuts; cuts 2; rewrite; sweep; stat; equiv; write_verilog final.v";
+    let result=script(&dir,&format!("{start}; {flow}; aig; stat; write_verilog again.v; bitblast; stat; write_verilog bits.v; aig; synth; write_verilog word.v"));
+    assert!(result.status.success(), "{result:?}");
+    let stats = String::from_utf8(result.stdout).unwrap();
+    assert_eq!(stats.matches("aig: inputs").count(), 2);
+    for name in ["balance", "rewrite", "sweep"] {
+        assert_eq!(
+            stats
+                .lines()
+                .filter(|l| l.starts_with(&format!("{name}:"))
+                    && l.ends_with("proof Equivalent (UNSAT)"))
+                .count(),
+            1
+        );
+    }
+    assert!(stats.contains("depth 7 -> 3"));
+    assert!(stats.contains("cuts: k 4 AND roots 7 size1 7"));
+    assert!(stats.contains("cuts: k 2 AND roots 7 size1 7 size2 7\n"));
+    assert!(stats.contains("equiv: bitblast -> active AIG proof Equivalent (UNSAT)"));
+    let read = |name: &str| fs::read_to_string(dir.join(name)).unwrap();
+    assert_eq!(read("lift.v"), read("again.v"));
+    assert_ne!(read("lift.v"), read("final.v"));
+    assert!(read("final.v").starts_with("// synth-rs: aig-level"));
+    assert!(read("bits.v").starts_with("// synth-rs: bit-level"));
+    assert!(read("word.v").starts_with("// synth-rs: word-level"));
+    let first = read("final.v");
+    assert!(script(&dir, &format!("{start}; {flow}")).status.success());
+    assert_eq!(first, read("final.v"));
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn aig_failures_stop_before_write() {
+    let dir = std::env::temp_dir().join(format!("synth-aig-failure-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(
+        dir.join("in.sv"),
+        "module m(input a,b,output y); assign y=a&b; endmodule",
+    )
+    .unwrap();
+    let start = "read_verilog in.sv; synth; bitblast";
+    for cmd in ["balance", "rewrite", "sweep", "cuts"] {
+        reject(&dir, &format!("{start}; {cmd}"), "requires aig");
+    }
+    reject(&dir, "read_verilog in.sv; synth; aig", "requires bitblast");
+    for cmd in [
+        "aig extra",
+        "balance extra",
+        "rewrite extra",
+        "sweep extra",
+        "cuts 1 2",
+        "cuts bad",
+        "const_prop",
+        "dce",
+        "hashing",
+    ] {
+        reject(&dir, &format!("{start}; aig; {cmd}"), "E_CLI");
+    }
+    for k in [0, 5] {
+        reject(&dir, &format!("{start}; aig; cuts {k}"), "E_LIMIT");
+    }
+    for cmd in ["aig", "balance", "rewrite", "sweep", "equiv"] {
+        let commands = format!("{start}; aig; sat_limits 0 100 100; {cmd}; write_verilog out.v");
+        let out = dir.join("out.v");
+        reject(&dir, &commands, "E_LIMIT");
+        assert!(!out.exists());
+        fs::write(&out, "saved").unwrap();
+        reject(&dir, &commands, "E_LIMIT");
+        assert_eq!(fs::read_to_string(&out).unwrap(), "saved");
+        fs::remove_file(out).unwrap();
+    }
+    assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+    fs::remove_dir_all(dir).unwrap();
+}

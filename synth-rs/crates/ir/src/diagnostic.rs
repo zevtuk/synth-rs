@@ -14,6 +14,7 @@ pub struct IrError {
 
 pub type WordError = IrError;
 pub type BitError = IrError;
+pub type AigError = IrError;
 
 impl IrError {
     pub(crate) fn new(
