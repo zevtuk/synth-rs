@@ -1,0 +1,106 @@
+/* Synthetic pre-layout examples only. Logic models are in educational.v. */
+library (timed) {
+  delay_model : table_lookup;
+  time_unit : "1ns";
+  capacitive_load_unit (1, pf);
+  lu_table_template (load3) {
+    variable_1 : total_output_net_capacitance;
+    index_1 ("0, 0.1, 0.3");
+  }
+
+  cell (TIE0) {
+    area : 0.25;
+    pin (Y) { direction : output; function : "0"; }
+  }
+  cell (TIE1) {
+    area : 0.25;
+    pin (Y) { direction : output; function : "1"; }
+  }
+  cell (BUF) {
+    area : 0.75;
+    pin (A) { direction : input; capacitance : 0.01; }
+    pin (Y) {
+      direction : output; function : "A";
+      timing () {
+        related_pin : "A"; timing_type : combinational;
+        cell_rise (load3) { values ("0.04, 0.08, 0.18"); }
+        cell_fall (load3) { values ("0.05, 0.07, 0.15"); }
+      }
+    }
+  }
+  cell (INV) {
+    area : 0.5;
+    pin (A) { direction : input; capacitance : 0.01; }
+    pin (Y) {
+      direction : output; function : "!A";
+      timing () {
+        related_pin : "A"; timing_type : combinational;
+        cell_rise (load3) { values ("0.03, 0.07, 0.15"); }
+        cell_fall (load3) { values ("0.02, 0.06, 0.14"); }
+      }
+    }
+  }
+  cell (NAND2) {
+    area : 1;
+    pin (A) { direction : input; capacitance : 0.02; }
+    pin (B) { direction : input; capacitance : 0.03; }
+    pin (Y) {
+      direction : output; function : "!(A & B)";
+      timing () {
+        related_pin : "A"; timing_type : combinational;
+        cell_rise (load3) { values ("0.06, 0.12, 0.24"); }
+        cell_fall (load3) { values ("0.05, 0.10, 0.20"); }
+      }
+      timing () {
+        related_pin : "B"; timing_type : combinational;
+        cell_rise (load3) { values ("0.08, 0.14, 0.26"); }
+        cell_fall (load3) { values ("0.07, 0.12, 0.22"); }
+      }
+    }
+  }
+  cell (AND3) {
+    area : 1.5;
+    pin (A) { direction : input; capacitance : 0.02; }
+    pin (B) { direction : input; capacitance : 0.02; }
+    pin (C) { direction : input; capacitance : 0.02; }
+    pin (Y) {
+      direction : output; function : "A & B & C";
+      timing () {
+        related_pin : "A"; timing_type : combinational;
+        cell_rise (load3) { values ("0.10, 0.16, 0.28"); }
+        cell_fall (load3) { values ("0.09, 0.15, 0.27"); }
+      }
+      timing () {
+        related_pin : "B"; timing_type : combinational;
+        cell_rise (load3) { values ("0.10, 0.16, 0.28"); }
+        cell_fall (load3) { values ("0.09, 0.15, 0.27"); }
+      }
+      timing () {
+        related_pin : "C"; timing_type : combinational;
+        cell_rise (load3) { values ("0.10, 0.16, 0.28"); }
+        cell_fall (load3) { values ("0.09, 0.15, 0.27"); }
+      }
+    }
+  }
+  cell (DFF) {
+    area : 4;
+    ff (IQ, IQN) { clocked_on : "CK"; next_state : "D"; }
+    pin (CK) { direction : input; clock : true; capacitance : 0.04; }
+    pin (D) {
+      direction : input; capacitance : 0.02;
+      timing () {
+        related_pin : "CK"; timing_type : setup_rising;
+        rise_constraint (scalar) { values ("0.05"); }
+        fall_constraint (scalar) { values ("0.06"); }
+      }
+    }
+    pin (Q) {
+      direction : output; function : "IQ";
+      timing () {
+        related_pin : "CK"; timing_type : rising_edge;
+        cell_rise (load3) { values ("0.09, 0.15, 0.27"); }
+        cell_fall (load3) { values ("0.08, 0.14, 0.26"); }
+      }
+    }
+  }
+}

@@ -1,15 +1,26 @@
 # Start here after clearing the chat
 
-**2026-12-26 · M7.1–M7.10 complete.** Run Git at
-the root and Cargo in `synth-rs/`. Find the M7 commit with `git log -1 --oneline --grep="^Complete M7"`.
+**2026-12-26 · M8.1–M8.10 complete.** Run Git at
+the root and Cargo in `synth-rs/`. Find the M8 commit with `git log -1 --oneline --grep="^Complete M8"`.
+
+[M8 results and reproduction commands](M8.md) cover the seven-cell
+timed library, SDC subset, single-clock pre-layout setup analysis,
+area and verified remapping. The [CLI guide](../../synth-rs/README.md#pre-layout-setup-timing-and-area)
+shows how to run the examples. For `timing_remap` the selected cover
+improved worst slack from −0.092 to +0.048 ns and reduced area from
+7 to 5.5 library units. No hold analysis or signoff is claimed.
+
+Next is [M9, tape-out boundary and handoff documentation](CURRICULUM.md#m9---tape-out-boundary-and-handoff-documentation).
+Review [IR §§7.1–5](IR_SPEC.md#71-technology-library-model-techlib)
+and the evidence below before starting on request.
+
+## M7 sequential baseline
 
 [M7 scope and results](M7.md) cover IR 0.2, feedback normalization,
 bounded synchronous traces, binary-to-one-hot recoding and synchronous
 read-first 1R1W arrays. The FSM passed induction from reset and a
 separate 16-edge check. All 20 feedback forms matched in Icarus.
-Memory lowering passed SAT checks through 32×32. The next milestone is
-[M8, timing, area and minimal constraints](CURRICULUM.md#m8---timing-area-and-minimal-constraints).
-Wait for direction before starting M8.
+Memory lowering passed SAT checks through 32×32.
 
 ## M6 mapping baseline
 
@@ -63,7 +74,7 @@ retains the bit layout for port grouping and clock identity.
 
 Read [design decisions](DESIGN_DECISIONS.md), [M3 acceptance criteria](M3_REMAINING.md),
 the milestone in [the curriculum](CURRICULUM.md) and [IR contracts](IR_SPEC.md)
-§§2, 5–8 and 9.4–9. Review the working tree and rerun the checks below.
+§§2, 5–8 and 9.4–10. Review the working tree and rerun the checks below.
 
 ## Confirm you have the right files
 
@@ -94,6 +105,7 @@ ls synth-rs/crates/passes/tests/{bitblast,cnf,equiv,optimize,support/mod}.rs
 | `ae46a49` | M4 miter, CNF, CDCL, replay and mandatory pass verification |
 | `78ea650` | M5 SAT-verified AIG optimization and simulation |
 | `6ab948d` | M6 SAT-verified standard-cell mapping and structural Verilog |
+| `06cdcd6` | M7 register normalization, one-hot recoding and synchronous arrays |
 
 ### Optional local recovery copy
 
@@ -118,6 +130,8 @@ SystemVerilog → AST → WordNetlist
                          AIG → balance → rewrite → sweep
                           ↓ techmap (after read_liberty)
                     MappedNetlist → structural Verilog
+                          ↓ read_sdc (timed library)
+                     report_timing → optimize_timing → fresh SAT and STA
 ```
 
 The educational target is a SystemVerilog-to-ASIC standard-cell synthesizer
@@ -188,6 +202,7 @@ cargo test --release --workspace --locked -- --include-ignored --nocapture
 crates/sv-frontend/tests/regress.sh
 scripts/diff_test.sh
 scripts/sequential_test.sh
+scripts/timing_test.sh
 cargo fmt --all -- --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 git diff --check
@@ -207,13 +222,14 @@ workspace's ignored `build/` and `target/` directories.
 
 The build, listed formatting and Clippy checks, shell regressions and
 `git diff --check` passed. The full release workspace run including
-simulator tests summed to **245 passed, 0 failed, 0 ignored**. Selected output follows.
+simulator tests summed to **265 passed, 0 failed, 0 ignored**. Selected output follows.
 
 ```text
 PASS: 6 files accepted by both parsers, 14 expected frontend failures
 PASS: diff_test
 PASS: 20 feedback forms
 PASS: sequential_test
+PASS: timing_test
 575 parameter values matched Icarus
 385 sequential samples matched Icarus
 1024 comb vectors matched Icarus
@@ -478,10 +494,10 @@ requiring both cover and full proofs in each case. Entries are instances
 
 ## Reading order
 
-1. [Design decisions and implementation map](DESIGN_DECISIONS.md) records the outcomes and rationale through M7.10.
+1. [Design decisions and implementation map](DESIGN_DECISIONS.md) records the outcomes and rationale through M8.10.
 2. [M3 completion notes](M3_REMAINING.md) retain the original acceptance criteria.
 3. [Curriculum](CURRICULUM.md) §§1–5, 7–10 give the learning plan, research topics, milestone briefs, reading list and non-goals.
-4. [IR specification](IR_SPEC.md) §§1–8 and 9.4–9 define the contracts. Its M0 status paragraphs are historical.
+4. [IR specification](IR_SPEC.md) §§1–8 and 9.4–10 define the contracts. Its M0 status paragraphs are historical.
 5. [Workspace usage](../../synth-rs/README.md), [frontend grammar](../../synth-rs/crates/sv-frontend/SUBSET.md), [elaboration](../../synth-rs/crates/elaborate/README.md) and [passes](../../synth-rs/crates/passes/README.md) give the implementation details.
 
 Refresh this checkpoint when milestone status, test counts, commits or

@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Document status | Draft, updated through M7 |
+| Document status | Draft, updated through M8.10 |
 | Document version | `0.2.0-draft` |
 | Serialized envelope version | `ir_version: "0.2"` |
 | Companion curriculum | [`CURRICULUM.md`](CURRICULUM.md) |
@@ -43,7 +43,7 @@ testbench.
 
 ### 1.2 Status
 
-This draft includes contracts through M7 and planned timing targets.
+This draft includes contracts through M8.10 and planned timing targets.
 The M0 status in section 9 is historical. Use the [handoff guide](RESUME.md)
 and [M7 evidence](M7.md) for tested capabilities and commands.
 
@@ -102,7 +102,7 @@ All stages report structured errors with:
 Error {
   code: string,          // stable diagnostic code, e.g. "E_LATCH"
   message: string,       // human-readable, includes expected/observed facts
-  layer: string,         // "frontend" | "elaborate" | "word" | "bit" | "aig" | "mapped" | "techlib" | "cli"
+  layer: string,         // "frontend" | "elaborate" | "word" | "bit" | "aig" | "mapped" | "techlib" | "sdc" | "sta" | "cli"
   span: SourceSpan?,     // required when the cause has a source location
   notes: [string]?       // optional secondary facts, related spans
 }
@@ -110,7 +110,7 @@ Error {
 
 Baseline codes: `E_SYNTAX`, `E_UNSUPPORTED`, `E_PARAM`, `E_HIER`, `E_WIDTH`,
 `E_SIGN`, `E_UNDRIVEN`, `E_MULTIDRIVER`, `E_LATCH`, `E_LOOP`, `E_CLOCK`,
-`E_RESET`, `E_STATE`, `E_BIT`, `E_AIG`, `E_MAP`, `E_LIB`, `E_SDC`, `E_LIMIT`,
+`E_RESET`, `E_STATE`, `E_BIT`, `E_AIG`, `E_MAP`, `E_LIB`, `E_SDC`, `E_TIMING`, `E_LIMIT`,
 `E_EQUIV`, `E_CLI`, `E_IO`, `E_INTERNAL`. New codes MAY be added; existing meanings
 MUST NOT silently change. Errors never print a partial "success" result.
 
@@ -931,7 +931,7 @@ CellModel {
   input_pins: [string],         // order defines truth-table input indices
   output_pins: [OutputPinModel],
   ff?: FfModel,
-  timing?: TimingModel          // optional at M6; required subset at M8
+  timing?: TimingModel          // absent for area-only cells, required for STA
 }
 
 OutputPinModel {
@@ -981,6 +981,41 @@ FfModel {
   arcs, setup/clock-to-Q (and hold/min-delay only if explicitly implemented),
   units, and how missing arcs are treated. A cell used by STA with an
   unsupported or missing required arc MUST cause an error, not a zero delay.
+
+#### M8.1–2 · Normalized cell timing
+
+```text
+TimingModel {
+  capacitance_pf: map<input_pin, f64>,
+  arcs: [TimingArc]
+}
+TimingArc {
+  related_pin: string,
+  pin: string,
+  kind: Combinational | ClockToQ(edge) | Setup(edge),
+  rise: Delay,
+  fall: Delay
+}
+Delay = Scalar(ns) | Load([(pF, ns)])
+```
+
+The optional field above is a library model, external to the serialized
+mapped design. IR 0.2 remains current. A library MUST either omit timing
+for every cell or provide complete timing, including input capacitance for
+every input pin. Each logic output requires exactly one combinational arc
+from each input that can change its truth table result. Constants require
+none. The FF clock is the related pin for both clock-to-Q and setup.
+Require clock-to-Q on the state output and setup on data, enable and
+synchronous reset, matching the clock edge. Async pins have capacitance
+only. Reject extra and duplicate arcs.
+
+All values MUST be finite and nonnegative. Setup uses scalar values.
+Each load table requires at least two strictly increasing pF coordinates.
+Use piecewise linear interpolation within each table, then take the
+maximum of rise and fall. Reject extrapolation. Missing timing during
+analysis is an error. The [Liberty subset](../../synth-rs/crates/techlib/README.md#liberty-timing-subset)
+uses explicit ns and pF units. The [M8 assumptions](M8.md) exclude slew,
+wire delays, hold checks and physical signoff.
 
 ### 7.2 Mapped document structure
 
@@ -1078,6 +1113,27 @@ TimingConstraints {
   legal references and used only for analysis; a netlist with an invalid
   constraint set must not be reported as passing timing.
 
+#### M8.3–4 · Analysis binding and graph
+
+The [Rust subset](../../synth-rs/crates/techlib/README.md#sdc-and-timing-graph)
+normalizes one dedicated scalar input clock and maps keyed by whole
+port name. The single clock reference and units are implicit in those
+maps. Store constraints alongside the immutable mapped design. Each
+output bit has a distinct external load, default zero pF. Missing input
+and output delays MUST remain distinguishable from explicit zero.
+Reject duplicate constraints, clock use as data, and any FF clock pin
+outside the declared domain. Clock connectivity is checked at graph
+construction against the actual library pin roles.
+
+The pre-layout graph has one node per mapped bit under zero wire delay.
+Sum all attached input pin capacitances and external loads before
+evaluating each logic and clock-to-Q delay. Physical sinks count once
+per pin regardless of Boolean support. Preserve parallel arcs when two
+pins use the same net. A state output is a launch source. Setup checks
+are endpoints on the nets driving the constrained inputs. Preserve each
+FF edge. Only logic outputs participate in the combinational traversal
+order. A constant has no incoming timing arcs.
+
 ### 7.4 Mapping contract and mapped invariants
 
 Mapping takes a bit-level netlist (and its DFF boundaries) plus a validated
@@ -1105,6 +1161,38 @@ A mapped result is valid only if:
    behavioral library models is also run, but does not replace the proof.
 6. No output is emitted on validation, matching, coverage, library, or
    equivalence failure (`E_MAP`/`E_LIB`/`E_EQUIV`).
+
+### 7.5 Pre-layout setup analysis
+
+M8 uses one dedicated clock and analyzes maximum delay. Keep rising
+and falling launch clock edges separate through all reconvergent logic.
+Reference input and output delays to rising edges. Express all times
+in ns relative to launch. A clock-to-Q delay seeds each FF source.
+An explicit input delay seeds a data port. Ties have no switching
+arrival. A missing input delay MUST mark affected endpoints as
+unconstrained even when a parallel path has a known arrival.
+
+For each launch edge propagate maximum predecessor arrival plus arc
+delay. Capture on the first strictly later active edge. Like or
+coincident phases have one full period. With waveform [r, f] and
+period T, distinct rising-to-falling edges have f − r, and falling-to-rising
+edges have T − f + r. Subtract setup or output delay to obtain each
+deadline. In reverse combinational order propagate minimum successor
+deadline minus arc delay. Slack is required time minus arrival. Preserve
+each capture deadline for endpoint reports even where a tighter fanout
+controls the net. Nonfinite arithmetic fails with `E_TIMING`.
+
+Report the worst path per endpoint and launch phase, sorted by slack.
+A known negative slack yields `VIOLATED`. Otherwise missing constraints
+on switching paths or no timed checks yield `INCOMPLETE`. Only remaining
+cases yield `MET`. The verdict applies to this pre-layout model only.
+Wire delay, wire capacitance, skew and uncertainty are zero. No slew,
+hold, recovery, removal, extraction or signoff is modeled.
+
+Remapping under constraints MUST repeat the SAT checks of §7.4 and
+rebuild timing under unchanged constraints before publishing. Reject
+incomplete coverage for automatic selection. Trial errors MUST preserve
+the active design and constraints.
 
 ---
 
@@ -1489,6 +1577,15 @@ or immediately after common synchronous reset. Later inputs are free.
 After a sequential change, `equiv` rechecks the relation from bitblast
 and checks the active implementation against the retained state boundary.
 See [M7](M7.md) for the frontend subset, limits and evidence.
+
+### 9.10 M8 timing flow
+
+After `techmap`, `report_area` works on either library kind.
+`read_sdc <file>` binds a timed library mapping. `report_timing [n]`
+reports the worst n checks (default five). `optimize_timing` compares
+the incumbent and k=2–4 covers by maximum worst slack then minimum area.
+The CLI preserves normalized constraints as `// SDC ` comments on mapped
+Verilog output. The [M8 notes](M8.md) record commands and evidence.
 
 ## 10. Assumptions and conformance checklist
 

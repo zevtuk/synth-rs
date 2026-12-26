@@ -1,4 +1,4 @@
-# Technology library · M6.1–M6.2
+# Technology library · M6 and M8
 
 [IR §7.1](../../../docs/synth-rs/IR_SPEC.md#71-technology-library-model-techlib)
 defines the in-memory contract. Call `techlib::parse_liberty(file, text)` with
@@ -28,13 +28,126 @@ offending group or attribute. Hand-built or modified models must pass
   in descending operator precedence. Use explicit operators. The parser
   permits 128 expression calls per function, counting the root, parentheses,
   prefix operands and binary right operands.
-- All other groups and attributes fail, including timing, units, buses,
-  latches, scan metadata and leakage. Area is the only M6 cost here.
+- Timed libraries additionally support the groups below. All other groups
+  and attributes fail, including buses, latches, scan metadata and leakage.
 
 The first input changes fastest. For `MUX2(A,B,S)`, rows 0–3 select A
 (`0101`) and rows 4–7 select B (`0011`). This gives table `01010011`.
 The two zero-input cells each have a single row. A half adder has separate
 tables for sum and carry.
+
+## Liberty timing subset
+
+See [timed.lib](../../examples/techlib/timed.lib) for the seven-cell fixture
+and [M8](../../../docs/synth-rs/M8.md) for the pre-layout assumptions.
+A file without timing attributes remains an area-only library. A timed
+library requires all three declarations at library scope.
+
+```liberty
+delay_model : table_lookup;
+time_unit : "1ns";
+capacitive_load_unit (1, pf);
+```
+
+Every input, including clock and reset, requires a finite nonnegative
+`capacitance` in pF. Outputs cannot declare capacitance. Each `timing ()`
+group requires a quoted `related_pin`, an explicit `timing_type` and
+exactly one pair of tables.
+
+| Enclosing pin | Related pin | Timing type | Table pair |
+|---|---|---|---|
+| Logic output | Each input affecting its function | `combinational` | `cell_rise`, `cell_fall` |
+| FF state output | Clock | `rising_edge` or `falling_edge` | `cell_rise`, `cell_fall` |
+| FF data, enable or synchronous reset | Clock | `setup_rising` or `setup_falling` | `rise_constraint`, `fall_constraint` |
+
+Each table takes a template name and one quoted, comma-separated list
+of finite nonnegative ns values. Use `scalar` for one value, required
+for setup. Delay tables can instead name a library-level template
+defined anywhere in the file. The only axis is total output capacitance.
+Use at least two strictly increasing nonnegative loads and one delay per
+load. Table overrides, slew axes, conditional arcs, hold and other
+timing types are rejected.
+
+```liberty
+lu_table_template (load3) {
+  variable_1 : total_output_net_capacitance;
+  index_1 ("0, 0.1, 0.3");
+}
+```
+
+Call `cell.require_timing()?` to validate and obtain the model, then
+`model.arc("A", "Y")?.max_ns(0.05)?` for the larger interpolated delay
+at 0.05 pF. The fixture's BUF returns 0.06 ns. Scalar values are load
+independent. Missing data and out-of-range table queries return `E_LIB`.
+Each cover uses area. The CLI can compare complete covers by setup slack.
+
+## SDC and timing graph
+
+[Example constraints](../../examples/timing.sdc) target the mapped
+[timing module](../../examples/timing.sv) using [timed.lib](../../examples/techlib/timed.lib).
+Given a mapped design and its library, construct a snapshot in Rust.
+
+```rust
+let constraints = techlib::parse_sdc("timing.sdc", source, &net)?;
+let graph = techlib::build_timing_graph(&net, &lib, &constraints)?;
+```
+
+The [parser](src/sdc.rs) accepts these commands, separated by newlines or
+semicolons. A hash starts a comment through the end of the line.
+
+```text
+create_clock [-name NAME] -period NS [-waveform {RISE FALL}] PORT
+set_input_delay -clock CLOCK NS PORT
+set_output_delay -clock CLOCK NS PORT
+set_load PF PORT
+```
+
+- Use a single literal identifier or `[get_ports name]` for PORT.
+  CLOCK takes a name or `[get_clocks name]`. Either selector can enclose
+  its single identifier in braces. Names follow the Liberty identifier
+  grammar above. There is no general Tcl evaluation, wildcard, list,
+  bit-select, line continuation or quoting syntax.
+- Declare one dedicated scalar input clock before any I/O delays. Clock
+  options may appear in any order. Name defaults to the port name.
+  Waveform defaults to zero and half the period. Require
+  `0 <= rise < fall <= period`. Delays may precede the `-clock` option.
+  Use finite nonnegative ns and pF values and a positive period.
+- Whole-port constraints apply per bit, LSB first. Use input delays only
+  for data inputs and output delays and loads only for outputs. Duplicate
+  assignments, unknown references and unsupported commands produce
+  `E_SDC`. The diagnostic span covers the failing command.
+- [Graph construction](src/graph.rs) validates the mapping, library and
+  constraints again. Each node represents one mapped bit. Its driver
+  is an input, a register launch or logic with incoming delay arcs.
+  An empty logic cone denotes a constant. Setup checks attach to the
+  constrained nets. Register feedback stops at these boundaries.
+- Each physical input pin contributes capacitance once. Each output
+  bit adds its external load even when several outputs alias one net.
+  Omitted loads add zero external capacitance. Omitted I/O delays stay
+  absent, so analysis can flag unconstrained paths. The graph retains
+  `combinational_order` for forward and reverse traversal. Rebuild it
+  after mapping, library or constraint changes.
+
+## Static timing analysis
+
+`techlib::analyze_timing(&net, &lib, &constraints)?` builds a fresh
+validated graph and returns a [TimingReport](src/sta.rs). Times are
+relative to the launch edge. The `rising` and `falling` maps use
+`BitId` keys and represent launch clock edges. Library output rise
+and fall transitions have already been combined by maximum delay.
+
+`endpoints` contains the worst timed arrival per capture endpoint
+and launch edge sorted by ascending slack. `path(i)` reconstructs
+its input or register source and arcs on demand. The endpoint carries
+the capture label and deadline. The graph retains the connected pins
+and loads. Do not mutate the report or its graph before path lookup.
+
+`worst_slack_ns()` covers timed checks only. Consult `status()` and
+`unconstrained` for coverage. One missing input example is retained
+per affected endpoint, even beside a known arrival. Output delay
+omissions are diagnosed separately. Pure constant cones are listed
+under `constant_endpoints`. The [timing contract](../../../docs/synth-rs/IR_SPEC.md#75-pre-layout-setup-analysis)
+defines clock windows and exclusions.
 
 ## Single-bit state
 

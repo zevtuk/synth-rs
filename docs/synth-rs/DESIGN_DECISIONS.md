@@ -1,9 +1,9 @@
-# Design decisions through M7.10
+# Design decisions through M8.10
 
 [Resume guide](RESUME.md) · [M3 completion](M3_REMAINING.md) · [Curriculum](CURRICULUM.md) · [IR contract](IR_SPEC.md)
 
 This record consolidates the project brief, milestone discussions, reviews
-and the state of the code on 2026-12-25. It distinguishes user direction,
+and the state of the code on 2026-12-26. It distinguishes user direction,
 project contracts, implemented choices and proposals. Examples illustrate
 the decisions. The detailed grammar, IR tables and test fixtures remain
 authoritative for exact syntax, field names and behavior.
@@ -79,7 +79,7 @@ Paths below start in [the workspace's crates directory](../../synth-rs/crates).
 | `passes` | `src/bitblast/`, `src/aig/`, `src/equiv/`, `const_prop.rs`, `dce.rs`, `hashing.rs`, `stats.rs`, `techmap.rs`, `techmap/` under `src/`. Production dependencies are `ir` and `techlib`. Frontend and elaboration are test dependencies. |
 | `emit` | `src/lib.rs`, `src/bit.rs`, `src/aig.rs` and `src/mapped.rs` render validated IR. Mapped rendering also uses `techlib`. |
 | `cli` | Cargo package `synth-rs-cli`, binary `synth-rs`, script and file orchestration in `src/main.rs`, `src/aig.rs` and `src/mapped.rs`. |
-| `techlib` | Validated cell models and strict area-only Liberty reader. Validates mapped connectivity against the actual library. |
+| `techlib` | Validated Liberty cell models, mapped connectivity, SDC binding, timing graph and setup analysis. |
 
 The original brainstorming mentioned arena libraries, clap, serde, mutable
 passes and external SAT engines. Those were options. Current code uses typed
@@ -596,7 +596,7 @@ The [reader](../../synth-rs/crates/techlib/README.md) normalizes output
 expressions to explicit LSB-first tables. Twelve inputs bound table growth.
 Single-bit FF controls follow structural patterns with explicit operand
 roles so the mapper can compare edge, enable and reset semantics directly.
-Unsupported constructs, including timing, produce `E_LIB`.
+At M6, unsupported constructs including timing produced `E_LIB`.
 
 The 24 educational cells include ties, basic gates, compound gates, a mux,
 a half adder and nine FF variants. Illustrative areas let later mapping
@@ -707,7 +707,50 @@ The [word reference](../../synth-rs/crates/passes/src/equiv/word.rs)
 derives reads and writes from that contract independently of the mux
 tree. The CLI checks the relation before publishing even a word design.
 
-## 10. Rules for extensions
+## 10. M8.1–2 · Library timing
+
+The [timing model](../../synth-rs/crates/techlib/src/timing.rs) implements
+the optional IR §7.1 cell field. One load axis makes fanout cost measurable
+without introducing slew propagation. Retain separate transition tables
+because their ordering can change between samples. Reject missing arcs at
+validation and reject loads outside characterized ranges at evaluation.
+Area-only libraries remain usable for M6 mapping. The [M8 notes](M8.md)
+record the pre-layout assumptions, fixture and verification commands.
+
+### M8.3–4 · Constraints and graph construction
+
+[SDC binding](../../synth-rs/crates/techlib/src/sdc.rs) keeps one clock
+and whole-port values outside the mapped design. This lets several
+constraint sets reuse the same verified connectivity. Each
+[graph](../../synth-rs/crates/techlib/src/graph.rs) is a fresh snapshot.
+Count physical sink pins before looking up arc delays. A single pin can
+affect multiple outputs or none. Reuse the validated combinational order
+and keep setup checks separate from launch sources so feedback cannot
+create an artificial combinational cycle.
+
+### M8.5–7 · Static timing and path reporting
+
+The [STA implementation](../../synth-rs/crates/techlib/src/sta.rs)
+retains separate rising and falling launch records per net. This
+prevents a full-period arrival from masking a worse half-cycle path.
+Use the tightest required time at fanout while retaining each endpoint
+deadline for reporting. Store the winning fanin index so path tracing
+distinguishes two input pins attached to one net. Construct traces only
+for requested paths. An omitted input delay follows its fanout even when
+another predecessor has a known arrival.
+
+### M8.8–10 · Remapping and CLI integration
+
+The [CLI](../../synth-rs/crates/cli/src/timing.rs) reuses the M6 mapper
+with cut bounds 2–4. Each cover sees the same retained AIG. Fresh timing
+evaluates actual loads and pin bindings after both SAT checks. Selection
+prioritizes worst setup slack and breaks ties by area, keeping the
+incumbent on an exact tie. One failed trial cancels the update. Search
+is limited to these area-based covers. The [harness](../../synth-rs/scripts/timing_test.sh)
+checks one improvement and one unchanged result, including constraint
+round-trip and RTL and mapped simulations.
+
+## 11. Rules for extensions
 
 Use the [IR contract](IR_SPEC.md) for invariants and versioning.
 The document version is `0.2.0-draft` and the IR version is `0.2`.

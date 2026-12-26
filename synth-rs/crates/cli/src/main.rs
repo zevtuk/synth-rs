@@ -2,6 +2,7 @@
 mod aig;
 mod mapped;
 mod sequential;
+mod timing;
 use passes::equiv::sat::Limits;
 use std::env;
 use std::fs;
@@ -40,8 +41,12 @@ COMMANDS:
     rewrite               Replace profitable four-leaf cuts
     sweep                 Merge SAT-proven equivalent nodes
     cuts [k]              Count AIG cuts by size (1 to 4, default 4)
-    read_liberty <file>   Load a validated area-only cell library
+    read_liberty <file>   Load a validated area-only or timed library
     techmap [k]           Map the retained AIG with 1 to 4 leaves (default 4)
+    read_sdc <file>       Bind single-clock constraints after techmap
+    report_timing [n]     Pre-layout setup analysis, worst n paths (default 5)
+    report_area           Report mapped cell counts and area by type
+    optimize_timing       Compare verified k=2..4 covers under current constraints
     equiv                 Check the active design against the original bitblast result
     sat_limits <decisions> <conflicts> <learned_literals>
                           Set per-query budgets for subsequent checks
@@ -149,6 +154,9 @@ fn execute_command(line: &str, design: &mut Design) -> Result<(), String> {
         "read_verilog" => cmd_read_verilog(&args, design),
         "read_liberty" => mapped::load(&args, design),
         "techmap" => mapped::map(&args, design),
+        "read_sdc" | "report_timing" | "report_area" | "optimize_timing" => {
+            timing::command(verb, &args, design)
+        }
         "synth" => cmd_synth(&args, design),
         "bitblast" | "const_prop" | "dce" | "hashing" => cmd_bit(verb, &args, design),
         "aig" | "balance" | "rewrite" | "sweep" | "cuts" => aig::command(verb, &args, design),
@@ -388,7 +396,7 @@ fn cmd_write_verilog(args: &[&str], design: &Design) -> Result<(), String> {
         .net
         .as_ref()
         .ok_or("E_CLI: write_verilog requires a successful synth")?;
-    let output = match &design.bits {
+    let mut output = match &design.bits {
         Some(bits) => match (&bits.mapped, &bits.aig) {
             (Some(mapped), _) => emit::emit_mapped_verilog(
                 &mapped.net,
@@ -400,6 +408,14 @@ fn cmd_write_verilog(args: &[&str], design: &Design) -> Result<(), String> {
         None => emit::emit_verilog(net),
     }
     .map_err(|e| e.to_string())?;
+    if let Some(sdc) = design
+        .bits
+        .as_ref()
+        .and_then(|b| b.mapped.as_ref())
+        .and_then(|m| m.constraints.as_ref())
+    {
+        timing::annotate(&mut output, sdc);
+    }
     let path = args[0];
     let out_path = Path::new(path);
     let file_name = match out_path.file_name() {

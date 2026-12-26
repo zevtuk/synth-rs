@@ -5,7 +5,8 @@ use passes::{TechMapPass, TechMapStats};
 #[derive(Debug, Clone, PartialEq)]
 pub(super) struct Active {
     pub net: ir::MappedNetlist,
-    stats: TechMapStats,
+    pub stats: TechMapStats,
+    pub constraints: Option<techlib::TimingConstraints>,
 }
 
 pub(super) fn load(args: &[&str], d: &mut Design) -> Result<(), String> {
@@ -46,7 +47,18 @@ pub(super) fn map(args: &[&str], d: &mut Design) -> Result<(), String> {
     let (net, stats) = pass
         .run_with_limits(&bits.net, &aig.graph, lib, d.limits)
         .map_err(|e| format!("techmap: {e}"))?;
-    bits.mapped = Some(Active { net, stats });
+    let next = Active {
+        net,
+        stats,
+        constraints: bits.mapped.as_ref().and_then(|old| old.constraints.clone()),
+    };
+    if next.constraints.is_some() {
+        let old = bits.mapped.as_ref().unwrap();
+        let before = super::timing::analyze(old, lib)?;
+        let after = super::timing::analyze(&next, lib)?;
+        super::timing::compare(old, &before, &next, &after);
+    }
+    bits.mapped = Some(next);
     Ok(())
 }
 

@@ -1,8 +1,16 @@
-//! Validated, area-only Liberty models. See the crate README for the subset.
+//! Validated, area and optional timing Liberty models. See the crate README for the subset.
 mod boolean;
+pub mod graph;
+pub use graph::{build_timing_graph, TimingGraph};
 mod liberty;
 mod mapped;
+mod sdc;
+pub use sdc::{parse_sdc, Clock, TimingConstraints};
+pub mod sta;
+mod timing;
 pub use mapped::{validate_mapped, MappedStats};
+pub use sta::{analyze_timing, TimingReport};
+pub use timing::{ArcKind, Delay, TimingArc, TimingModel};
 
 pub use ir::{Edge, IrError as LibError, Polarity, ResetKind};
 pub use liberty::parse_liberty;
@@ -27,6 +35,7 @@ pub struct CellModel {
     pub input_pins: Vec<String>,
     pub output_pins: Vec<OutputPinModel>,
     pub ff: Option<FfModel>,
+    pub timing: Option<TimingModel>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -96,6 +105,9 @@ impl TechLibrary {
             if !names.insert(&cell.name) {
                 return Err(error(format!("duplicate cell {}", cell.name)));
             }
+            if cell.timing.is_some() != self.cells[0].timing.is_some() {
+                return Err(error("mixed timed and area-only cells"));
+            }
             cell.validate()?;
         }
         Ok(())
@@ -151,6 +163,9 @@ impl CellModel {
                         && t.bytes().all(|b| matches!(b, b'0' | b'1')) => {}
                 _ => return Err(invalid(&format!("invalid function for {}", out.name))),
             }
+        }
+        if let Some(timing) = &self.timing {
+            timing.validate(self)?;
         }
         Ok(())
     }

@@ -374,3 +374,58 @@ fn sequential_differential() {
         .unwrap()
         .success());
 }
+
+#[test]
+#[ignore = "requires bash, iverilog and vvp"]
+fn timing_differential() {
+    assert!(Command::new("bash")
+        .arg("scripts/timing_test.sh")
+        .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
+        .env("SYNTH_RS", env!("CARGO_BIN_EXE_synth-rs"))
+        .status()
+        .unwrap()
+        .success());
+}
+
+#[test]
+fn timing_commands_require_valid_constraints_and_report_missing_paths() {
+    let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
+    let mapping="read_liberty examples/techlib/timed.lib;read_verilog examples/timing.sv;synth;bitblast;aig;techmap";
+    reject(root, "report_area", "E_CLI");
+    reject(root, &format!("{mapping};report_timing"), "E_CLI");
+    reject(
+        root,
+        &format!("{mapping};read_sdc examples/timing_remap.sdc"),
+        "E_SDC",
+    );
+    reject(
+        root,
+        &format!("{mapping};read_sdc examples/timing.sdc;report_timing 0"),
+        "E_CLI",
+    );
+    reject(
+        root,
+        &format!(
+            "{};read_sdc examples/timing.sdc",
+            mapping.replace("timed.lib", "educational.lib")
+        ),
+        "E_LIB",
+    );
+    let file = std::env::temp_dir().join(format!("timing-{}.sdc", std::process::id()));
+    fs::write(
+        &file,
+        "create_clock -period 2 clk; set_input_delay -clock clk 0 a",
+    )
+    .unwrap();
+    let constrained = format!("{mapping};read_sdc {}", file.display());
+    let out = script(root, &format!("{constrained};report_timing 1"));
+    assert!(out.status.success());
+    let log = String::from_utf8(out.stdout).unwrap();
+    assert!(log.contains("missing input delay from b[0]"));
+    assert!(log.contains("setup: INCOMPLETE"));
+    assert!(!log.contains("path 2 "));
+    reject(root, &format!("{constrained};optimize_timing"), "E_SDC");
+    fs::write(&file, "create_clock -period 2 clk; set_load 0.5 q").unwrap();
+    reject(root, &constrained, "E_LIB");
+    fs::remove_file(file).unwrap();
+}

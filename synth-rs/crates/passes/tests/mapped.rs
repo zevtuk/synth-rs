@@ -373,3 +373,48 @@ fn independent_clocks_and_extra_combinational_ff_output() {
     net.module.instances[1].pins.insert("CK".into(), clk);
     reject(&bits, &net, &lib, "clock source or edge");
 }
+
+#[test]
+fn timed_mapping_binds_sdc_without_changing_connectivity() {
+    use techlib::{build_timing_graph, graph::Driver, parse_sdc};
+    let (bits, g) = build(include_str!("../../../examples/timing.sv"));
+    let lib = parse_liberty(
+        "timed.lib",
+        include_str!("../../../examples/techlib/timed.lib"),
+    )
+    .unwrap();
+    let (net, stats) = techmap(&bits, &g, &lib).unwrap();
+    let before = net.clone();
+    let sdc = parse_sdc(
+        "timing.sdc",
+        include_str!("../../../examples/timing.sdc"),
+        &net,
+    )
+    .unwrap();
+    let graph = build_timing_graph(&net, &lib, &sdc).unwrap();
+    assert_eq!(net, before);
+    assert_eq!(stats.proof, ProofStatus::Equivalent);
+    assert_eq!(stats.area, graph.area);
+    assert_eq!(graph.area, 6.);
+    let node = |name: &str| {
+        &graph.nodes[&net
+            .module
+            .ports
+            .iter()
+            .find(|p| p.name == name)
+            .unwrap()
+            .bits[0]]
+    };
+    let q = node("q");
+    assert!((q.load_pf - 0.05).abs() < 1e-12);
+    let Driver::Launch { clock_to_q_ns, .. } = q.driver else {
+        panic!()
+    };
+    assert!((clock_to_q_ns - 0.12).abs() < 1e-12);
+    let Driver::Logic { fanin, .. } = &node("y").driver else {
+        panic!()
+    };
+    assert_eq!(fanin.len(), 1);
+    assert!((fanin[0].delay_ns - 0.07).abs() < 1e-12);
+    assert_eq!(node("y").outputs[0].delay_ns, Some(0.20));
+}

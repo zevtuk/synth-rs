@@ -126,10 +126,10 @@ impl<'a> Parser<'a> {
         Ok(s)
     }
 
-    // The allowed parent/child pairs bound group depth to three.
+    // The allowed parent/child pairs bound group depth to five.
     fn group(&mut self, kind: &'a str, pos: usize) -> Result<Group<'a>, LibError> {
         self.expect('(')?;
-        let name = self.name()?;
+        let name = if kind == "timing" { "" } else { self.name()? };
         let inverse = if kind == "ff" && self.take(',')? {
             Some(self.name()?)
         } else {
@@ -149,31 +149,57 @@ impl<'a> Parser<'a> {
             let at = self.pos;
             let key = self.word()?;
             match (kind, key) {
-                ("library", "cell") | ("cell", "pg_pin" | "pin" | "ff") => {
-                    g.children.push(self.group(key, at)?)
+                ("library", "cell" | "lu_table_template")
+                | ("cell", "pg_pin" | "pin" | "ff")
+                | ("pin", "timing")
+                | ("timing", "cell_rise" | "cell_fall" | "rise_constraint" | "fall_constraint") => {
+                    g.children.push(self.group(key, at)?);
+                    continue;
                 }
-                ("library", "revision")
+                _ => {}
+            }
+            let value = match (kind, key) {
+                ("library", "capacitive_load_unit") => {
+                    self.expect('(')?;
+                    if self.word()? != "1" {
+                        return Err(error("expected capacitance unit (1,pf)"));
+                    }
+                    self.expect(',')?;
+                    let unit = self.word()?;
+                    self.expect(')')?;
+                    unit
+                }
+                ("lu_table_template", "index_1")
+                | ("cell_rise" | "cell_fall" | "rise_constraint" | "fall_constraint", "values") => {
+                    self.expect('(')?;
+                    let list = self.quoted()?;
+                    self.expect(')')?;
+                    list
+                }
+                ("library", "revision" | "time_unit" | "delay_model")
+                | ("lu_table_template", "variable_1")
+                | ("timing", "related_pin" | "timing_type")
                 | ("cell", "area")
                 | ("pg_pin", "pg_type")
-                | ("pin", "direction" | "function" | "clock")
+                | ("pin", "direction" | "function" | "clock" | "capacitance")
                 | ("ff", "clocked_on" | "next_state" | "clear" | "preset") => {
                     self.expect(':')?;
-                    let value = match key {
+                    match key {
                         "revision" | "function" | "clocked_on" | "next_state" | "clear"
-                        | "preset" => self.quoted()?,
+                        | "preset" | "related_pin" | "time_unit" => self.quoted()?,
                         _ => self.word()?,
-                    };
-                    if g.attrs.insert(key, (at, value)).is_some() {
-                        self.pos = at;
-                        return Err(error(format!("duplicate {key}")));
                     }
-                    self.expect(';')?;
                 }
                 _ => {
                     self.pos = at;
                     return Err(error(format!("unsupported {key} in {kind}")));
                 }
+            };
+            if g.attrs.insert(key, (at, value)).is_some() {
+                self.pos = at;
+                return Err(error(format!("duplicate {key}")));
             }
+            self.expect(';')?;
         }
         Ok(g)
     }
@@ -192,15 +218,16 @@ impl<'a> Parser<'a> {
         self.pos = start;
         let mut lib = TechLibrary::new(root.name);
         lib.revision = root.attr("revision").map(String::from);
-        for g in &root.children {
+        let timing = Tables::parse(&root, &mut self.pos)?;
+        for g in root.children.iter().filter(|g| g.kind == "cell") {
             self.pos = g.pos;
-            lib.cells.push(self.cell(g)?);
+            lib.cells.push(self.cell(g, timing.as_ref())?);
         }
         lib.validate()?;
         Ok(lib)
     }
 
-    fn cell(&mut self, g: &Group) -> Result<CellModel, LibError> {
+    fn cell(&mut self, g: &Group, tables: Option<&Tables>) -> Result<CellModel, LibError> {
         let area = g
             .required("area")?
             .parse()
@@ -212,6 +239,7 @@ impl<'a> Parser<'a> {
             input_pins: vec![],
             output_pins: vec![],
             ff: None,
+            timing: tables.map(|_| TimingModel::default()),
         };
         let mut outputs = vec![];
         let mut ff = None;
@@ -230,21 +258,34 @@ impl<'a> Parser<'a> {
                         return Err(error("multiple FF groups"));
                     }
                 }
-                "pin" => match p.required("direction")? {
-                    "input" => {
-                        if p.attr("function").is_some() {
-                            return Err(error("function on input"));
+                "pin" => {
+                    if let (Some(t), Some(model)) = (tables, &mut cell.timing) {
+                        if let Some(v) = p.attr("capacitance") {
+                            model.capacitance_pf.insert(p.name.into(), number(v)?);
                         }
-                        if let Some(v) = p.attr("clock") {
-                            if v != "true" || clock.replace(p.name).is_some() {
-                                return Err(error("expected one clock: true"));
-                            }
+                        for group in &p.children {
+                            self.pos = group.pos;
+                            model.arcs.push(t.arc(group, p.name, &mut self.pos)?);
                         }
-                        cell.input_pins.push(p.name.into());
+                    } else if p.attr("capacitance").is_some() || !p.children.is_empty() {
+                        return Err(error("timing requires delay_model and explicit units"));
                     }
-                    "output" if p.attr("clock").is_none() => outputs.push(p),
-                    _ => return Err(error("unsupported pin direction or clock on output")),
-                },
+                    match p.required("direction")? {
+                        "input" => {
+                            if p.attr("function").is_some() {
+                                return Err(error("function on input"));
+                            }
+                            if let Some(v) = p.attr("clock") {
+                                if v != "true" || clock.replace(p.name).is_some() {
+                                    return Err(error("expected one clock: true"));
+                                }
+                            }
+                            cell.input_pins.push(p.name.into());
+                        }
+                        "output" if p.attr("clock").is_none() => outputs.push(p),
+                        _ => return Err(error("unsupported pin direction or clock on output")),
+                    }
+                }
                 _ => unreachable!(),
             }
         }
@@ -315,6 +356,117 @@ impl<'a> Parser<'a> {
             data_pin: data.into(),
             enable,
             reset,
+        })
+    }
+}
+
+fn number(s: &str) -> Result<f64, LibError> {
+    s.trim()
+        .parse::<f64>()
+        .ok()
+        .filter(|v| v.is_finite() && *v >= 0.0)
+        .ok_or_else(|| error(format!("invalid timing value {s:?}")))
+}
+
+fn numbers(s: &str) -> Result<Vec<f64>, LibError> {
+    s.split(',').map(number).collect()
+}
+
+/// Collect named axes before resolving references, independent of source order.
+#[derive(Default)]
+struct Tables<'a> {
+    loads: BTreeMap<&'a str, Vec<f64>>,
+}
+
+impl<'a> Tables<'a> {
+    fn parse(root: &Group<'a>, pos: &mut usize) -> Result<Option<Self>, LibError> {
+        let mut tables = Self::default();
+        for g in root
+            .children
+            .iter()
+            .filter(|g| g.kind == "lu_table_template")
+        {
+            *pos = g.pos;
+            if g.name == "scalar" || g.required("variable_1")? != "total_output_net_capacitance" {
+                return Err(error("expected named output load template"));
+            }
+            let axis = numbers(g.required("index_1")?)?;
+            if axis.len() < 2 || axis.windows(2).any(|p| p[0] >= p[1]) {
+                return Err(error(
+                    "expected strictly increasing load axis with at least two points",
+                ));
+            }
+            if tables.loads.insert(g.name, axis).is_some() {
+                return Err(error("duplicate load template"));
+            }
+        }
+        if tables.loads.is_empty() && root.attrs.keys().all(|&k| k == "revision") {
+            return Ok(None);
+        }
+        for (key, expected) in [
+            ("time_unit", "1ns"),
+            ("capacitive_load_unit", "pf"),
+            ("delay_model", "table_lookup"),
+        ] {
+            *pos = root.attrs.get(key).map_or(root.pos, |v| v.0);
+            if root.required(key)? != expected {
+                return Err(error(format!("expected {key} {expected}")));
+            }
+        }
+        Ok(Some(tables))
+    }
+
+    fn delay(&self, g: &Group) -> Result<Delay, LibError> {
+        let values = numbers(g.required("values")?)?;
+        if g.name == "scalar" {
+            let [v] = values[..] else {
+                return Err(error("expected one scalar timing value"));
+            };
+            return Ok(Delay::Scalar(v));
+        }
+        let axis = self
+            .loads
+            .get(g.name)
+            .ok_or_else(|| error(format!("unknown load template {}", g.name)))?;
+        if axis.len() != values.len() {
+            return Err(error("timing table size differs from load axis"));
+        }
+        Ok(Delay::Load(axis.iter().copied().zip(values).collect()))
+    }
+
+    fn arc(&self, g: &Group, pin: &str, pos: &mut usize) -> Result<TimingArc, LibError> {
+        let related_pin = g.required("related_pin")?;
+        let kind = match g.required("timing_type")? {
+            "combinational" => ArcKind::Combinational,
+            "rising_edge" => ArcKind::ClockToQ(Edge::Posedge),
+            "falling_edge" => ArcKind::ClockToQ(Edge::Negedge),
+            "setup_rising" => ArcKind::Setup(Edge::Posedge),
+            "setup_falling" => ArcKind::Setup(Edge::Negedge),
+            k => return Err(error(format!("unsupported timing_type {k}"))),
+        };
+        let (rise, fall) = if matches!(kind, ArcKind::Setup(_)) {
+            ("rise_constraint", "fall_constraint")
+        } else {
+            ("cell_rise", "cell_fall")
+        };
+        if g.children.len() != 2 {
+            return Err(error("expected exactly two timing tables"));
+        }
+        let mut table = |key| {
+            let t = g
+                .children
+                .iter()
+                .find(|t| t.kind == key)
+                .ok_or_else(|| error(format!("missing {key}")))?;
+            *pos = t.pos;
+            self.delay(t)
+        };
+        Ok(TimingArc {
+            related_pin: related_pin.into(),
+            pin: pin.into(),
+            kind,
+            rise: table(rise)?,
+            fall: table(fall)?,
         })
     }
 }

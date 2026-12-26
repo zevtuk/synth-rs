@@ -124,6 +124,11 @@ vvp -N build/controls.vvp
 ```
 
 - `read_liberty <file>` loads the [documented subset](crates/techlib/README.md).
+  Both area-only and [timed](examples/techlib/timed.lib) libraries work.
+  The [timing API](crates/techlib/README.md#liberty-timing-subset) evaluates
+  individual cell arcs. The [SDC and graph API](crates/techlib/README.md#sdc-and-timing-graph)
+  binds constraints and calculates loads on mapped designs in Rust.
+  Mapping still optimizes area.
   It can precede or follow RTL loading. The library survives design restarts.
 - `techmap [k]` requires a library and an AIG. It maps the retained graph
   with one to four cut leaves, default four. Repeat it to try another bound.
@@ -136,6 +141,41 @@ vvp -N build/controls.vvp
   Compile with matching cell models.
 - Restart with `aig`, `bitblast` or `synth` before changing a mapped library
   or working on an earlier stage. The CLI never treats a mapped result as an AIG.
+
+## Pre-layout setup timing and area
+
+Run the [three-input example](examples/timing_remap.sv) with the
+[synthetic library](examples/techlib/timed.lib) and
+[0.30 ns clock](examples/timing_remap.sdc) from the workspace.
+
+```sh
+cargo build --release --locked -p synth-rs-cli
+target/release/synth-rs -p "read_liberty examples/techlib/timed.lib; read_verilog examples/timing_remap.sv; synth; bitblast; aig; techmap 2; read_sdc examples/timing_remap.sdc; report_area; report_timing 1; optimize_timing; report_area; report_timing 1; equiv"
+scripts/timing_test.sh
+```
+
+- `report_area` lists counts, unit and total area by cell type after
+  mapping. It works with area-only libraries too.
+- `read_sdc <file>` validates the [single-clock subset](crates/techlib/README.md#sdc-and-timing-graph)
+  against a timed mapping. A failed load leaves previous constraints
+  intact. Repeating `techmap` retains constraints and reruns analysis.
+  Restarting with `aig`, `bitblast` or `synth` drops the mapping and SDC.
+- `report_timing [n]` displays the worst five checks by default. It
+  reports pin delays, loads, arrival, required time and setup slack.
+  `VIOLATED` means negative slack. Missing path constraints or no timed
+  checks prevent `MET`. Reading a violation is a successful query, so
+  scripts can continue to optimization. Inspect the setup status.
+- `optimize_timing` compares the incumbent and verified cut covers for
+  k=2, 3 and 4. It maximizes worst setup slack, then minimizes area on
+  equal slack. It requires complete timing coverage. Errors in any
+  trial leave the original mapping active.
+- Constrained `write_verilog` includes normalized constraints in
+  `// SDC ` comments. Extract with `sed -n 's|^// SDC ||p' mapped.v > mapped.sdc`.
+  The simulator ignores these comments.
+
+The example changes worst slack from −0.092 to +0.048 ns. Results
+assume zero wire delay and skew. Hold, parasitics and signoff are outside
+the model. See the [M8 notes](../docs/synth-rs/M8.md) for the calculations.
 
 ## Verification
 
