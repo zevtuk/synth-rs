@@ -24,19 +24,31 @@ impl<'a> Boundary<'a> {
     /// Compare the matched output and register-pin functions. Errors,
     /// including budget exhaustion, produce no verdict.
     pub fn check(&self, limits: sat::Limits) -> Result<Check<'a>, BitError> {
+        self.check_timed(limits, &mut sat::profile::SweepTimer::default())
+    }
+
+    pub(crate) fn check_timed(
+        &self,
+        limits: sat::Limits,
+        timer: &mut sat::profile::SweepTimer,
+    ) -> Result<Check<'a>, BitError> {
         let miter = self.miter()?;
+        timer.mark("miter");
         let query = miter.disagreement_cnf()?;
+        timer.mark("cnf");
         let cnf = query.cnf();
         let extra = self
             .simulation_probes
             .then(|| miter.simulation_probes(&query))
             .into_iter()
             .flatten();
+        timer.mark("probe_setup");
         let result = sat::solve_with_probes(
             cnf,
             limits,
             miter.probes(&query).map(sat::Probe::all).chain(extra),
         )?;
+        timer.restart();
         let verdict = match result.outcome {
             sat::Outcome::Unsat => Verdict::Equivalent,
             sat::Outcome::Sat(model) => {
@@ -44,7 +56,9 @@ impl<'a> Boundary<'a> {
                 if !miter.evaluate(&assignment)? {
                     return Err(error("SAT witness failed miter replay"));
                 }
-                self.replay(assignment)?
+                let verdict = self.replay(assignment)?;
+                timer.mark("bit_replay");
+                verdict
             }
         };
         Ok(Check {

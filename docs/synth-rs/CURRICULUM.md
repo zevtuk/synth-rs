@@ -741,6 +741,24 @@ Implement milestone M9 (tape-out boundary and handoff documentation) for synth-r
 
 ---
 
+### Phase 2 · M10 progressive benchmarking
+
+The original curriculum concludes at M9. [M10.1–M10.10](M10.md)
+extend it with a measurement contract, reproducible workload suite,
+command timings and SAT workload analysis. Separate local candidate
+checks from stage proofs and reconcile traces with ordinary reports.
+Measure sweep phases and evaluate the effect of removing unused inputs
+from candidate proofs. Preserve full-width replay and final verification.
+Measure SAT propagation by clause width. Check specialized binary and
+ternary watch handling against the original ordered query traces.
+Test both changes on additional combinational and sequential workloads
+with build order balanced across trials. Keep SAT budget exhaustion
+distinct from a successful proof. Audit the archived evidence at handoff.
+Compare proof-checked mappings over increasing request and payload widths.
+Record runtime, peak memory, structural size and area, and keep failed
+cases visible. Reuse the existing correctness requirements and retain
+the [M9 production limits](m9/production-gaps.md).
+
 ## 6. Rust architecture and crate responsibilities
 
 Only the workspace location (`synth-rs/Cargo.toml`), crate names, and binary

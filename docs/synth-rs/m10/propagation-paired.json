@@ -1,0 +1,69 @@
+{
+  "case": "stream_stage_512",
+  "binaries": [
+    "b0d7198c774901e11d0839a338c990c8460ccbc0384c10d031e1fa2f59063be6",
+    "1356381f45508d238af4f845499dd4253e056d12c9eeb4693282135fbdcad705"
+  ],
+  "samples": [
+    {
+      "pair": 0,
+      "binary": 0,
+      "wall_ms": 784.213
+    },
+    {
+      "pair": 0,
+      "binary": 1,
+      "wall_ms": 742.442
+    },
+    {
+      "pair": 1,
+      "binary": 1,
+      "wall_ms": 746.083
+    },
+    {
+      "pair": 1,
+      "binary": 0,
+      "wall_ms": 777.5
+    },
+    {
+      "pair": 2,
+      "binary": 0,
+      "wall_ms": 779.219
+    },
+    {
+      "pair": 2,
+      "binary": 1,
+      "wall_ms": 721.826
+    },
+    {
+      "pair": 3,
+      "binary": 1,
+      "wall_ms": 732.338
+    },
+    {
+      "pair": 3,
+      "binary": 0,
+      "wall_ms": 778.812
+    },
+    {
+      "pair": 4,
+      "binary": 0,
+      "wall_ms": 778.541
+    },
+    {
+      "pair": 4,
+      "binary": 1,
+      "wall_ms": 736.496
+    },
+    {
+      "pair": 5,
+      "binary": 1,
+      "wall_ms": 741.53
+    },
+    {
+      "pair": 5,
+      "binary": 0,
+      "wall_ms": 783.255
+    }
+  ]
+}

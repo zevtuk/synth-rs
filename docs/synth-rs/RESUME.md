@@ -1,15 +1,52 @@
 # Start here after clearing the chat
 
-**2026-12-26 · M9.1–M9.10 complete.** Run Git at
-the root and Cargo in `synth-rs/`. The frozen M9 packages use the M8 compiler at `255e98e`.
-Find the review commit with `git log -1 --oneline --grep="^Complete M9"`.
+**2026-12-26 · M10.1–M10.10 complete.** Run Git
+at the root and Cargo in `synth-rs/`. The M10 baseline used M9 at `58838b4`.
 
-The [M9 review and evidence index](M9.md) closes the planned curriculum.
+[M10](M10.md) starts Phase 2 with an initial workload suite and a
+measurement contract. Nine cases passed three synthesis trials each,
+plus separate RTL and mapped simulations. See the [baseline JSON](m10/baseline.json)
+and [logs](m10/evidence.tar.gz).
+
+M10.3–4 added opt-in CLI command and SAT timings. The [profile](m10/profile.json)
+and [control](m10/control.json) matched all baseline mappings, proof
+reports and verification results. Seven Python tests passed. The
+[trace archive](m10/profile.tar.gz) records 4,302 searches. Solver time
+accounted for 66.7% of command time on arbiter_256 and 83.7% on
+stream_stage_512. Search policy, budgets and IR are unchanged.
+
+M10.5–6 measured sweep phases and restricted each local comparison to
+the union of both cones' input dependencies. The [measurements](M10.md#m105--sweep-cost-breakdown)
+show 26.8% and 26.6% lower sweep medians on arbiter_128 and arbiter_256.
+The [new profile](m10/sweep-after.json) and [ordinary run](m10/sweep-control.json)
+matched all nine baseline mapped hashes and stage proofs. Local sweep
+decision counts changed on the four arbiters. Eight Python tests passed.
+
+M10.7–8 added [propagation measurements](M10.md#m107--sat-propagation-profile)
+and specialized binary and ternary watch handling. The [new profile](m10/propagation-after.json)
+matched all 4,302 queries in the before run on work counters and verdicts.
+The ordinary stream_stage_512 median fell 5.7% in the suite and 5.1%
+in six alternating pairs. Nine Python tests passed.
+
+M10.9–10 closed the [M10 handoff](M10.md#m1010--handoff). Five
+[additional cases](m10/qualification.json) mapped identically across
+three builds. Both changes together reduced the 128-register bank
+median by 9.1%. The tag comparison at 16 and 64 bits remains unknown
+on all builds. The initial bitblast proof hit the conflict and learned
+literal budgets respectively. No mapped design exists for either.
+Eleven Python tests and the offline audit of eleven reports passed.
+
+Suggested next investigation is the 16-bit tag comparison with the
+8-bit case as a control. Long clauses accounted for 96.97% of watch
+visits in the 16-bit proof. Preserve the current budgets and proofs.
+
+## M9 handoff baseline
+
+The [M9 review and evidence index](M9.md) closes the original curriculum.
 Yosys proved the exported `and_gate` truth function and the `timing`
 one-step relation for arbitrary matched Q. ABC also checked the translated
 AND gate. Both fault injections were detected. The [production gap register](m9/production-gaps.md)
-explains why these results cannot authorize a tape-out. No follow-on
-milestone is defined.
+explains why these results cannot authorize a tape-out. Phase 2 retains those limits.
 
 Use [reproduction instructions](M9.md#reproduction-and-regression-review)
 to inspect or regenerate the frozen examples. Do not substitute a new run
@@ -117,6 +154,7 @@ ls synth-rs/crates/passes/tests/{bitblast,cnf,equiv,optimize,support/mod}.rs
 | `6ab948d` | M6 SAT-verified standard-cell mapping and structural Verilog |
 | `06cdcd6` | M7 register normalization, one-hot recoding and synchronous arrays |
 | `255e98e` | M8 timed Liberty, SDC, setup and SAT-verified remapping |
+| `58838b4` | M9 external logic checks, handoff packages and production gaps |
 
 ### Optional local recovery copy
 
@@ -233,11 +271,22 @@ workspace's ignored `build/` and `target/` directories. The curated
 The standalone M9 script also needs Yosys, yosys-abc and GNU archive
 and checksum utilities. Its checks are outside Cargo's test total.
 
+Run the Phase 2 benchmarks separately after other CPU-intensive checks.
+The [M10 notes](M10.md) list dependencies and measurement assumptions.
+
+```sh
+python3 -B -m unittest discover -s benchmarks -v
+python3 -B benchmarks/audit.py
+python3 -B benchmarks/run.py
+python3 -B benchmarks/run.py --profile
+python3 -B benchmarks/qualify.py
+```
+
 ## Verification baseline at handoff
 
 The build, listed formatting and Clippy checks, shell regressions and
 `git diff --check` passed. The full release workspace run including
-simulator tests summed to **265 passed, 0 failed, 0 ignored**. Selected output follows.
+simulator tests summed to **271 passed, 0 failed, 0 ignored**. Selected output follows.
 
 ```text
 PASS: 6 files accepted by both parsers, 14 expected frontend failures
@@ -509,7 +558,7 @@ requiring both cover and full proofs in each case. Entries are instances
 
 ## Reading order
 
-1. [Design decisions and implementation map](DESIGN_DECISIONS.md) records the outcomes and rationale through M9.10.
+1. [Design decisions and implementation map](DESIGN_DECISIONS.md) records the outcomes and rationale through M10.10.
 2. [M3 completion notes](M3_REMAINING.md) retain the original acceptance criteria.
 3. [Curriculum](CURRICULUM.md) §§1–5, 7–10 give the learning plan, research topics, milestone briefs, reading list and non-goals.
 4. [IR specification](IR_SPEC.md) §§1–8 and 9.4–11 define the contracts. Its M0 status paragraphs are historical.

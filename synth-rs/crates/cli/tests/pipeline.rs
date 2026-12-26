@@ -429,3 +429,33 @@ fn timing_commands_require_valid_constraints_and_report_missing_paths() {
     reject(root, &constrained, "E_LIB");
     fs::remove_file(file).unwrap();
 }
+
+#[test]
+fn profiling_preserves_results_and_stops_on_limit() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    let profiled = |commands: &str| {
+        Command::new(env!("CARGO_BIN_EXE_synth-rs"))
+            .current_dir(&dir)
+            .args(["--profile", "-p", commands])
+            .output()
+            .unwrap()
+    };
+    let commands = "read_verilog and_gate.sv; ; synth; bitblast; bitblast";
+    let plain = script(&dir, commands);
+    let observed = profiled(commands);
+    assert!(observed.status.success() && plain.status.success());
+    assert_eq!(plain.stdout, observed.stdout);
+    assert!(plain.stderr.is_empty());
+    let records = String::from_utf8(observed.stderr).unwrap();
+    assert_eq!(records.lines().count(), 8);
+    for index in [3, 4] {
+        assert!(records.contains(&format!("M10_PASS {index} bitblast ")));
+        assert!(records.contains(&format!("M10_SAT {index} 1 UNSAT ")));
+        assert!(records.contains(&format!("M10_PROP {index} 1 ")));
+    }
+    let failed = profiled("read_verilog and_gate.sv; synth; sat_limits 0 100 100; bitblast; stat");
+    assert_eq!(failed.status.code(), Some(1));
+    let records = String::from_utf8(failed.stderr).unwrap();
+    assert!(records.contains(" error\nM10_SAT 4 1 E_LIMIT "));
+    assert!(records.contains("error: ") && !records.contains("M10_PASS 5"));
+}

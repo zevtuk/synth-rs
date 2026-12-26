@@ -417,3 +417,44 @@ fn optional_split_can_be_forced_against_the_probe() {
     plan.required = 2;
     assert_eq!(solver.probe_choice(&plan), None);
 }
+
+#[test]
+fn ternary_watches_can_rotate_through_all_positions_across_undo() {
+    let [a, b, c] = [0, 1, 2].map(lit);
+    let mut f = Cnf::new(3);
+    f.push([a, !b, c]);
+    let mut s = Solver::initialize_solver(&f, true);
+    // Each first decision moves a watch onto the one unwatched literal.
+    // Undo restores assignments but keeps those new watch positions.
+    for (first, second, forced) in [(!a, b, c), (b, !c, a), (!c, !a, !b)] {
+        s.decide(first).unwrap();
+        s.decide(second).unwrap();
+        assert_eq!(s.trail(), [first, second, forced]);
+        assert_eq!(s.assignment(forced.var).unwrap().reason, Some(0));
+        s.backtrack(0).unwrap();
+    }
+    let visits = s.propagation.unwrap().widths[1];
+    assert_eq!((visits.moved, visits.implied), (3, 3));
+    assert_eq!(s.stats().watch_visits, 6);
+}
+
+#[test]
+fn propagation_profile_counts_root_work_and_interrupted_scans() {
+    let [a, b, c, d] = [0, 1, 2, 3].map(lit);
+    let mut f = Cnf::new(4);
+    f.push([a]);
+    f.push([!a, b, c, d]);
+    f.push([!a, b]);
+    f.push([!a, !b]);
+    let plain = solve(&f, Limits::default()).unwrap();
+    let (observed, trace) = profile::collect(|| solve(&f, Limits::default()).unwrap());
+    assert_eq!(plain, observed);
+    assert_eq!(observed.outcome, Outcome::Unsat);
+    let p = trace.queries[0].propagation;
+    assert_eq!(p.calls, 1);
+    assert_eq!(p.widths[2].moved, 1);
+    assert_eq!(p.widths[0].implied, 1);
+    assert_eq!(p.widths[0].conflict, 1);
+    assert_eq!(observed.stats.watch_visits, 3);
+    assert_eq!(observed.stats.implications, 2);
+}

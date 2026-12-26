@@ -219,3 +219,37 @@ Read the [capability matrix and proof assumptions](../docs/synth-rs/M9.md)
 before reusing either example. The sequential comparison shares arbitrary
 initial Q and checks one transition. The clockless example carries no
 timing verdict. Neither package qualifies a production flow.
+
+## Phase 2 benchmarks
+
+Run the [M10 suite](../docs/synth-rs/M10.md) from this directory on Linux.
+It needs Python 3.10+, GNU time, GNU timeout and the existing build and
+simulation tools. The runner builds the locked release CLI, then runs
+each case serially. Measurements and logs go to a new `build/m10.*`
+directory. The suite runs separately from Cargo tests.
+
+```sh
+python3 -B -m unittest discover -s benchmarks -v
+python3 -B benchmarks/run.py --case arbiter_8 --case stream_stage_32 --repeats 1
+python3 -B benchmarks/run.py
+```
+
+Compare the [baseline JSON](../docs/synth-rs/m10/baseline.json) with
+a new run's `results.json`. Check input, library and runner hashes
+before comparing performance. Require a passing status for each case.
+
+Use `python3 -B benchmarks/run.py --profile` to collect command times
+and nested SAT query statistics. The [sweep breakdown](../docs/synth-rs/M10.md#m105--sweep-cost-breakdown)
+includes preparation, replay and class refinement. The
+[propagation profile](../docs/synth-rs/M10.md#m107--sat-propagation-profile)
+counts watch outcomes by clause width. For an individual script, use
+`synth-rs --profile -p '...'`. The [trace format](../docs/synth-rs/M10.md#m103--command-timings)
+uses stderr and leaves ordinary proof reports on stdout.
+
+To check the archived [M10 handoff](../docs/synth-rs/M10.md#m1010--handoff)
+offline, run `python3 -B benchmarks/audit.py`. To rerun the additional
+workloads, run `python3 -B benchmarks/qualify.py` on Linux. It builds
+three release binaries in a fresh `build/qualify.*` directory using the
+archived sweep and propagation sources. The comparison distinguishes
+five successful mappings from two known SAT budget limits. An unexpected
+result exits nonzero. Inspect `evidence/results.json` for each verdict.

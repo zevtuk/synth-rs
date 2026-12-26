@@ -1,5 +1,6 @@
 //! Deterministic CDCL search and a separate low-level propagation interface.
 mod analyze;
+pub mod profile;
 mod search;
 pub use search::{solve, Limits, Outcome, Report};
 pub(super) use search::{solve_with_probes, Probe};
@@ -60,11 +61,16 @@ pub struct Solver<'a> {
     watched: Vec<[usize; 2]>,
     lists: Vec<[Vec<usize>; 2]>,
     stats: Stats,
+    propagation: Option<profile::Propagation>,
 }
 
 impl<'a> Solver<'a> {
     /// Attach clauses and propagate all root units before the first decision.
     pub fn new(cnf: &'a Cnf) -> Self {
+        Self::initialize_solver(cnf, false)
+    }
+
+    fn initialize_solver(cnf: &'a Cnf, profile: bool) -> Self {
         let n = cnf.variable_count();
         let mut solver = Self {
             cnf,
@@ -78,6 +84,7 @@ impl<'a> Solver<'a> {
             watched: vec![[0, 1]; cnf.clauses().len()],
             lists: vec![Default::default(); n],
             stats: Stats::default(),
+            propagation: profile.then(profile::Propagation::default),
         };
         solver.initialize();
         solver

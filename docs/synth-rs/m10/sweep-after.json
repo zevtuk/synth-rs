@@ -1,0 +1,2510 @@
+{
+  "schema": 3,
+  "cpu": "AMD Ryzen 9 3900X 12-Core Processor",
+  "python": "3.14.4",
+  "revision": "58838b41de95c7c5742e64a799ac845c8599c728",
+  "compiler_changes": "M crates/cli/src/main.rs\n M crates/cli/tests/pipeline.rs\n M crates/passes/src/aig/sweep.rs\n M crates/passes/src/aig/verify.rs\n M crates/passes/src/equiv/check.rs\n M crates/passes/src/equiv/sat/mod.rs\n M crates/passes/src/equiv/sat/search.rs\n?? crates/cli/src/profile.rs\n?? crates/passes/src/equiv/sat/profile.rs",
+  "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+  "cargo": "cargo 1.101.0 (6b5fa4792 2026-12-16)",
+  "vvp": "Icarus Verilog runtime version 14.0 (devel) (s20260301-1388-g904417064-dirty)",
+  "iverilog": "Icarus Verilog version 14.0 (devel) (s20260301-1388-g904417064-dirty)",
+  "system": "Linux",
+  "machine": "x86_64",
+  "kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "cli_sha256": "576fabb6dd272c830e82e36e6a407b0ace50f1e14b94a5cb0ce07fe03179a799",
+  "manifest_sha256": "a3c631a24db024f9880eaa507beb9421f3be924c457b572b01571c3ee164ce1b",
+  "runner_sha256": "88ef405c425c37c01fb4e6d7fa695397a4fd8bcecd22f87fc92de4d4c4250ea5",
+  "lib_sha256": "d66eb10be6f626d93bbd0f010c40225dbe5816b48e23ff9f84b69d1b669461c1",
+  "models_sha256": "001f1e2368522c2fac4a8fcf026e8e5808a8c545e1a50102a229fb2885bb9de0",
+  "flow": "read_liberty ../educational.lib; read_verilog input.sv; synth; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v",
+  "repeats": 3,
+  "timeout_s": 60,
+  "cases": {
+    "arbiter_8": {
+      "rtl_sha256": "304695dd7c3db4670604e787238ae376bed0e13b3dbf0fdf03551ff551ddde2d",
+      "bench_sha256": "4e84185a92257955f679fbd817293a9fce2dc8ce3b494bc5c1a4f768bc95d2e2",
+      "samples": [
+        {
+          "wall_ms": 24.113,
+          "rss_kib": 5684
+        },
+        {
+          "wall_ms": 25.224,
+          "rss_kib": 5684
+        },
+        {
+          "wall_ms": 21.883,
+          "rss_kib": 5676
+        }
+      ],
+      "profile": [
+        {
+          "command": "read_liberty",
+          "median_ns": 230100
+        },
+        {
+          "command": "read_verilog",
+          "median_ns": 9100
+        },
+        {
+          "command": "synth",
+          "median_ns": 141200
+        },
+        {
+          "command": "bitblast",
+          "median_ns": 1665900,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 646300,
+          "local_median_ns": 0,
+          "max_variables": 261,
+          "max_clauses": 789,
+          "decisions": 277,
+          "conflicts": 133,
+          "implications": 8370,
+          "watch_visits": 22977,
+          "watch_moves": 2994,
+          "learned_clauses": 132,
+          "learned_literals": 230,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "const_prop",
+          "median_ns": 935000,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 412200,
+          "local_median_ns": 0,
+          "max_variables": 173,
+          "max_clauses": 434,
+          "decisions": 204,
+          "conflicts": 60,
+          "implications": 5954,
+          "watch_visits": 14982,
+          "watch_moves": 1671,
+          "learned_clauses": 59,
+          "learned_literals": 116,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "dce",
+          "median_ns": 739300,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 313700,
+          "local_median_ns": 0,
+          "max_variables": 145,
+          "max_clauses": 357,
+          "decisions": 178,
+          "conflicts": 60,
+          "implications": 4599,
+          "watch_visits": 11217,
+          "watch_moves": 1451,
+          "learned_clauses": 59,
+          "learned_literals": 116,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "hashing",
+          "median_ns": 609800,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 261700,
+          "local_median_ns": 0,
+          "max_variables": 117,
+          "max_clauses": 315,
+          "decisions": 150,
+          "conflicts": 60,
+          "implications": 3398,
+          "watch_visits": 8503,
+          "watch_moves": 1149,
+          "learned_clauses": 59,
+          "learned_literals": 116,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "aig",
+          "median_ns": 1229300,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 667300,
+          "local_median_ns": 0,
+          "max_variables": 148,
+          "max_clauses": 381,
+          "decisions": 242,
+          "conflicts": 55,
+          "implications": 6671,
+          "watch_visits": 15987,
+          "watch_moves": 1840,
+          "learned_clauses": 54,
+          "learned_literals": 95,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "balance",
+          "median_ns": 1088500,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 420400,
+          "local_median_ns": 0,
+          "max_variables": 179,
+          "max_clauses": 445,
+          "decisions": 202,
+          "conflicts": 61,
+          "implications": 7251,
+          "watch_visits": 15859,
+          "watch_moves": 1427,
+          "learned_clauses": 60,
+          "learned_literals": 107,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "rewrite",
+          "median_ns": 2464800,
+          "queries": 8,
+          "sat": 0,
+          "local_queries": 7,
+          "solver_median_ns": 556700,
+          "local_median_ns": 48100,
+          "max_variables": 131,
+          "max_clauses": 328,
+          "decisions": 180,
+          "conflicts": 59,
+          "implications": 4395,
+          "watch_visits": 10199,
+          "watch_moves": 1147,
+          "learned_clauses": 51,
+          "learned_literals": 73,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "sweep",
+          "median_ns": 860000,
+          "queries": 8,
+          "sat": 6,
+          "local_queries": 7,
+          "solver_median_ns": 147600,
+          "local_median_ns": 95500,
+          "max_variables": 81,
+          "max_clauses": 205,
+          "decisions": 49,
+          "conflicts": 29,
+          "implications": 792,
+          "watch_visits": 1663,
+          "watch_moves": 228,
+          "learned_clauses": 27,
+          "learned_literals": 27,
+          "nonchronological_jumps": 0,
+          "phases": {
+            "bit_replay": {
+              "calls": 6,
+              "median_ns": 26500
+            },
+            "boundary": {
+              "calls": 7,
+              "median_ns": 55100
+            },
+            "cnf": {
+              "calls": 7,
+              "median_ns": 87200
+            },
+            "cone_replay": {
+              "calls": 6,
+              "median_ns": 18900
+            },
+            "cones": {
+              "calls": 7,
+              "median_ns": 25800
+            },
+            "miter": {
+              "calls": 7,
+              "median_ns": 113000
+            },
+            "probe_setup": {
+              "calls": 7,
+              "median_ns": 5500
+            },
+            "refine": {
+              "calls": 6,
+              "median_ns": 8700
+            },
+            "views": {
+              "calls": 7,
+              "median_ns": 113800
+            }
+          }
+        },
+        {
+          "command": "techmap",
+          "median_ns": 1483500,
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 386800,
+          "local_median_ns": 0,
+          "max_variables": 102,
+          "max_clauses": 268,
+          "decisions": 142,
+          "conflicts": 40,
+          "implications": 3197,
+          "watch_visits": 7660,
+          "watch_moves": 1097,
+          "learned_clauses": 38,
+          "learned_literals": 50,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "stat",
+          "median_ns": 80600
+        },
+        {
+          "command": "equiv",
+          "median_ns": 959600,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 470900,
+          "local_median_ns": 0,
+          "max_variables": 130,
+          "max_clauses": 345,
+          "decisions": 182,
+          "conflicts": 31,
+          "implications": 4503,
+          "watch_visits": 11505,
+          "watch_moves": 1415,
+          "learned_clauses": 30,
+          "learned_literals": 42,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "write_verilog",
+          "median_ns": 3533600
+        }
+      ],
+      "word_cells": 7,
+      "bit_cells": 74,
+      "aig_ands": 17,
+      "aig_depth": 7,
+      "instances": 19,
+      "registers": 0,
+      "area": 19.75,
+      "proofs": 11,
+      "stage_decisions": 1751,
+      "local_decisions": 55,
+      "stage_conflicts": 547,
+      "mapped_sha256": "6d8cc4ea389e6ec306bc3ef45fd8999e6d3670f0b58cb3dc5abfce5eaff290f2",
+      "verdict": "PASS: arbiter W=8 checks=274",
+      "median_ms": 24.113,
+      "peak_kib": 5684,
+      "status": "pass"
+    },
+    "arbiter_32": {
+      "rtl_sha256": "a3b4cf1e5a5f431b5ba0766fc90557abaa3589e4305aba8f40bad802bdabf177",
+      "bench_sha256": "4e84185a92257955f679fbd817293a9fce2dc8ce3b494bc5c1a4f768bc95d2e2",
+      "samples": [
+        {
+          "wall_ms": 93.68,
+          "rss_kib": 6708
+        },
+        {
+          "wall_ms": 94.373,
+          "rss_kib": 6764
+        },
+        {
+          "wall_ms": 91.473,
+          "rss_kib": 6708
+        }
+      ],
+      "profile": [
+        {
+          "command": "read_liberty",
+          "median_ns": 282500
+        },
+        {
+          "command": "read_verilog",
+          "median_ns": 11400
+        },
+        {
+          "command": "synth",
+          "median_ns": 151700
+        },
+        {
+          "command": "bitblast",
+          "median_ns": 8796100,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 4846200,
+          "local_median_ns": 0,
+          "max_variables": 1053,
+          "max_clauses": 3189,
+          "decisions": 1189,
+          "conflicts": 565,
+          "implications": 100118,
+          "watch_visits": 267871,
+          "watch_moves": 13052,
+          "learned_clauses": 564,
+          "learned_literals": 998,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "const_prop",
+          "median_ns": 5542200,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 3262200,
+          "local_median_ns": 0,
+          "max_variables": 725,
+          "max_clauses": 1826,
+          "decisions": 948,
+          "conflicts": 276,
+          "implications": 83075,
+          "watch_visits": 204940,
+          "watch_moves": 7931,
+          "learned_clauses": 275,
+          "learned_literals": 572,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "dce",
+          "median_ns": 4267300,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 2311300,
+          "local_median_ns": 0,
+          "max_variables": 601,
+          "max_clauses": 1485,
+          "decisions": 826,
+          "conflicts": 276,
+          "implications": 60866,
+          "watch_visits": 146126,
+          "watch_moves": 6895,
+          "learned_clauses": 275,
+          "learned_literals": 572,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "hashing",
+          "median_ns": 3337800,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 1771200,
+          "local_median_ns": 0,
+          "max_variables": 477,
+          "max_clauses": 1299,
+          "decisions": 702,
+          "conflicts": 276,
+          "implications": 42363,
+          "watch_visits": 105586,
+          "watch_moves": 5495,
+          "learned_clauses": 275,
+          "learned_literals": 572,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "aig",
+          "median_ns": 10683600,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 7518300,
+          "local_median_ns": 0,
+          "max_variables": 628,
+          "max_clauses": 1629,
+          "decisions": 1285,
+          "conflicts": 177,
+          "implications": 189263,
+          "watch_visits": 449105,
+          "watch_moves": 13161,
+          "learned_clauses": 176,
+          "learned_literals": 322,
+          "nonchronological_jumps": 2
+        },
+        {
+          "command": "balance",
+          "median_ns": 6947100,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 3851700,
+          "local_median_ns": 0,
+          "max_variables": 779,
+          "max_clauses": 1957,
+          "decisions": 946,
+          "conflicts": 277,
+          "implications": 105578,
+          "watch_visits": 229467,
+          "watch_moves": 6962,
+          "learned_clauses": 276,
+          "learned_literals": 515,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "rewrite",
+          "median_ns": 10862100,
+          "queries": 32,
+          "sat": 0,
+          "local_queries": 31,
+          "solver_median_ns": 6393800,
+          "local_median_ns": 168300,
+          "max_variables": 563,
+          "max_clauses": 1432,
+          "decisions": 1257,
+          "conflicts": 259,
+          "implications": 165147,
+          "watch_visits": 383684,
+          "watch_moves": 9770,
+          "learned_clauses": 227,
+          "learned_literals": 352,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "sweep",
+          "median_ns": 16239300,
+          "queries": 62,
+          "sat": 58,
+          "local_queries": 61,
+          "solver_median_ns": 2682200,
+          "local_median_ns": 2381900,
+          "max_variables": 333,
+          "max_clauses": 865,
+          "decisions": 1159,
+          "conflicts": 535,
+          "implications": 23568,
+          "watch_visits": 40556,
+          "watch_moves": 4042,
+          "learned_clauses": 531,
+          "learned_literals": 531,
+          "nonchronological_jumps": 0,
+          "phases": {
+            "bit_replay": {
+              "calls": 58,
+              "median_ns": 623000
+            },
+            "boundary": {
+              "calls": 61,
+              "median_ns": 1763800
+            },
+            "cnf": {
+              "calls": 61,
+              "median_ns": 2576500
+            },
+            "cone_replay": {
+              "calls": 58,
+              "median_ns": 449200
+            },
+            "cones": {
+              "calls": 61,
+              "median_ns": 596200
+            },
+            "miter": {
+              "calls": 61,
+              "median_ns": 2931000
+            },
+            "probe_setup": {
+              "calls": 61,
+              "median_ns": 154100
+            },
+            "refine": {
+              "calls": 58,
+              "median_ns": 167400
+            },
+            "views": {
+              "calls": 61,
+              "median_ns": 2759800
+            }
+          }
+        },
+        {
+          "command": "techmap",
+          "median_ns": 9162600,
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 3336000,
+          "local_median_ns": 0,
+          "max_variables": 407,
+          "max_clauses": 1088,
+          "decisions": 702,
+          "conflicts": 139,
+          "implications": 68391,
+          "watch_visits": 157094,
+          "watch_moves": 7222,
+          "learned_clauses": 137,
+          "learned_literals": 207,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "stat",
+          "median_ns": 81600
+        },
+        {
+          "command": "equiv",
+          "median_ns": 6476900,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 4408100,
+          "local_median_ns": 0,
+          "max_variables": 531,
+          "max_clauses": 1429,
+          "decisions": 870,
+          "conflicts": 106,
+          "implications": 96767,
+          "watch_visits": 234998,
+          "watch_moves": 8253,
+          "learned_clauses": 105,
+          "learned_literals": 175,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "write_verilog",
+          "median_ns": 3467500
+        }
+      ],
+      "word_cells": 7,
+      "bit_cells": 314,
+      "aig_ands": 77,
+      "aig_depth": 31,
+      "instances": 89,
+      "registers": 0,
+      "area": 94.0,
+      "proofs": 11,
+      "stage_decisions": 8695,
+      "local_decisions": 1189,
+      "stage_conflicts": 2291,
+      "mapped_sha256": "5631439df866b4c0dec3e965fd65c8b3771f2843994ebd1cc58cddeb8655f1e1",
+      "verdict": "PASS: arbiter W=32 checks=322",
+      "median_ms": 93.68,
+      "peak_kib": 6764,
+      "status": "pass"
+    },
+    "arbiter_128": {
+      "rtl_sha256": "e4fbac7f77eb87e8583c86d86d61e63d457a0f6e147ea3d4c0ae436c4dc3ecf7",
+      "bench_sha256": "4e84185a92257955f679fbd817293a9fce2dc8ce3b494bc5c1a4f768bc95d2e2",
+      "samples": [
+        {
+          "wall_ms": 1028.855,
+          "rss_kib": 10200
+        },
+        {
+          "wall_ms": 1027.65,
+          "rss_kib": 10200
+        },
+        {
+          "wall_ms": 1029.145,
+          "rss_kib": 10200
+        }
+      ],
+      "profile": [
+        {
+          "command": "read_liberty",
+          "median_ns": 243500
+        },
+        {
+          "command": "read_verilog",
+          "median_ns": 11300
+        },
+        {
+          "command": "synth",
+          "median_ns": 134900
+        },
+        {
+          "command": "bitblast",
+          "median_ns": 85538501,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 69366400,
+          "local_median_ns": 0,
+          "max_variables": 4221,
+          "max_clauses": 12789,
+          "decisions": 4837,
+          "conflicts": 2293,
+          "implications": 1446810,
+          "watch_visits": 3857849,
+          "watch_moves": 53458,
+          "learned_clauses": 2292,
+          "learned_literals": 4070,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "const_prop",
+          "median_ns": 60488400,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 50625100,
+          "local_median_ns": 0,
+          "max_variables": 2933,
+          "max_clauses": 7394,
+          "decisions": 3924,
+          "conflicts": 1140,
+          "implications": 1247853,
+          "watch_visits": 3072839,
+          "watch_moves": 32989,
+          "learned_clauses": 1139,
+          "learned_literals": 2396,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "dce",
+          "median_ns": 43318100,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 35260800,
+          "local_median_ns": 0,
+          "max_variables": 2425,
+          "max_clauses": 5997,
+          "decisions": 3418,
+          "conflicts": 1140,
+          "implications": 894128,
+          "watch_visits": 2148234,
+          "watch_moves": 28689,
+          "learned_clauses": 1139,
+          "learned_literals": 2396,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "hashing",
+          "median_ns": 32212600,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 26032400,
+          "local_median_ns": 0,
+          "max_variables": 1917,
+          "max_clauses": 5235,
+          "decisions": 2910,
+          "conflicts": 1140,
+          "implications": 604523,
+          "watch_visits": 1518310,
+          "watch_moves": 22877,
+          "learned_clauses": 1139,
+          "learned_literals": 2396,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "aig",
+          "median_ns": 150496800,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 139543800,
+          "local_median_ns": 0,
+          "max_variables": 2548,
+          "max_clauses": 6621,
+          "decisions": 5305,
+          "conflicts": 549,
+          "implications": 3568101,
+          "watch_visits": 8281149,
+          "watch_moves": 58378,
+          "learned_clauses": 548,
+          "learned_literals": 970,
+          "nonchronological_jumps": 2
+        },
+        {
+          "command": "balance",
+          "median_ns": 70826800,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 57712600,
+          "local_median_ns": 0,
+          "max_variables": 3179,
+          "max_clauses": 8005,
+          "decisions": 3922,
+          "conflicts": 1141,
+          "implications": 1590752,
+          "watch_visits": 3473513,
+          "watch_moves": 29091,
+          "learned_clauses": 1140,
+          "learned_literals": 2147,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "rewrite",
+          "median_ns": 124663200,
+          "queries": 128,
+          "sat": 0,
+          "local_queries": 127,
+          "solver_median_ns": 109721200,
+          "local_median_ns": 662600,
+          "max_variables": 2291,
+          "max_clauses": 5848,
+          "decisions": 5289,
+          "conflicts": 1027,
+          "implications": 2937312,
+          "watch_visits": 6794159,
+          "watch_moves": 42225,
+          "learned_clauses": 899,
+          "learned_literals": 1408,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "sweep",
+          "median_ns": 279773801,
+          "queries": 279,
+          "sat": 273,
+          "local_queries": 278,
+          "solver_median_ns": 51899900,
+          "local_median_ns": 49574100,
+          "max_variables": 1341,
+          "max_clauses": 3505,
+          "decisions": 17696,
+          "conflicts": 8405,
+          "implications": 895279,
+          "watch_visits": 1166720,
+          "watch_moves": 60578,
+          "learned_clauses": 8399,
+          "learned_literals": 8399,
+          "nonchronological_jumps": 0,
+          "phases": {
+            "bit_replay": {
+              "calls": 273,
+              "median_ns": 10630000
+            },
+            "boundary": {
+              "calls": 278,
+              "median_ns": 39245300
+            },
+            "cnf": {
+              "calls": 278,
+              "median_ns": 47837400
+            },
+            "cone_replay": {
+              "calls": 273,
+              "median_ns": 6481800
+            },
+            "cones": {
+              "calls": 278,
+              "median_ns": 9015300
+            },
+            "miter": {
+              "calls": 278,
+              "median_ns": 50716200
+            },
+            "probe_setup": {
+              "calls": 278,
+              "median_ns": 2822200
+            },
+            "refine": {
+              "calls": 273,
+              "median_ns": 2063300
+            },
+            "views": {
+              "calls": 278,
+              "median_ns": 51165400
+            }
+          }
+        },
+        {
+          "command": "techmap",
+          "median_ns": 94259500,
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 46197000,
+          "local_median_ns": 0,
+          "max_variables": 1631,
+          "max_clauses": 4376,
+          "decisions": 2887,
+          "conflicts": 493,
+          "implications": 1173631,
+          "watch_visits": 2652916,
+          "watch_moves": 37749,
+          "learned_clauses": 491,
+          "learned_literals": 723,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "stat",
+          "median_ns": 70300
+        },
+        {
+          "command": "equiv",
+          "median_ns": 74415400,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 65936800,
+          "local_median_ns": 0,
+          "max_variables": 2139,
+          "max_clauses": 5773,
+          "decisions": 3535,
+          "conflicts": 364,
+          "implications": 1662046,
+          "watch_visits": 3977839,
+          "watch_moves": 41464,
+          "learned_clauses": 363,
+          "learned_literals": 595,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "write_verilog",
+          "median_ns": 4494700
+        }
+      ],
+      "word_cells": 7,
+      "bit_cells": 1274,
+      "aig_ands": 317,
+      "aig_depth": 127,
+      "instances": 369,
+      "registers": 0,
+      "area": 392.0,
+      "proofs": 11,
+      "stage_decisions": 35901,
+      "local_decisions": 17822,
+      "stage_conflicts": 9035,
+      "mapped_sha256": "36455159e9ecd7e0dbb1afbe77670aca23fbdd74a1643b8d1e7f918e155e8c7d",
+      "verdict": "PASS: arbiter W=128 checks=514",
+      "median_ms": 1028.855,
+      "peak_kib": 10200,
+      "status": "pass"
+    },
+    "arbiter_256": {
+      "rtl_sha256": "5f756d3b68bdcf3959d861b04056aa7cda96b8f942ef963dfb7afd95fad0c64c",
+      "bench_sha256": "4e84185a92257955f679fbd817293a9fce2dc8ce3b494bc5c1a4f768bc95d2e2",
+      "samples": [
+        {
+          "wall_ms": 3964.73,
+          "rss_kib": 15220
+        },
+        {
+          "wall_ms": 4050.339,
+          "rss_kib": 14892
+        },
+        {
+          "wall_ms": 3971.784,
+          "rss_kib": 15084
+        }
+      ],
+      "profile": [
+        {
+          "command": "read_liberty",
+          "median_ns": 290400
+        },
+        {
+          "command": "read_verilog",
+          "median_ns": 11500
+        },
+        {
+          "command": "synth",
+          "median_ns": 152700
+        },
+        {
+          "command": "bitblast",
+          "median_ns": 308203702,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 273191402,
+          "local_median_ns": 0,
+          "max_variables": 8445,
+          "max_clauses": 25589,
+          "decisions": 9701,
+          "conflicts": 4597,
+          "implications": 5679887,
+          "watch_visits": 15148542,
+          "watch_moves": 107380,
+          "learned_clauses": 4596,
+          "learned_literals": 8166,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "const_prop",
+          "median_ns": 220154301,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 199922101,
+          "local_median_ns": 0,
+          "max_variables": 5877,
+          "max_clauses": 14818,
+          "decisions": 7892,
+          "conflicts": 2292,
+          "implications": 4925852,
+          "watch_visits": 12134271,
+          "watch_moves": 66398,
+          "learned_clauses": 2291,
+          "learned_literals": 4828,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "dce",
+          "median_ns": 149829201,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 133558501,
+          "local_median_ns": 0,
+          "max_variables": 4857,
+          "max_clauses": 12013,
+          "decisions": 6874,
+          "conflicts": 2292,
+          "implications": 3513439,
+          "watch_visits": 8449220,
+          "watch_moves": 57746,
+          "learned_clauses": 2291,
+          "learned_literals": 4828,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "hashing",
+          "median_ns": 114590801,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 101870101,
+          "local_median_ns": 0,
+          "max_variables": 3837,
+          "max_clauses": 10483,
+          "decisions": 5854,
+          "conflicts": 2292,
+          "implications": 2360347,
+          "watch_visits": 5943652,
+          "watch_moves": 46048,
+          "learned_clauses": 2291,
+          "learned_literals": 4828,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "aig",
+          "median_ns": 584553804,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 562623404,
+          "local_median_ns": 0,
+          "max_variables": 5108,
+          "max_clauses": 13277,
+          "decisions": 10664,
+          "conflicts": 1044,
+          "implications": 14609289,
+          "watch_visits": 33765651,
+          "watch_moves": 118661,
+          "learned_clauses": 1043,
+          "learned_literals": 1832,
+          "nonchronological_jumps": 2
+        },
+        {
+          "command": "balance",
+          "median_ns": 247876802,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 221294602,
+          "local_median_ns": 0,
+          "max_variables": 6379,
+          "max_clauses": 16069,
+          "decisions": 7890,
+          "conflicts": 2293,
+          "implications": 6283318,
+          "watch_visits": 13738157,
+          "watch_moves": 58597,
+          "learned_clauses": 2292,
+          "learned_literals": 4323,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "rewrite",
+          "median_ns": 468193503,
+          "queries": 256,
+          "sat": 0,
+          "local_queries": 255,
+          "solver_median_ns": 439034503,
+          "local_median_ns": 1293600,
+          "max_variables": 4595,
+          "max_clauses": 11736,
+          "decisions": 10665,
+          "conflicts": 2051,
+          "implications": 11901636,
+          "watch_visits": 27521313,
+          "watch_moves": 85444,
+          "learned_clauses": 1795,
+          "learned_literals": 2816,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "sweep",
+          "median_ns": 1217540405,
+          "queries": 565,
+          "sat": 558,
+          "local_queries": 564,
+          "solver_median_ns": 274625801,
+          "local_median_ns": 266711401,
+          "max_variables": 2685,
+          "max_clauses": 7025,
+          "decisions": 68804,
+          "conflicts": 33306,
+          "implications": 6365678,
+          "watch_visits": 7446152,
+          "watch_moves": 237035,
+          "learned_clauses": 33299,
+          "learned_literals": 33299,
+          "nonchronological_jumps": 0,
+          "phases": {
+            "bit_replay": {
+              "calls": 558,
+              "median_ns": 44313301
+            },
+            "boundary": {
+              "calls": 564,
+              "median_ns": 169580203
+            },
+            "cnf": {
+              "calls": 564,
+              "median_ns": 199065701
+            },
+            "cone_replay": {
+              "calls": 558,
+              "median_ns": 26576800
+            },
+            "cones": {
+              "calls": 564,
+              "median_ns": 36123500
+            },
+            "miter": {
+              "calls": 564,
+              "median_ns": 210482701
+            },
+            "probe_setup": {
+              "calls": 564,
+              "median_ns": 12195900
+            },
+            "refine": {
+              "calls": 558,
+              "median_ns": 9082301
+            },
+            "views": {
+              "calls": 564,
+              "median_ns": 213634101
+            }
+          }
+        },
+        {
+          "command": "techmap",
+          "median_ns": 355804802,
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 192044101,
+          "local_median_ns": 0,
+          "max_variables": 3266,
+          "max_clauses": 8767,
+          "decisions": 5807,
+          "conflicts": 964,
+          "implications": 4734990,
+          "watch_visits": 10669976,
+          "watch_moves": 92927,
+          "learned_clauses": 962,
+          "learned_literals": 1409,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "stat",
+          "median_ns": 71000
+        },
+        {
+          "command": "equiv",
+          "median_ns": 281636902,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 263776302,
+          "local_median_ns": 0,
+          "max_variables": 4286,
+          "max_clauses": 11572,
+          "decisions": 7095,
+          "conflicts": 707,
+          "implications": 6710980,
+          "watch_visits": 16022858,
+          "watch_moves": 100210,
+          "learned_clauses": 706,
+          "learned_literals": 1153,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "write_verilog",
+          "median_ns": 5683300
+        }
+      ],
+      "word_cells": 7,
+      "bit_cells": 2554,
+      "aig_ands": 637,
+      "aig_depth": 255,
+      "instances": 742,
+      "registers": 0,
+      "area": 789.25,
+      "proofs": 11,
+      "stage_decisions": 72188,
+      "local_decisions": 69058,
+      "stage_conflicts": 18024,
+      "mapped_sha256": "a8b6e2c76d7dbf1e0e0169515e31b349b546c5b604ae19d91a42395923b03523",
+      "verdict": "PASS: arbiter W=256 checks=770",
+      "median_ms": 3971.784,
+      "peak_kib": 15220,
+      "status": "pass"
+    },
+    "stream_stage_8": {
+      "rtl_sha256": "513f409938a691d14c4bd793c56e11d58406b1d091954a73b38c0538043568b9",
+      "bench_sha256": "ff6b9df49a116c655d5f7266e2808b5511820bb46cc62e7751585557cc421950",
+      "samples": [
+        {
+          "wall_ms": 17.134,
+          "rss_kib": 5504
+        },
+        {
+          "wall_ms": 15.781,
+          "rss_kib": 5564
+        },
+        {
+          "wall_ms": 15.033,
+          "rss_kib": 5488
+        }
+      ],
+      "profile": [
+        {
+          "command": "read_liberty",
+          "median_ns": 225800
+        },
+        {
+          "command": "read_verilog",
+          "median_ns": 10100
+        },
+        {
+          "command": "synth",
+          "median_ns": 181400
+        },
+        {
+          "command": "bitblast",
+          "median_ns": 588700,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 139000,
+          "local_median_ns": 0,
+          "max_variables": 148,
+          "max_clauses": 355,
+          "decisions": 92,
+          "conflicts": 78,
+          "implications": 660,
+          "watch_visits": 1688,
+          "watch_moves": 480,
+          "learned_clauses": 77,
+          "learned_literals": 100,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "const_prop",
+          "median_ns": 260100,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 66300,
+          "local_median_ns": 0,
+          "max_variables": 90,
+          "max_clauses": 195,
+          "decisions": 59,
+          "conflicts": 43,
+          "implications": 442,
+          "watch_visits": 1175,
+          "watch_moves": 350,
+          "learned_clauses": 42,
+          "learned_literals": 58,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "dce",
+          "median_ns": 250200,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 62400,
+          "local_median_ns": 0,
+          "max_variables": 90,
+          "max_clauses": 195,
+          "decisions": 59,
+          "conflicts": 43,
+          "implications": 411,
+          "watch_visits": 1094,
+          "watch_moves": 344,
+          "learned_clauses": 42,
+          "learned_literals": 58,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "hashing",
+          "median_ns": 221100,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 57900,
+          "local_median_ns": 0,
+          "max_variables": 90,
+          "max_clauses": 195,
+          "decisions": 59,
+          "conflicts": 43,
+          "implications": 411,
+          "watch_visits": 1094,
+          "watch_moves": 344,
+          "learned_clauses": 42,
+          "learned_literals": 58,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "aig",
+          "median_ns": 492400,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 218600,
+          "local_median_ns": 0,
+          "max_variables": 93,
+          "max_clauses": 200,
+          "decisions": 132,
+          "conflicts": 58,
+          "implications": 1600,
+          "watch_visits": 5101,
+          "watch_moves": 1037,
+          "learned_clauses": 57,
+          "learned_literals": 114,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "balance",
+          "median_ns": 329100,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 75300,
+          "local_median_ns": 0,
+          "max_variables": 96,
+          "max_clauses": 205,
+          "decisions": 62,
+          "conflicts": 43,
+          "implications": 632,
+          "watch_visits": 1603,
+          "watch_moves": 364,
+          "learned_clauses": 42,
+          "learned_literals": 57,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "rewrite",
+          "median_ns": 1598300,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 81100,
+          "local_median_ns": 0,
+          "max_variables": 96,
+          "max_clauses": 205,
+          "decisions": 62,
+          "conflicts": 43,
+          "implications": 632,
+          "watch_visits": 1603,
+          "watch_moves": 364,
+          "learned_clauses": 42,
+          "learned_literals": 57,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "sweep",
+          "median_ns": 384800,
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 1,
+          "solver_median_ns": 123000,
+          "local_median_ns": 6000,
+          "max_variables": 94,
+          "max_clauses": 200,
+          "decisions": 74,
+          "conflicts": 44,
+          "implications": 679,
+          "watch_visits": 2211,
+          "watch_moves": 400,
+          "learned_clauses": 42,
+          "learned_literals": 53,
+          "nonchronological_jumps": 0,
+          "phases": {
+            "boundary": {
+              "calls": 1,
+              "median_ns": 3200
+            },
+            "cnf": {
+              "calls": 1,
+              "median_ns": 4300
+            },
+            "cones": {
+              "calls": 1,
+              "median_ns": 3300
+            },
+            "miter": {
+              "calls": 1,
+              "median_ns": 6800
+            },
+            "probe_setup": {
+              "calls": 1,
+              "median_ns": 500
+            },
+            "views": {
+              "calls": 1,
+              "median_ns": 9900
+            }
+          }
+        },
+        {
+          "command": "techmap",
+          "median_ns": 1216100,
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 404400,
+          "local_median_ns": 0,
+          "max_variables": 98,
+          "max_clauses": 210,
+          "decisions": 265,
+          "conflicts": 114,
+          "implications": 3497,
+          "watch_visits": 11303,
+          "watch_moves": 2177,
+          "learned_clauses": 112,
+          "learned_literals": 222,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "stat",
+          "median_ns": 71100
+        },
+        {
+          "command": "equiv",
+          "median_ns": 481900,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 201000,
+          "local_median_ns": 0,
+          "max_variables": 97,
+          "max_clauses": 210,
+          "decisions": 134,
+          "conflicts": 58,
+          "implications": 1751,
+          "watch_visits": 5658,
+          "watch_moves": 1088,
+          "learned_clauses": 57,
+          "learned_literals": 113,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "write_verilog",
+          "median_ns": 3647300
+        }
+      ],
+      "word_cells": 10,
+      "bit_cells": 17,
+      "aig_ands": 4,
+      "aig_depth": 4,
+      "instances": 15,
+      "registers": 9,
+      "area": 45.0,
+      "proofs": 11,
+      "stage_decisions": 995,
+      "local_decisions": 3,
+      "stage_conflicts": 564,
+      "mapped_sha256": "df96cb810f89241dfc8d6f7d350c124cf07abdaa524eb21d6de59611ab4a1000",
+      "verdict": "PASS: stream_stage W=8 accepted=262 sent=255 stalls=184 flushed=6",
+      "median_ms": 15.781,
+      "peak_kib": 5564,
+      "status": "pass"
+    },
+    "stream_stage_32": {
+      "rtl_sha256": "9b7614af0e8fbf60063af749947511f6269bbf0be7b6cb82fa22b310d7ec9b05",
+      "bench_sha256": "ff6b9df49a116c655d5f7266e2808b5511820bb46cc62e7751585557cc421950",
+      "samples": [
+        {
+          "wall_ms": 25.653,
+          "rss_kib": 5940
+        },
+        {
+          "wall_ms": 24.625,
+          "rss_kib": 5872
+        },
+        {
+          "wall_ms": 24.779,
+          "rss_kib": 5952
+        }
+      ],
+      "profile": [
+        {
+          "command": "read_liberty",
+          "median_ns": 260900
+        },
+        {
+          "command": "read_verilog",
+          "median_ns": 11600
+        },
+        {
+          "command": "synth",
+          "median_ns": 175100
+        },
+        {
+          "command": "bitblast",
+          "median_ns": 1440000,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 308600,
+          "local_median_ns": 0,
+          "max_variables": 436,
+          "max_clauses": 1003,
+          "decisions": 236,
+          "conflicts": 222,
+          "implications": 1783,
+          "watch_visits": 4142,
+          "watch_moves": 1055,
+          "learned_clauses": 221,
+          "learned_literals": 268,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "const_prop",
+          "median_ns": 699000,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 154400,
+          "local_median_ns": 0,
+          "max_variables": 282,
+          "max_clauses": 603,
+          "decisions": 155,
+          "conflicts": 139,
+          "implications": 2002,
+          "watch_visits": 4092,
+          "watch_moves": 950,
+          "learned_clauses": 138,
+          "learned_literals": 178,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "dce",
+          "median_ns": 687600,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 148300,
+          "local_median_ns": 0,
+          "max_variables": 282,
+          "max_clauses": 603,
+          "decisions": 155,
+          "conflicts": 139,
+          "implications": 1527,
+          "watch_visits": 3423,
+          "watch_moves": 944,
+          "learned_clauses": 138,
+          "learned_literals": 178,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "hashing",
+          "median_ns": 694000,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 147100,
+          "local_median_ns": 0,
+          "max_variables": 282,
+          "max_clauses": 603,
+          "decisions": 155,
+          "conflicts": 139,
+          "implications": 1527,
+          "watch_visits": 3423,
+          "watch_moves": 944,
+          "learned_clauses": 138,
+          "learned_literals": 178,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "aig",
+          "median_ns": 1588300,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 868000,
+          "local_median_ns": 0,
+          "max_variables": 285,
+          "max_clauses": 608,
+          "decisions": 420,
+          "conflicts": 202,
+          "implications": 16356,
+          "watch_visits": 53581,
+          "watch_moves": 12401,
+          "learned_clauses": 201,
+          "learned_literals": 430,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "balance",
+          "median_ns": 855300,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 203700,
+          "local_median_ns": 0,
+          "max_variables": 288,
+          "max_clauses": 613,
+          "decisions": 158,
+          "conflicts": 139,
+          "implications": 1811,
+          "watch_visits": 4658,
+          "watch_moves": 1012,
+          "learned_clauses": 138,
+          "learned_literals": 177,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "rewrite",
+          "median_ns": 2073300,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 219300,
+          "local_median_ns": 0,
+          "max_variables": 288,
+          "max_clauses": 613,
+          "decisions": 158,
+          "conflicts": 139,
+          "implications": 1811,
+          "watch_visits": 4658,
+          "watch_moves": 1012,
+          "learned_clauses": 138,
+          "learned_literals": 177,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "sweep",
+          "median_ns": 947600,
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 1,
+          "solver_median_ns": 261100,
+          "local_median_ns": 6700,
+          "max_variables": 286,
+          "max_clauses": 608,
+          "decisions": 170,
+          "conflicts": 140,
+          "implications": 1470,
+          "watch_visits": 5645,
+          "watch_moves": 1024,
+          "learned_clauses": 138,
+          "learned_literals": 173,
+          "nonchronological_jumps": 0,
+          "phases": {
+            "boundary": {
+              "calls": 1,
+              "median_ns": 3400
+            },
+            "cnf": {
+              "calls": 1,
+              "median_ns": 4900
+            },
+            "cones": {
+              "calls": 1,
+              "median_ns": 3800
+            },
+            "miter": {
+              "calls": 1,
+              "median_ns": 6400
+            },
+            "probe_setup": {
+              "calls": 1,
+              "median_ns": 600
+            },
+            "views": {
+              "calls": 1,
+              "median_ns": 10200
+            }
+          }
+        },
+        {
+          "command": "techmap",
+          "median_ns": 3686200,
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 1785700,
+          "local_median_ns": 0,
+          "max_variables": 290,
+          "max_clauses": 618,
+          "decisions": 841,
+          "conflicts": 402,
+          "implications": 33378,
+          "watch_visits": 113417,
+          "watch_moves": 26697,
+          "learned_clauses": 400,
+          "learned_literals": 866,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "stat",
+          "median_ns": 70200
+        },
+        {
+          "command": "equiv",
+          "median_ns": 1598600,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 858100,
+          "local_median_ns": 0,
+          "max_variables": 289,
+          "max_clauses": 618,
+          "decisions": 422,
+          "conflicts": 202,
+          "implications": 16676,
+          "watch_visits": 55096,
+          "watch_moves": 12548,
+          "learned_clauses": 201,
+          "learned_literals": 429,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "write_verilog",
+          "median_ns": 3528100
+        }
+      ],
+      "word_cells": 10,
+      "bit_cells": 41,
+      "aig_ands": 4,
+      "aig_depth": 4,
+      "instances": 39,
+      "registers": 33,
+      "area": 153.0,
+      "proofs": 11,
+      "stage_decisions": 2867,
+      "local_decisions": 3,
+      "stage_conflicts": 1860,
+      "mapped_sha256": "5f5548bccfa1224ad9dd0bef56bbebb6400c27820903cb06d451abd9af53116a",
+      "verdict": "PASS: stream_stage W=32 accepted=262 sent=255 stalls=184 flushed=6",
+      "median_ms": 24.779,
+      "peak_kib": 5952,
+      "status": "pass"
+    },
+    "stream_stage_128": {
+      "rtl_sha256": "96b48b27a89441a97c6fd72db7aadf6b54722a4197b98a6c70637ad93854b264",
+      "bench_sha256": "ff6b9df49a116c655d5f7266e2808b5511820bb46cc62e7751585557cc421950",
+      "samples": [
+        {
+          "wall_ms": 86.728,
+          "rss_kib": 7348
+        },
+        {
+          "wall_ms": 88.87,
+          "rss_kib": 7284
+        },
+        {
+          "wall_ms": 85.48,
+          "rss_kib": 7252
+        }
+      ],
+      "profile": [
+        {
+          "command": "read_liberty",
+          "median_ns": 256800
+        },
+        {
+          "command": "read_verilog",
+          "median_ns": 11600
+        },
+        {
+          "command": "synth",
+          "median_ns": 175800
+        },
+        {
+          "command": "bitblast",
+          "median_ns": 5104900,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 947500,
+          "local_median_ns": 0,
+          "max_variables": 1588,
+          "max_clauses": 3595,
+          "decisions": 812,
+          "conflicts": 798,
+          "implications": 9317,
+          "watch_visits": 17108,
+          "watch_moves": 3359,
+          "learned_clauses": 797,
+          "learned_literals": 940,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "const_prop",
+          "median_ns": 2917000,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 785500,
+          "local_median_ns": 0,
+          "max_variables": 1050,
+          "max_clauses": 2235,
+          "decisions": 539,
+          "conflicts": 523,
+          "implications": 19946,
+          "watch_visits": 27564,
+          "watch_moves": 3350,
+          "learned_clauses": 522,
+          "learned_literals": 658,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "dce",
+          "median_ns": 2751300,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 640500,
+          "local_median_ns": 0,
+          "max_variables": 1050,
+          "max_clauses": 2235,
+          "decisions": 539,
+          "conflicts": 523,
+          "implications": 11935,
+          "watch_visits": 18783,
+          "watch_moves": 3344,
+          "learned_clauses": 522,
+          "learned_literals": 658,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "hashing",
+          "median_ns": 2745200,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 642300,
+          "local_median_ns": 0,
+          "max_variables": 1050,
+          "max_clauses": 2235,
+          "decisions": 539,
+          "conflicts": 523,
+          "implications": 11935,
+          "watch_visits": 18783,
+          "watch_moves": 3344,
+          "learned_clauses": 522,
+          "learned_literals": 658,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "aig",
+          "median_ns": 12521500,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 9839500,
+          "local_median_ns": 0,
+          "max_variables": 1053,
+          "max_clauses": 2240,
+          "decisions": 1572,
+          "conflicts": 778,
+          "implications": 246458,
+          "watch_visits": 803208,
+          "watch_moves": 198947,
+          "learned_clauses": 777,
+          "learned_literals": 1683,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "balance",
+          "median_ns": 3273200,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 691300,
+          "local_median_ns": 0,
+          "max_variables": 1056,
+          "max_clauses": 2245,
+          "decisions": 542,
+          "conflicts": 523,
+          "implications": 9591,
+          "watch_visits": 22922,
+          "watch_moves": 3604,
+          "learned_clauses": 522,
+          "learned_literals": 657,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "rewrite",
+          "median_ns": 4459100,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 734900,
+          "local_median_ns": 0,
+          "max_variables": 1056,
+          "max_clauses": 2245,
+          "decisions": 542,
+          "conflicts": 523,
+          "implications": 9591,
+          "watch_visits": 22922,
+          "watch_moves": 3604,
+          "learned_clauses": 522,
+          "learned_literals": 657,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "sweep",
+          "median_ns": 3447900,
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 1,
+          "solver_median_ns": 819200,
+          "local_median_ns": 7000,
+          "max_variables": 1054,
+          "max_clauses": 2240,
+          "decisions": 554,
+          "conflicts": 524,
+          "implications": 4832,
+          "watch_visits": 19681,
+          "watch_moves": 3520,
+          "learned_clauses": 522,
+          "learned_literals": 653,
+          "nonchronological_jumps": 0,
+          "phases": {
+            "boundary": {
+              "calls": 1,
+              "median_ns": 3800
+            },
+            "cnf": {
+              "calls": 1,
+              "median_ns": 5100
+            },
+            "cones": {
+              "calls": 1,
+              "median_ns": 4700
+            },
+            "miter": {
+              "calls": 1,
+              "median_ns": 7100
+            },
+            "probe_setup": {
+              "calls": 1,
+              "median_ns": 800
+            },
+            "views": {
+              "calls": 1,
+              "median_ns": 10600
+            }
+          }
+        },
+        {
+          "command": "techmap",
+          "median_ns": 26154000,
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 19450800,
+          "local_median_ns": 0,
+          "max_variables": 1058,
+          "max_clauses": 2250,
+          "decisions": 3145,
+          "conflicts": 1554,
+          "implications": 495024,
+          "watch_visits": 1679312,
+          "watch_moves": 430019,
+          "learned_clauses": 1552,
+          "learned_literals": 3454,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "stat",
+          "median_ns": 72600
+        },
+        {
+          "command": "equiv",
+          "median_ns": 12168800,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 9474100,
+          "local_median_ns": 0,
+          "max_variables": 1057,
+          "max_clauses": 2250,
+          "decisions": 1574,
+          "conflicts": 778,
+          "implications": 247428,
+          "watch_visits": 808507,
+          "watch_moves": 199478,
+          "learned_clauses": 777,
+          "learned_literals": 1682,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "write_verilog",
+          "median_ns": 3802400
+        }
+      ],
+      "word_cells": 10,
+      "bit_cells": 137,
+      "aig_ands": 4,
+      "aig_depth": 4,
+      "instances": 135,
+      "registers": 129,
+      "area": 585.0,
+      "proofs": 11,
+      "stage_decisions": 10355,
+      "local_decisions": 3,
+      "stage_conflicts": 7044,
+      "mapped_sha256": "7ec10b629525c4818f19c9a0f329873be8a511f7821520871efa64fc2fca8025",
+      "verdict": "PASS: stream_stage W=128 accepted=262 sent=255 stalls=184 flushed=6",
+      "median_ms": 86.728,
+      "peak_kib": 7348,
+      "status": "pass"
+    },
+    "stream_stage_512": {
+      "rtl_sha256": "0a4a7d2ef630a8dbf926ea468bd0e8ac8f063783e29e20ed47dad8be4cb243a1",
+      "bench_sha256": "ff6b9df49a116c655d5f7266e2808b5511820bb46cc62e7751585557cc421950",
+      "samples": [
+        {
+          "wall_ms": 822.619,
+          "rss_kib": 12692
+        },
+        {
+          "wall_ms": 797.956,
+          "rss_kib": 12940
+        },
+        {
+          "wall_ms": 797.596,
+          "rss_kib": 12884
+        }
+      ],
+      "profile": [
+        {
+          "command": "read_liberty",
+          "median_ns": 239400
+        },
+        {
+          "command": "read_verilog",
+          "median_ns": 11900
+        },
+        {
+          "command": "synth",
+          "median_ns": 178400
+        },
+        {
+          "command": "bitblast",
+          "median_ns": 20756500,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 4639700,
+          "local_median_ns": 0,
+          "max_variables": 6196,
+          "max_clauses": 13963,
+          "decisions": 3116,
+          "conflicts": 3102,
+          "implications": 86283,
+          "watch_visits": 116186,
+          "watch_moves": 12575,
+          "learned_clauses": 3101,
+          "learned_literals": 3628,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "const_prop",
+          "median_ns": 14609200,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 5754800,
+          "local_median_ns": 0,
+          "max_variables": 4122,
+          "max_clauses": 8763,
+          "decisions": 2075,
+          "conflicts": 2059,
+          "implications": 276810,
+          "watch_visits": 306924,
+          "watch_moves": 12950,
+          "learned_clauses": 2058,
+          "learned_literals": 2578,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "dce",
+          "median_ns": 12674000,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 3972400,
+          "local_median_ns": 0,
+          "max_variables": 4122,
+          "max_clauses": 8763,
+          "decisions": 2075,
+          "conflicts": 2059,
+          "implications": 146495,
+          "watch_visits": 173535,
+          "watch_moves": 12944,
+          "learned_clauses": 2058,
+          "learned_literals": 2578,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "hashing",
+          "median_ns": 12430800,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 4007800,
+          "local_median_ns": 0,
+          "max_variables": 4122,
+          "max_clauses": 8763,
+          "decisions": 2075,
+          "conflicts": 2059,
+          "implications": 146495,
+          "watch_visits": 173535,
+          "watch_moves": 12944,
+          "learned_clauses": 2058,
+          "learned_literals": 2578,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "aig",
+          "median_ns": 165933800,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 155672700,
+          "local_median_ns": 0,
+          "max_variables": 4125,
+          "max_clauses": 8768,
+          "decisions": 6180,
+          "conflicts": 3082,
+          "implications": 3925264,
+          "watch_visits": 12776893,
+          "watch_moves": 3224297,
+          "learned_clauses": 3081,
+          "learned_literals": 6695,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "balance",
+          "median_ns": 14482600,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 3697000,
+          "local_median_ns": 0,
+          "max_variables": 4128,
+          "max_clauses": 8773,
+          "decisions": 2078,
+          "conflicts": 2059,
+          "implications": 87559,
+          "watch_visits": 189290,
+          "watch_moves": 13972,
+          "learned_clauses": 2058,
+          "learned_literals": 2577,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "rewrite",
+          "median_ns": 15203100,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 3455900,
+          "local_median_ns": 0,
+          "max_variables": 4128,
+          "max_clauses": 8773,
+          "decisions": 2078,
+          "conflicts": 2059,
+          "implications": 87559,
+          "watch_visits": 189290,
+          "watch_moves": 13972,
+          "learned_clauses": 2058,
+          "learned_literals": 2577,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "sweep",
+          "median_ns": 13977200,
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 1,
+          "solver_median_ns": 3260600,
+          "local_median_ns": 8500,
+          "max_variables": 4126,
+          "max_clauses": 8768,
+          "decisions": 2090,
+          "conflicts": 2060,
+          "implications": 19054,
+          "watch_visits": 76989,
+          "watch_moves": 13504,
+          "learned_clauses": 2058,
+          "learned_literals": 2573,
+          "nonchronological_jumps": 0,
+          "phases": {
+            "boundary": {
+              "calls": 1,
+              "median_ns": 4300
+            },
+            "cnf": {
+              "calls": 1,
+              "median_ns": 6500
+            },
+            "cones": {
+              "calls": 1,
+              "median_ns": 9000
+            },
+            "miter": {
+              "calls": 1,
+              "median_ns": 7700
+            },
+            "probe_setup": {
+              "calls": 1,
+              "median_ns": 1600
+            },
+            "views": {
+              "calls": 1,
+              "median_ns": 16500
+            }
+          }
+        },
+        {
+          "command": "techmap",
+          "median_ns": 346615302,
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 319969302,
+          "local_median_ns": 0,
+          "max_variables": 4130,
+          "max_clauses": 8778,
+          "decisions": 12361,
+          "conflicts": 6162,
+          "implications": 7858362,
+          "watch_visits": 26630442,
+          "watch_moves": 6970279,
+          "learned_clauses": 6160,
+          "learned_literals": 13801,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "stat",
+          "median_ns": 79100
+        },
+        {
+          "command": "equiv",
+          "median_ns": 165740100,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 155003200,
+          "local_median_ns": 0,
+          "max_variables": 4129,
+          "max_clauses": 8778,
+          "decisions": 6182,
+          "conflicts": 3082,
+          "implications": 3928810,
+          "watch_visits": 12797280,
+          "watch_moves": 3226364,
+          "learned_clauses": 3081,
+          "learned_literals": 6694,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "write_verilog",
+          "median_ns": 5595000
+        }
+      ],
+      "word_cells": 10,
+      "bit_cells": 521,
+      "aig_ands": 4,
+      "aig_depth": 4,
+      "instances": 519,
+      "registers": 513,
+      "area": 2313.0,
+      "proofs": 11,
+      "stage_decisions": 40307,
+      "local_decisions": 3,
+      "stage_conflicts": 27780,
+      "mapped_sha256": "b94649992866bfbf3e2d4a0f4730694efdcd543cf9afc3eaa00b07cc4ef17ca7",
+      "verdict": "PASS: stream_stage W=512 accepted=262 sent=255 stalls=184 flushed=6",
+      "median_ms": 797.956,
+      "peak_kib": 12940,
+      "status": "pass"
+    },
+    "memory": {
+      "rtl_sha256": "3f7e899f0ae7aaaaa1a5f660beccf925c633693eec2afa8da6fc67fca7bce85a",
+      "bench_sha256": "2eecf7a639df9913a31bef11457ce60f39f9ba4afa6343eabc5248978d3340a1",
+      "samples": [
+        {
+          "wall_ms": 94.897,
+          "rss_kib": 7860
+        },
+        {
+          "wall_ms": 93.4,
+          "rss_kib": 7676
+        },
+        {
+          "wall_ms": 96.21,
+          "rss_kib": 7668
+        }
+      ],
+      "profile": [
+        {
+          "command": "read_liberty",
+          "median_ns": 238600
+        },
+        {
+          "command": "read_verilog",
+          "median_ns": 9300
+        },
+        {
+          "command": "synth",
+          "median_ns": 8407000,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 4047300,
+          "local_median_ns": 0,
+          "max_variables": 1146,
+          "max_clauses": 3395,
+          "decisions": 4177,
+          "conflicts": 947,
+          "implications": 56087,
+          "watch_visits": 185406,
+          "watch_moves": 14735,
+          "learned_clauses": 946,
+          "learned_literals": 2614,
+          "nonchronological_jumps": 77
+        },
+        {
+          "command": "bitblast",
+          "median_ns": 7551900,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 3806400,
+          "local_median_ns": 0,
+          "max_variables": 1146,
+          "max_clauses": 3395,
+          "decisions": 4177,
+          "conflicts": 947,
+          "implications": 56087,
+          "watch_visits": 185406,
+          "watch_moves": 14735,
+          "learned_clauses": 946,
+          "learned_literals": 2614,
+          "nonchronological_jumps": 77
+        },
+        {
+          "command": "const_prop",
+          "median_ns": 2891201,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 1069200,
+          "local_median_ns": 0,
+          "max_variables": 653,
+          "max_clauses": 1690,
+          "decisions": 753,
+          "conflicts": 468,
+          "implications": 17439,
+          "watch_visits": 44224,
+          "watch_moves": 4933,
+          "learned_clauses": 467,
+          "learned_literals": 902,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "dce",
+          "median_ns": 2534300,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 921300,
+          "local_median_ns": 0,
+          "max_variables": 614,
+          "max_clauses": 1588,
+          "decisions": 723,
+          "conflicts": 468,
+          "implications": 14420,
+          "watch_visits": 35708,
+          "watch_moves": 4574,
+          "learned_clauses": 467,
+          "learned_literals": 902,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "hashing",
+          "median_ns": 2201200,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 667100,
+          "local_median_ns": 0,
+          "max_variables": 562,
+          "max_clauses": 1504,
+          "decisions": 663,
+          "conflicts": 464,
+          "implications": 9068,
+          "watch_visits": 23462,
+          "watch_moves": 3769,
+          "learned_clauses": 463,
+          "learned_literals": 894,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "aig",
+          "median_ns": 5964100,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 2980900,
+          "local_median_ns": 0,
+          "max_variables": 825,
+          "max_clauses": 2081,
+          "decisions": 1437,
+          "conflicts": 572,
+          "implications": 35501,
+          "watch_visits": 104041,
+          "watch_moves": 26072,
+          "learned_clauses": 571,
+          "learned_literals": 1346,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "balance",
+          "median_ns": 8263600,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 4235100,
+          "local_median_ns": 0,
+          "max_variables": 1095,
+          "max_clauses": 2670,
+          "decisions": 1950,
+          "conflicts": 557,
+          "implications": 62365,
+          "watch_visits": 180506,
+          "watch_moves": 60298,
+          "learned_clauses": 556,
+          "learned_literals": 1192,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "rewrite",
+          "median_ns": 7784400,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 2392500,
+          "local_median_ns": 0,
+          "max_variables": 1089,
+          "max_clauses": 2652,
+          "decisions": 1165,
+          "conflicts": 454,
+          "implications": 39293,
+          "watch_visits": 105223,
+          "watch_moves": 37628,
+          "learned_clauses": 453,
+          "learned_literals": 762,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "sweep",
+          "median_ns": 6235400,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 2301300,
+          "local_median_ns": 0,
+          "max_variables": 1089,
+          "max_clauses": 2652,
+          "decisions": 1165,
+          "conflicts": 454,
+          "implications": 39293,
+          "watch_visits": 105223,
+          "watch_moves": 37628,
+          "learned_clauses": 453,
+          "learned_literals": 762,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "techmap",
+          "median_ns": 24874700,
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 5275500,
+          "local_median_ns": 0,
+          "max_variables": 1089,
+          "max_clauses": 2652,
+          "decisions": 2578,
+          "conflicts": 1018,
+          "implications": 72709,
+          "watch_visits": 205889,
+          "watch_moves": 67913,
+          "learned_clauses": 1016,
+          "learned_literals": 2041,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "stat",
+          "median_ns": 68800
+        },
+        {
+          "command": "equiv",
+          "median_ns": 6522700,
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 3419700,
+          "local_median_ns": 0,
+          "max_variables": 871,
+          "max_clauses": 2195,
+          "decisions": 1529,
+          "conflicts": 568,
+          "implications": 43338,
+          "watch_visits": 131800,
+          "watch_moves": 30161,
+          "learned_clauses": 567,
+          "learned_literals": 1270,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "write_verilog",
+          "median_ns": 3920900
+        }
+      ],
+      "word_cells": 43,
+      "bit_cells": 211,
+      "aig_ands": 182,
+      "aig_depth": 6,
+      "instances": 141,
+      "registers": 72,
+      "area": 461.75,
+      "proofs": 12,
+      "stage_decisions": 20317,
+      "local_decisions": 0,
+      "stage_conflicts": 6917,
+      "mapped_sha256": "242d4e58ddcea24a9987db3b87be50e42d8586bb068a5690cabccc0c86da7622",
+      "verdict": "PASS: memory 136 reads, 8 collisions",
+      "median_ms": 94.897,
+      "peak_kib": 7860,
+      "status": "pass"
+    }
+  },
+  "profiler_sha256": "7c64d85ab70f35cf4ba08c25dd1ea7336ce78e4e0258796133b2e0ffc0e80c56"
+}

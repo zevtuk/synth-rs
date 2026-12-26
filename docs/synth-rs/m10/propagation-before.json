@@ -1,0 +1,4512 @@
+{
+  "schema": 4,
+  "cpu": "AMD Ryzen 9 3900X 12-Core Processor",
+  "python": "3.14.4",
+  "revision": "58838b41de95c7c5742e64a799ac845c8599c728",
+  "compiler_changes": "M crates/cli/src/main.rs\n M crates/cli/tests/pipeline.rs\n M crates/passes/README.md\n M crates/passes/src/aig/sweep.rs\n M crates/passes/src/aig/verify.rs\n M crates/passes/src/equiv/check.rs\n M crates/passes/src/equiv/sat/mod.rs\n M crates/passes/src/equiv/sat/propagate.rs\n M crates/passes/src/equiv/sat/search.rs\n M crates/passes/tests/rewrite_sweep.rs\n?? crates/cli/src/profile.rs\n?? crates/passes/src/equiv/sat/profile.rs",
+  "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+  "cargo": "cargo 1.101.0 (6b5fa4792 2026-12-16)",
+  "vvp": "Icarus Verilog runtime version 14.0 (devel) (s20260301-1388-g904417064-dirty)",
+  "iverilog": "Icarus Verilog version 14.0 (devel) (s20260301-1388-g904417064-dirty)",
+  "system": "Linux",
+  "machine": "x86_64",
+  "kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "cli_sha256": "b0d7198c774901e11d0839a338c990c8460ccbc0384c10d031e1fa2f59063be6",
+  "manifest_sha256": "a3c631a24db024f9880eaa507beb9421f3be924c457b572b01571c3ee164ce1b",
+  "runner_sha256": "738a097303635ec6400cdbc3bb013b6f426c75ae5f5ebc7ee2741d3b06d1d1b2",
+  "lib_sha256": "d66eb10be6f626d93bbd0f010c40225dbe5816b48e23ff9f84b69d1b669461c1",
+  "models_sha256": "001f1e2368522c2fac4a8fcf026e8e5808a8c545e1a50102a229fb2885bb9de0",
+  "flow": "read_liberty ../educational.lib; read_verilog input.sv; synth; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v",
+  "repeats": 3,
+  "timeout_s": 60,
+  "cases": {
+    "arbiter_8": {
+      "rtl_sha256": "304695dd7c3db4670604e787238ae376bed0e13b3dbf0fdf03551ff551ddde2d",
+      "bench_sha256": "4e84185a92257955f679fbd817293a9fce2dc8ce3b494bc5c1a4f768bc95d2e2",
+      "samples": [
+        {
+          "wall_ms": 21.993,
+          "rss_kib": 5688
+        },
+        {
+          "wall_ms": 21.02,
+          "rss_kib": 5752
+        },
+        {
+          "wall_ms": 22.11,
+          "rss_kib": 5804
+        }
+      ],
+      "profile": [
+        {
+          "command": "read_liberty",
+          "median_ns": 262300
+        },
+        {
+          "command": "read_verilog",
+          "median_ns": 10900
+        },
+        {
+          "command": "synth",
+          "median_ns": 128100
+        },
+        {
+          "command": "bitblast",
+          "median_ns": 1631600,
+          "propagation": {
+            "median_ns": 426700,
+            "calls": 410,
+            "binary": {
+              "satisfied": 5375,
+              "moved": 0,
+              "implied": 3852,
+              "conflict": 47
+            },
+            "ternary": {
+              "satisfied": 6248,
+              "moved": 2994,
+              "implied": 4375,
+              "conflict": 86
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 689400,
+          "local_median_ns": 0,
+          "max_variables": 261,
+          "max_clauses": 789,
+          "decisions": 277,
+          "conflicts": 133,
+          "implications": 8370,
+          "watch_visits": 22977,
+          "watch_moves": 2994,
+          "learned_clauses": 132,
+          "learned_literals": 230,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "const_prop",
+          "median_ns": 969200,
+          "propagation": {
+            "median_ns": 270700,
+            "calls": 264,
+            "binary": {
+              "satisfied": 4276,
+              "moved": 0,
+              "implied": 4071,
+              "conflict": 21
+            },
+            "ternary": {
+              "satisfied": 3103,
+              "moved": 1671,
+              "implied": 1801,
+              "conflict": 39
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 457400,
+          "local_median_ns": 0,
+          "max_variables": 173,
+          "max_clauses": 434,
+          "decisions": 204,
+          "conflicts": 60,
+          "implications": 5954,
+          "watch_visits": 14982,
+          "watch_moves": 1671,
+          "learned_clauses": 59,
+          "learned_literals": 116,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "dce",
+          "median_ns": 760700,
+          "propagation": {
+            "median_ns": 214900,
+            "calls": 238,
+            "binary": {
+              "satisfied": 3256,
+              "moved": 0,
+              "implied": 3432,
+              "conflict": 16
+            },
+            "ternary": {
+              "satisfied": 1925,
+              "moved": 1451,
+              "implied": 1093,
+              "conflict": 44
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 355100,
+          "local_median_ns": 0,
+          "max_variables": 145,
+          "max_clauses": 357,
+          "decisions": 178,
+          "conflicts": 60,
+          "implications": 4599,
+          "watch_visits": 11217,
+          "watch_moves": 1451,
+          "learned_clauses": 59,
+          "learned_literals": 116,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "hashing",
+          "median_ns": 587000,
+          "propagation": {
+            "median_ns": 155300,
+            "calls": 210,
+            "binary": {
+              "satisfied": 2305,
+              "moved": 0,
+              "implied": 2410,
+              "conflict": 16
+            },
+            "ternary": {
+              "satisfied": 1651,
+              "moved": 1149,
+              "implied": 928,
+              "conflict": 44
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 260300,
+          "local_median_ns": 0,
+          "max_variables": 117,
+          "max_clauses": 315,
+          "decisions": 150,
+          "conflicts": 60,
+          "implications": 3398,
+          "watch_visits": 8503,
+          "watch_moves": 1149,
+          "learned_clauses": 59,
+          "learned_literals": 116,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "aig",
+          "median_ns": 1219000,
+          "propagation": {
+            "median_ns": 315200,
+            "calls": 297,
+            "binary": {
+              "satisfied": 4985,
+              "moved": 0,
+              "implied": 5165,
+              "conflict": 28
+            },
+            "ternary": {
+              "satisfied": 2492,
+              "moved": 1840,
+              "implied": 1450,
+              "conflict": 27
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 670800,
+          "local_median_ns": 0,
+          "max_variables": 148,
+          "max_clauses": 381,
+          "decisions": 242,
+          "conflicts": 55,
+          "implications": 6671,
+          "watch_visits": 15987,
+          "watch_moves": 1840,
+          "learned_clauses": 54,
+          "learned_literals": 95,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "balance",
+          "median_ns": 1084700,
+          "propagation": {
+            "median_ns": 277100,
+            "calls": 263,
+            "binary": {
+              "satisfied": 5370,
+              "moved": 0,
+              "implied": 6120,
+              "conflict": 30
+            },
+            "ternary": {
+              "satisfied": 1813,
+              "moved": 1427,
+              "implied": 1068,
+              "conflict": 31
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 429600,
+          "local_median_ns": 0,
+          "max_variables": 179,
+          "max_clauses": 445,
+          "decisions": 202,
+          "conflicts": 61,
+          "implications": 7251,
+          "watch_visits": 15859,
+          "watch_moves": 1427,
+          "learned_clauses": 60,
+          "learned_literals": 107,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "rewrite",
+          "median_ns": 2487700,
+          "propagation": {
+            "median_ns": 212000,
+            "calls": 239,
+            "binary": {
+              "satisfied": 3355,
+              "moved": 0,
+              "implied": 3496,
+              "conflict": 24
+            },
+            "ternary": {
+              "satisfied": 1318,
+              "moved": 1147,
+              "implied": 824,
+              "conflict": 35
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 8,
+          "sat": 0,
+          "local_queries": 7,
+          "solver_median_ns": 545700,
+          "local_median_ns": 50800,
+          "max_variables": 131,
+          "max_clauses": 328,
+          "decisions": 180,
+          "conflicts": 59,
+          "implications": 4395,
+          "watch_visits": 10199,
+          "watch_moves": 1147,
+          "learned_clauses": 51,
+          "learned_literals": 73,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "sweep",
+          "median_ns": 846000,
+          "propagation": {
+            "median_ns": 34800,
+            "calls": 84,
+            "binary": {
+              "satisfied": 457,
+              "moved": 0,
+              "implied": 528,
+              "conflict": 8
+            },
+            "ternary": {
+              "satisfied": 208,
+              "moved": 228,
+              "implied": 213,
+              "conflict": 21
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 8,
+          "sat": 6,
+          "local_queries": 7,
+          "solver_median_ns": 143000,
+          "local_median_ns": 87400,
+          "max_variables": 81,
+          "max_clauses": 205,
+          "decisions": 49,
+          "conflicts": 29,
+          "implications": 792,
+          "watch_visits": 1663,
+          "watch_moves": 228,
+          "learned_clauses": 27,
+          "learned_literals": 27,
+          "nonchronological_jumps": 0,
+          "phases": {
+            "bit_replay": {
+              "calls": 6,
+              "median_ns": 26400
+            },
+            "boundary": {
+              "calls": 7,
+              "median_ns": 55000
+            },
+            "cnf": {
+              "calls": 7,
+              "median_ns": 86100
+            },
+            "cone_replay": {
+              "calls": 6,
+              "median_ns": 17500
+            },
+            "cones": {
+              "calls": 7,
+              "median_ns": 25300
+            },
+            "miter": {
+              "calls": 7,
+              "median_ns": 116700
+            },
+            "probe_setup": {
+              "calls": 7,
+              "median_ns": 5600
+            },
+            "refine": {
+              "calls": 6,
+              "median_ns": 8600
+            },
+            "views": {
+              "calls": 7,
+              "median_ns": 111200
+            }
+          }
+        },
+        {
+          "command": "techmap",
+          "median_ns": 1490900,
+          "propagation": {
+            "median_ns": 170800,
+            "calls": 182,
+            "binary": {
+              "satisfied": 1936,
+              "moved": 0,
+              "implied": 2229,
+              "conflict": 13
+            },
+            "ternary": {
+              "satisfied": 1433,
+              "moved": 1097,
+              "implied": 925,
+              "conflict": 27
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 390800,
+          "local_median_ns": 0,
+          "max_variables": 102,
+          "max_clauses": 268,
+          "decisions": 142,
+          "conflicts": 40,
+          "implications": 3197,
+          "watch_visits": 7660,
+          "watch_moves": 1097,
+          "learned_clauses": 38,
+          "learned_literals": 50,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "stat",
+          "median_ns": 68500
+        },
+        {
+          "command": "equiv",
+          "median_ns": 937900,
+          "propagation": {
+            "median_ns": 227600,
+            "calls": 213,
+            "binary": {
+              "satisfied": 2985,
+              "moved": 0,
+              "implied": 2814,
+              "conflict": 12
+            },
+            "ternary": {
+              "satisfied": 2611,
+              "moved": 1415,
+              "implied": 1649,
+              "conflict": 19
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 486900,
+          "local_median_ns": 0,
+          "max_variables": 130,
+          "max_clauses": 345,
+          "decisions": 182,
+          "conflicts": 31,
+          "implications": 4503,
+          "watch_visits": 11505,
+          "watch_moves": 1415,
+          "learned_clauses": 30,
+          "learned_literals": 42,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "write_verilog",
+          "median_ns": 3341100
+        }
+      ],
+      "word_cells": 7,
+      "bit_cells": 74,
+      "aig_ands": 17,
+      "aig_depth": 7,
+      "instances": 19,
+      "registers": 0,
+      "area": 19.75,
+      "proofs": 11,
+      "stage_decisions": 1751,
+      "local_decisions": 55,
+      "stage_conflicts": 547,
+      "mapped_sha256": "6d8cc4ea389e6ec306bc3ef45fd8999e6d3670f0b58cb3dc5abfce5eaff290f2",
+      "verdict": "PASS: arbiter W=8 checks=274",
+      "median_ms": 21.993,
+      "peak_kib": 5804,
+      "status": "pass"
+    },
+    "arbiter_32": {
+      "rtl_sha256": "a3b4cf1e5a5f431b5ba0766fc90557abaa3589e4305aba8f40bad802bdabf177",
+      "bench_sha256": "4e84185a92257955f679fbd817293a9fce2dc8ce3b494bc5c1a4f768bc95d2e2",
+      "samples": [
+        {
+          "wall_ms": 96.892,
+          "rss_kib": 6636
+        },
+        {
+          "wall_ms": 94.277,
+          "rss_kib": 6808
+        },
+        {
+          "wall_ms": 91.518,
+          "rss_kib": 6736
+        }
+      ],
+      "profile": [
+        {
+          "command": "read_liberty",
+          "median_ns": 221500
+        },
+        {
+          "command": "read_verilog",
+          "median_ns": 11100
+        },
+        {
+          "command": "synth",
+          "median_ns": 128800
+        },
+        {
+          "command": "bitblast",
+          "median_ns": 9149500,
+          "propagation": {
+            "median_ns": 4065900,
+            "calls": 1754,
+            "binary": {
+              "satisfied": 82307,
+              "moved": 0,
+              "implied": 40914,
+              "conflict": 191
+            },
+            "ternary": {
+              "satisfied": 72428,
+              "moved": 13052,
+              "implied": 58605,
+              "conflict": 374
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 5244100,
+          "local_median_ns": 0,
+          "max_variables": 1053,
+          "max_clauses": 3189,
+          "decisions": 1189,
+          "conflicts": 565,
+          "implications": 100118,
+          "watch_visits": 267871,
+          "watch_moves": 13052,
+          "learned_clauses": 564,
+          "learned_literals": 998,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "const_prop",
+          "median_ns": 5775100,
+          "propagation": {
+            "median_ns": 2734700,
+            "calls": 1224,
+            "binary": {
+              "satisfied": 66325,
+              "moved": 0,
+              "implied": 57231,
+              "conflict": 92
+            },
+            "ternary": {
+              "satisfied": 47703,
+              "moved": 7931,
+              "implied": 25474,
+              "conflict": 184
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 3499500,
+          "local_median_ns": 0,
+          "max_variables": 725,
+          "max_clauses": 1826,
+          "decisions": 948,
+          "conflicts": 276,
+          "implications": 83075,
+          "watch_visits": 204940,
+          "watch_moves": 7931,
+          "learned_clauses": 275,
+          "learned_literals": 572,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "dce",
+          "median_ns": 4430900,
+          "propagation": {
+            "median_ns": 1950600,
+            "calls": 1102,
+            "binary": {
+              "satisfied": 49665,
+              "moved": 0,
+              "implied": 44441,
+              "conflict": 63
+            },
+            "ternary": {
+              "satisfied": 28762,
+              "moved": 6895,
+              "implied": 16087,
+              "conflict": 213
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 2555400,
+          "local_median_ns": 0,
+          "max_variables": 601,
+          "max_clauses": 1485,
+          "decisions": 826,
+          "conflicts": 276,
+          "implications": 60866,
+          "watch_visits": 146126,
+          "watch_moves": 6895,
+          "learned_clauses": 275,
+          "learned_literals": 572,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "hashing",
+          "median_ns": 3373200,
+          "propagation": {
+            "median_ns": 1431000,
+            "calls": 978,
+            "binary": {
+              "satisfied": 34000,
+              "moved": 0,
+              "implied": 29237,
+              "conflict": 63
+            },
+            "ternary": {
+              "satisfied": 23728,
+              "moved": 5495,
+              "implied": 12850,
+              "conflict": 213
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 1944500,
+          "local_median_ns": 0,
+          "max_variables": 477,
+          "max_clauses": 1299,
+          "decisions": 702,
+          "conflicts": 276,
+          "implications": 42363,
+          "watch_visits": 105586,
+          "watch_moves": 5495,
+          "learned_clauses": 275,
+          "learned_literals": 572,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "aig",
+          "median_ns": 10266600,
+          "propagation": {
+            "median_ns": 6039900,
+            "calls": 1462,
+            "binary": {
+              "satisfied": 167195,
+              "moved": 0,
+              "implied": 142516,
+              "conflict": 72
+            },
+            "ternary": {
+              "satisfied": 79469,
+              "moved": 13155,
+              "implied": 46569,
+              "conflict": 104
+            },
+            "longer": {
+              "satisfied": 18,
+              "moved": 6,
+              "implied": 0,
+              "conflict": 1
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 7800000,
+          "local_median_ns": 0,
+          "max_variables": 628,
+          "max_clauses": 1629,
+          "decisions": 1285,
+          "conflicts": 177,
+          "implications": 189263,
+          "watch_visits": 449105,
+          "watch_moves": 13161,
+          "learned_clauses": 176,
+          "learned_literals": 322,
+          "nonchronological_jumps": 2
+        },
+        {
+          "command": "balance",
+          "median_ns": 7116100,
+          "propagation": {
+            "median_ns": 3231500,
+            "calls": 1223,
+            "binary": {
+              "satisfied": 90640,
+              "moved": 0,
+              "implied": 88086,
+              "conflict": 126
+            },
+            "ternary": {
+              "satisfied": 26289,
+              "moved": 6962,
+              "implied": 17213,
+              "conflict": 151
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 4074900,
+          "local_median_ns": 0,
+          "max_variables": 779,
+          "max_clauses": 1957,
+          "decisions": 946,
+          "conflicts": 277,
+          "implications": 105578,
+          "watch_visits": 229467,
+          "watch_moves": 6962,
+          "learned_clauses": 276,
+          "learned_literals": 515,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "rewrite",
+          "median_ns": 11266200,
+          "propagation": {
+            "median_ns": 5093400,
+            "calls": 1516,
+            "binary": {
+              "satisfied": 154353,
+              "moved": 0,
+              "implied": 127829,
+              "conflict": 103
+            },
+            "ternary": {
+              "satisfied": 54478,
+              "moved": 9770,
+              "implied": 36995,
+              "conflict": 156
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 32,
+          "sat": 0,
+          "local_queries": 31,
+          "solver_median_ns": 6908000,
+          "local_median_ns": 190300,
+          "max_variables": 563,
+          "max_clauses": 1432,
+          "decisions": 1257,
+          "conflicts": 259,
+          "implications": 165147,
+          "watch_visits": 383684,
+          "watch_moves": 9770,
+          "learned_clauses": 227,
+          "learned_literals": 352,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "sweep",
+          "median_ns": 16007600,
+          "propagation": {
+            "median_ns": 636300,
+            "calls": 1752,
+            "binary": {
+              "satisfied": 9629,
+              "moved": 0,
+              "implied": 19332,
+              "conflict": 51
+            },
+            "ternary": {
+              "satisfied": 3499,
+              "moved": 4042,
+              "implied": 3519,
+              "conflict": 484
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 62,
+          "sat": 58,
+          "local_queries": 61,
+          "solver_median_ns": 2723100,
+          "local_median_ns": 2429500,
+          "max_variables": 333,
+          "max_clauses": 865,
+          "decisions": 1159,
+          "conflicts": 535,
+          "implications": 23568,
+          "watch_visits": 40556,
+          "watch_moves": 4042,
+          "learned_clauses": 531,
+          "learned_literals": 531,
+          "nonchronological_jumps": 0,
+          "phases": {
+            "bit_replay": {
+              "calls": 58,
+              "median_ns": 610700
+            },
+            "boundary": {
+              "calls": 61,
+              "median_ns": 1721600
+            },
+            "cnf": {
+              "calls": 61,
+              "median_ns": 2523600
+            },
+            "cone_replay": {
+              "calls": 58,
+              "median_ns": 431100
+            },
+            "cones": {
+              "calls": 61,
+              "median_ns": 631700
+            },
+            "miter": {
+              "calls": 61,
+              "median_ns": 2915100
+            },
+            "probe_setup": {
+              "calls": 61,
+              "median_ns": 156700
+            },
+            "refine": {
+              "calls": 58,
+              "median_ns": 163700
+            },
+            "views": {
+              "calls": 61,
+              "median_ns": 2774000
+            }
+          }
+        },
+        {
+          "command": "techmap",
+          "median_ns": 9014300,
+          "propagation": {
+            "median_ns": 2337300,
+            "calls": 841,
+            "binary": {
+              "satisfied": 43372,
+              "moved": 0,
+              "implied": 47455,
+              "conflict": 12
+            },
+            "ternary": {
+              "satisfied": 38099,
+              "moved": 7212,
+              "implied": 20792,
+              "conflict": 126
+            },
+            "longer": {
+              "satisfied": 13,
+              "moved": 10,
+              "implied": 2,
+              "conflict": 1
+            }
+          },
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 3434200,
+          "local_median_ns": 0,
+          "max_variables": 407,
+          "max_clauses": 1088,
+          "decisions": 702,
+          "conflicts": 139,
+          "implications": 68391,
+          "watch_visits": 157094,
+          "watch_moves": 7222,
+          "learned_clauses": 137,
+          "learned_literals": 207,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "stat",
+          "median_ns": 66300
+        },
+        {
+          "command": "equiv",
+          "median_ns": 6671800,
+          "propagation": {
+            "median_ns": 3398500,
+            "calls": 976,
+            "binary": {
+              "satisfied": 67386,
+              "moved": 0,
+              "implied": 57843,
+              "conflict": 47
+            },
+            "ternary": {
+              "satisfied": 62611,
+              "moved": 8242,
+              "implied": 38783,
+              "conflict": 59
+            },
+            "longer": {
+              "satisfied": 14,
+              "moved": 11,
+              "implied": 2,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 4713200,
+          "local_median_ns": 0,
+          "max_variables": 531,
+          "max_clauses": 1429,
+          "decisions": 870,
+          "conflicts": 106,
+          "implications": 96767,
+          "watch_visits": 234998,
+          "watch_moves": 8253,
+          "learned_clauses": 105,
+          "learned_literals": 175,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "write_verilog",
+          "median_ns": 3436700
+        }
+      ],
+      "word_cells": 7,
+      "bit_cells": 314,
+      "aig_ands": 77,
+      "aig_depth": 31,
+      "instances": 89,
+      "registers": 0,
+      "area": 94.0,
+      "proofs": 11,
+      "stage_decisions": 8695,
+      "local_decisions": 1189,
+      "stage_conflicts": 2291,
+      "mapped_sha256": "5631439df866b4c0dec3e965fd65c8b3771f2843994ebd1cc58cddeb8655f1e1",
+      "verdict": "PASS: arbiter W=32 checks=322",
+      "median_ms": 94.277,
+      "peak_kib": 6808,
+      "status": "pass"
+    },
+    "arbiter_128": {
+      "rtl_sha256": "e4fbac7f77eb87e8583c86d86d61e63d457a0f6e147ea3d4c0ae436c4dc3ecf7",
+      "bench_sha256": "4e84185a92257955f679fbd817293a9fce2dc8ce3b494bc5c1a4f768bc95d2e2",
+      "samples": [
+        {
+          "wall_ms": 1046.737,
+          "rss_kib": 10452
+        },
+        {
+          "wall_ms": 1054.67,
+          "rss_kib": 10332
+        },
+        {
+          "wall_ms": 1061.966,
+          "rss_kib": 10468
+        }
+      ],
+      "profile": [
+        {
+          "command": "read_liberty",
+          "median_ns": 230300
+        },
+        {
+          "command": "read_verilog",
+          "median_ns": 10700
+        },
+        {
+          "command": "synth",
+          "median_ns": 118100
+        },
+        {
+          "command": "bitblast",
+          "median_ns": 91793200,
+          "propagation": {
+            "median_ns": 69934800,
+            "calls": 7130,
+            "binary": {
+              "satisfied": 1335375,
+              "moved": 0,
+              "implied": 539958,
+              "conflict": 767
+            },
+            "ternary": {
+              "satisfied": 1022336,
+              "moved": 53458,
+              "implied": 904429,
+              "conflict": 1526
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 76212600,
+          "local_median_ns": 0,
+          "max_variables": 4221,
+          "max_clauses": 12789,
+          "decisions": 4837,
+          "conflicts": 2293,
+          "implications": 1446810,
+          "watch_visits": 3857849,
+          "watch_moves": 53458,
+          "learned_clauses": 2292,
+          "learned_literals": 4070,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "const_prop",
+          "median_ns": 64009400,
+          "propagation": {
+            "median_ns": 49935600,
+            "calls": 5064,
+            "binary": {
+              "satisfied": 1050327,
+              "moved": 0,
+              "implied": 856421,
+              "conflict": 380
+            },
+            "ternary": {
+              "satisfied": 742052,
+              "moved": 32989,
+              "implied": 389910,
+              "conflict": 760
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 54577300,
+          "local_median_ns": 0,
+          "max_variables": 2933,
+          "max_clauses": 7394,
+          "decisions": 3924,
+          "conflicts": 1140,
+          "implications": 1247853,
+          "watch_visits": 3072839,
+          "watch_moves": 32989,
+          "learned_clauses": 1139,
+          "learned_literals": 2396,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "dce",
+          "median_ns": 45062000,
+          "propagation": {
+            "median_ns": 33958900,
+            "calls": 4558,
+            "binary": {
+              "satisfied": 787533,
+              "moved": 0,
+              "implied": 638963,
+              "conflict": 255
+            },
+            "ternary": {
+              "satisfied": 438138,
+              "moved": 28689,
+              "implied": 253771,
+              "conflict": 885
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 37373700,
+          "local_median_ns": 0,
+          "max_variables": 2425,
+          "max_clauses": 5997,
+          "decisions": 3418,
+          "conflicts": 1140,
+          "implications": 894128,
+          "watch_visits": 2148234,
+          "watch_moves": 28689,
+          "learned_clauses": 1139,
+          "learned_literals": 2396,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "hashing",
+          "median_ns": 33503200,
+          "propagation": {
+            "median_ns": 24832400,
+            "calls": 4050,
+            "binary": {
+              "satisfied": 534830,
+              "moved": 0,
+              "implied": 405169,
+              "conflict": 255
+            },
+            "ternary": {
+              "satisfied": 356080,
+              "moved": 22877,
+              "implied": 198214,
+              "conflict": 885
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 27487700,
+          "local_median_ns": 0,
+          "max_variables": 1917,
+          "max_clauses": 5235,
+          "decisions": 2910,
+          "conflicts": 1140,
+          "implications": 604523,
+          "watch_visits": 1518310,
+          "watch_moves": 22877,
+          "learned_clauses": 1139,
+          "learned_literals": 2396,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "aig",
+          "median_ns": 159427200,
+          "propagation": {
+            "median_ns": 137614800,
+            "calls": 5854,
+            "binary": {
+              "satisfied": 3188164,
+              "moved": 0,
+              "implied": 2649355,
+              "conflict": 168
+            },
+            "ternary": {
+              "satisfied": 1466485,
+              "moved": 58372,
+              "implied": 918196,
+              "conflict": 380
+            },
+            "longer": {
+              "satisfied": 22,
+              "moved": 6,
+              "implied": 0,
+              "conflict": 1
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 149142500,
+          "local_median_ns": 0,
+          "max_variables": 2548,
+          "max_clauses": 6621,
+          "decisions": 5305,
+          "conflicts": 549,
+          "implications": 3568101,
+          "watch_visits": 8281149,
+          "watch_moves": 58378,
+          "learned_clauses": 548,
+          "learned_literals": 970,
+          "nonchronological_jumps": 2
+        },
+        {
+          "command": "balance",
+          "median_ns": 74680800,
+          "propagation": {
+            "median_ns": 56856400,
+            "calls": 5063,
+            "binary": {
+              "satisfied": 1462171,
+              "moved": 0,
+              "implied": 1312837,
+              "conflict": 510
+            },
+            "ternary": {
+              "satisfied": 391501,
+              "moved": 29091,
+              "implied": 276772,
+              "conflict": 631
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 62106700,
+          "local_median_ns": 0,
+          "max_variables": 3179,
+          "max_clauses": 8005,
+          "decisions": 3922,
+          "conflicts": 1141,
+          "implications": 1590752,
+          "watch_visits": 3473513,
+          "watch_moves": 29091,
+          "learned_clauses": 1140,
+          "learned_literals": 2147,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "rewrite",
+          "median_ns": 130086300,
+          "propagation": {
+            "median_ns": 105094900,
+            "calls": 6316,
+            "binary": {
+              "satisfied": 2842358,
+              "moved": 0,
+              "implied": 2231221,
+              "conflict": 391
+            },
+            "ternary": {
+              "satisfied": 972520,
+              "moved": 42225,
+              "implied": 704808,
+              "conflict": 636
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 128,
+          "sat": 0,
+          "local_queries": 127,
+          "solver_median_ns": 115706400,
+          "local_median_ns": 662900,
+          "max_variables": 2291,
+          "max_clauses": 5848,
+          "decisions": 5289,
+          "conflicts": 1027,
+          "implications": 2937312,
+          "watch_visits": 6794159,
+          "watch_moves": 42225,
+          "learned_clauses": 899,
+          "learned_literals": 1408,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "sweep",
+          "median_ns": 274854500,
+          "propagation": {
+            "median_ns": 17932600,
+            "calls": 26374,
+            "binary": {
+              "satisfied": 159408,
+              "moved": 0,
+              "implied": 831106,
+              "conflict": 239
+            },
+            "ternary": {
+              "satisfied": 52286,
+              "moved": 60578,
+              "implied": 54937,
+              "conflict": 8166
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 279,
+          "sat": 273,
+          "local_queries": 278,
+          "solver_median_ns": 52270500,
+          "local_median_ns": 49903600,
+          "max_variables": 1341,
+          "max_clauses": 3505,
+          "decisions": 17696,
+          "conflicts": 8405,
+          "implications": 895279,
+          "watch_visits": 1166720,
+          "watch_moves": 60578,
+          "learned_clauses": 8399,
+          "learned_literals": 8399,
+          "nonchronological_jumps": 0,
+          "phases": {
+            "bit_replay": {
+              "calls": 273,
+              "median_ns": 10519500
+            },
+            "boundary": {
+              "calls": 278,
+              "median_ns": 38279600
+            },
+            "cnf": {
+              "calls": 278,
+              "median_ns": 46597100
+            },
+            "cone_replay": {
+              "calls": 273,
+              "median_ns": 6410400
+            },
+            "cones": {
+              "calls": 278,
+              "median_ns": 8772400
+            },
+            "miter": {
+              "calls": 278,
+              "median_ns": 49303400
+            },
+            "probe_setup": {
+              "calls": 278,
+              "median_ns": 2726600
+            },
+            "refine": {
+              "calls": 273,
+              "median_ns": 1934700
+            },
+            "views": {
+              "calls": 278,
+              "median_ns": 50286600
+            }
+          }
+        },
+        {
+          "command": "techmap",
+          "median_ns": 91986200,
+          "propagation": {
+            "median_ns": 40955600,
+            "calls": 3380,
+            "binary": {
+              "satisfied": 769578,
+              "moved": 0,
+              "implied": 812237,
+              "conflict": 11
+            },
+            "ternary": {
+              "satisfied": 671938,
+              "moved": 37739,
+              "implied": 360896,
+              "conflict": 481
+            },
+            "longer": {
+              "satisfied": 23,
+              "moved": 10,
+              "implied": 2,
+              "conflict": 1
+            }
+          },
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 47541300,
+          "local_median_ns": 0,
+          "max_variables": 1631,
+          "max_clauses": 4376,
+          "decisions": 2887,
+          "conflicts": 493,
+          "implications": 1173631,
+          "watch_visits": 2652916,
+          "watch_moves": 37749,
+          "learned_clauses": 491,
+          "learned_literals": 723,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "stat",
+          "median_ns": 67800
+        },
+        {
+          "command": "equiv",
+          "median_ns": 77260300,
+          "propagation": {
+            "median_ns": 60754800,
+            "calls": 3899,
+            "binary": {
+              "satisfied": 1183988,
+              "moved": 0,
+              "implied": 979355,
+              "conflict": 190
+            },
+            "ternary": {
+              "satisfied": 1090446,
+              "moved": 41453,
+              "implied": 682196,
+              "conflict": 174
+            },
+            "longer": {
+              "satisfied": 24,
+              "moved": 11,
+              "implied": 2,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 69104000,
+          "local_median_ns": 0,
+          "max_variables": 2139,
+          "max_clauses": 5773,
+          "decisions": 3535,
+          "conflicts": 364,
+          "implications": 1662046,
+          "watch_visits": 3977839,
+          "watch_moves": 41464,
+          "learned_clauses": 363,
+          "learned_literals": 595,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "write_verilog",
+          "median_ns": 4070700
+        }
+      ],
+      "word_cells": 7,
+      "bit_cells": 1274,
+      "aig_ands": 317,
+      "aig_depth": 127,
+      "instances": 369,
+      "registers": 0,
+      "area": 392.0,
+      "proofs": 11,
+      "stage_decisions": 35901,
+      "local_decisions": 17822,
+      "stage_conflicts": 9035,
+      "mapped_sha256": "36455159e9ecd7e0dbb1afbe77670aca23fbdd74a1643b8d1e7f918e155e8c7d",
+      "verdict": "PASS: arbiter W=128 checks=514",
+      "median_ms": 1054.67,
+      "peak_kib": 10468,
+      "status": "pass"
+    },
+    "arbiter_256": {
+      "rtl_sha256": "5f756d3b68bdcf3959d861b04056aa7cda96b8f942ef963dfb7afd95fad0c64c",
+      "bench_sha256": "4e84185a92257955f679fbd817293a9fce2dc8ce3b494bc5c1a4f768bc95d2e2",
+      "samples": [
+        {
+          "wall_ms": 4151.992,
+          "rss_kib": 14768
+        },
+        {
+          "wall_ms": 4328.445,
+          "rss_kib": 14888
+        },
+        {
+          "wall_ms": 4435.86,
+          "rss_kib": 14440
+        }
+      ],
+      "profile": [
+        {
+          "command": "read_liberty",
+          "median_ns": 246100
+        },
+        {
+          "command": "read_verilog",
+          "median_ns": 19600
+        },
+        {
+          "command": "synth",
+          "median_ns": 150400
+        },
+        {
+          "command": "bitblast",
+          "median_ns": 336517200,
+          "propagation": {
+            "median_ns": 287336100,
+            "calls": 14298,
+            "binary": {
+              "satisfied": 5376203,
+              "moved": 0,
+              "implied": 2070128,
+              "conflict": 1535
+            },
+            "ternary": {
+              "satisfied": 3985330,
+              "moved": 107380,
+              "implied": 3604904,
+              "conflict": 3062
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 304308900,
+          "local_median_ns": 0,
+          "max_variables": 8445,
+          "max_clauses": 25589,
+          "decisions": 9701,
+          "conflicts": 4597,
+          "implications": 5679887,
+          "watch_visits": 15148542,
+          "watch_moves": 107380,
+          "learned_clauses": 4596,
+          "learned_literals": 8166,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "const_prop",
+          "median_ns": 232243800,
+          "propagation": {
+            "median_ns": 199668900,
+            "calls": 10184,
+            "binary": {
+              "satisfied": 4196181,
+              "moved": 0,
+              "implied": 3374033,
+              "conflict": 764
+            },
+            "ternary": {
+              "satisfied": 2946606,
+              "moved": 66398,
+              "implied": 1548761,
+              "conflict": 1528
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 212760700,
+          "local_median_ns": 0,
+          "max_variables": 5877,
+          "max_clauses": 14818,
+          "decisions": 7892,
+          "conflicts": 2292,
+          "implications": 4925852,
+          "watch_visits": 12134271,
+          "watch_moves": 66398,
+          "learned_clauses": 2291,
+          "learned_literals": 4828,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "dce",
+          "median_ns": 165383000,
+          "propagation": {
+            "median_ns": 139134000,
+            "calls": 9166,
+            "binary": {
+              "satisfied": 3146947,
+              "moved": 0,
+              "implied": 2496296,
+              "conflict": 511
+            },
+            "ternary": {
+              "satisfied": 1731598,
+              "moved": 57746,
+              "implied": 1014341,
+              "conflict": 1781
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 148862400,
+          "local_median_ns": 0,
+          "max_variables": 4857,
+          "max_clauses": 12013,
+          "decisions": 6874,
+          "conflicts": 2292,
+          "implications": 3513439,
+          "watch_visits": 8449220,
+          "watch_moves": 57746,
+          "learned_clauses": 2291,
+          "learned_literals": 4828,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "hashing",
+          "median_ns": 123438000,
+          "propagation": {
+            "median_ns": 103187900,
+            "calls": 8146,
+            "binary": {
+              "satisfied": 2134117,
+              "moved": 0,
+              "implied": 1569127,
+              "conflict": 511
+            },
+            "ternary": {
+              "satisfied": 1403140,
+              "moved": 46048,
+              "implied": 788928,
+              "conflict": 1781
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 110477900,
+          "local_median_ns": 0,
+          "max_variables": 3837,
+          "max_clauses": 10483,
+          "decisions": 5854,
+          "conflicts": 2292,
+          "implications": 2360347,
+          "watch_visits": 5943652,
+          "watch_moves": 46048,
+          "learned_clauses": 2291,
+          "learned_literals": 4828,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "aig",
+          "median_ns": 648748300,
+          "propagation": {
+            "median_ns": 591021900,
+            "calls": 11708,
+            "binary": {
+              "satisfied": 13077573,
+              "moved": 0,
+              "implied": 10811603,
+              "conflict": 296
+            },
+            "ternary": {
+              "satisfied": 5960104,
+              "moved": 118655,
+              "implied": 3796641,
+              "conflict": 747
+            },
+            "longer": {
+              "satisfied": 25,
+              "moved": 6,
+              "implied": 0,
+              "conflict": 1
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 626819700,
+          "local_median_ns": 0,
+          "max_variables": 5108,
+          "max_clauses": 13277,
+          "decisions": 10664,
+          "conflicts": 1044,
+          "implications": 14609289,
+          "watch_visits": 33765651,
+          "watch_moves": 118661,
+          "learned_clauses": 1043,
+          "learned_literals": 1832,
+          "nonchronological_jumps": 2
+        },
+        {
+          "command": "balance",
+          "median_ns": 269760000,
+          "propagation": {
+            "median_ns": 227365501,
+            "calls": 10183,
+            "binary": {
+              "satisfied": 5856345,
+              "moved": 0,
+              "implied": 5171516,
+              "conflict": 1022
+            },
+            "ternary": {
+              "satisfied": 1539899,
+              "moved": 58597,
+              "implied": 1109507,
+              "conflict": 1271
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 242685001,
+          "local_median_ns": 0,
+          "max_variables": 6379,
+          "max_clauses": 16069,
+          "decisions": 7890,
+          "conflicts": 2293,
+          "implications": 6283318,
+          "watch_visits": 13738157,
+          "watch_moves": 58597,
+          "learned_clauses": 2292,
+          "learned_literals": 4323,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "rewrite",
+          "median_ns": 511665000,
+          "propagation": {
+            "median_ns": 450403200,
+            "calls": 12716,
+            "binary": {
+              "satisfied": 11598067,
+              "moved": 0,
+              "implied": 9002218,
+              "conflict": 775
+            },
+            "ternary": {
+              "satisfied": 3936678,
+              "moved": 85444,
+              "implied": 2896855,
+              "conflict": 1276
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 256,
+          "sat": 0,
+          "local_queries": 255,
+          "solver_median_ns": 481882500,
+          "local_median_ns": 1371800,
+          "max_variables": 4595,
+          "max_clauses": 11736,
+          "decisions": 10665,
+          "conflicts": 2051,
+          "implications": 11901636,
+          "watch_visits": 27521313,
+          "watch_moves": 85444,
+          "learned_clauses": 1795,
+          "learned_literals": 2816,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "sweep",
+          "median_ns": 1351962301,
+          "propagation": {
+            "median_ns": 135909500,
+            "calls": 102668,
+            "binary": {
+              "satisfied": 640928,
+              "moved": 0,
+              "implied": 6111824,
+              "conflict": 493
+            },
+            "ternary": {
+              "satisfied": 204199,
+              "moved": 237035,
+              "implied": 218860,
+              "conflict": 32813
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 565,
+          "sat": 558,
+          "local_queries": 564,
+          "solver_median_ns": 319392900,
+          "local_median_ns": 310981600,
+          "max_variables": 2685,
+          "max_clauses": 7025,
+          "decisions": 68804,
+          "conflicts": 33306,
+          "implications": 6365678,
+          "watch_visits": 7446152,
+          "watch_moves": 237035,
+          "learned_clauses": 33299,
+          "learned_literals": 33299,
+          "nonchronological_jumps": 0,
+          "phases": {
+            "bit_replay": {
+              "calls": 558,
+              "median_ns": 47469200
+            },
+            "boundary": {
+              "calls": 564,
+              "median_ns": 185107600
+            },
+            "cnf": {
+              "calls": 564,
+              "median_ns": 216585100
+            },
+            "cone_replay": {
+              "calls": 558,
+              "median_ns": 29278000
+            },
+            "cones": {
+              "calls": 564,
+              "median_ns": 40446600
+            },
+            "miter": {
+              "calls": 564,
+              "median_ns": 230044300
+            },
+            "probe_setup": {
+              "calls": 564,
+              "median_ns": 13832800
+            },
+            "refine": {
+              "calls": 558,
+              "median_ns": 10362400
+            },
+            "views": {
+              "calls": 564,
+              "median_ns": 235022300
+            }
+          }
+        },
+        {
+          "command": "techmap",
+          "median_ns": 363392500,
+          "propagation": {
+            "median_ns": 187925300,
+            "calls": 6771,
+            "binary": {
+              "satisfied": 3132396,
+              "moved": 0,
+              "implied": 3270749,
+              "conflict": 141
+            },
+            "ternary": {
+              "satisfied": 2709633,
+              "moved": 92914,
+              "implied": 1463272,
+              "conflict": 822
+            },
+            "longer": {
+              "satisfied": 33,
+              "moved": 13,
+              "implied": 2,
+              "conflict": 1
+            }
+          },
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 208639100,
+          "local_median_ns": 0,
+          "max_variables": 3266,
+          "max_clauses": 8767,
+          "decisions": 5807,
+          "conflicts": 964,
+          "implications": 4734990,
+          "watch_visits": 10669976,
+          "watch_moves": 92927,
+          "learned_clauses": 962,
+          "learned_literals": 1409,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "stat",
+          "median_ns": 70700
+        },
+        {
+          "command": "equiv",
+          "median_ns": 304712300,
+          "propagation": {
+            "median_ns": 261268700,
+            "calls": 7802,
+            "binary": {
+              "satisfied": 4813022,
+              "moved": 0,
+              "implied": 3939340,
+              "conflict": 387
+            },
+            "ternary": {
+              "satisfied": 4398869,
+              "moved": 100196,
+              "implied": 2770674,
+              "conflict": 320
+            },
+            "longer": {
+              "satisfied": 34,
+              "moved": 14,
+              "implied": 2,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 286682600,
+          "local_median_ns": 0,
+          "max_variables": 4286,
+          "max_clauses": 11572,
+          "decisions": 7095,
+          "conflicts": 707,
+          "implications": 6710980,
+          "watch_visits": 16022858,
+          "watch_moves": 100210,
+          "learned_clauses": 706,
+          "learned_literals": 1153,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "write_verilog",
+          "median_ns": 5668200
+        }
+      ],
+      "word_cells": 7,
+      "bit_cells": 2554,
+      "aig_ands": 637,
+      "aig_depth": 255,
+      "instances": 742,
+      "registers": 0,
+      "area": 789.25,
+      "proofs": 11,
+      "stage_decisions": 72188,
+      "local_decisions": 69058,
+      "stage_conflicts": 18024,
+      "mapped_sha256": "a8b6e2c76d7dbf1e0e0169515e31b349b546c5b604ae19d91a42395923b03523",
+      "verdict": "PASS: arbiter W=256 checks=770",
+      "median_ms": 4328.445,
+      "peak_kib": 14888,
+      "status": "pass"
+    },
+    "stream_stage_8": {
+      "rtl_sha256": "513f409938a691d14c4bd793c56e11d58406b1d091954a73b38c0538043568b9",
+      "bench_sha256": "ff6b9df49a116c655d5f7266e2808b5511820bb46cc62e7751585557cc421950",
+      "samples": [
+        {
+          "wall_ms": 16.251,
+          "rss_kib": 5504
+        },
+        {
+          "wall_ms": 16.256,
+          "rss_kib": 5496
+        },
+        {
+          "wall_ms": 15.332,
+          "rss_kib": 5492
+        }
+      ],
+      "profile": [
+        {
+          "command": "read_liberty",
+          "median_ns": 245400
+        },
+        {
+          "command": "read_verilog",
+          "median_ns": 11300
+        },
+        {
+          "command": "synth",
+          "median_ns": 167100
+        },
+        {
+          "command": "bitblast",
+          "median_ns": 582700,
+          "propagation": {
+            "median_ns": 45100,
+            "calls": 170,
+            "binary": {
+              "satisfied": 219,
+              "moved": 0,
+              "implied": 301,
+              "conflict": 48
+            },
+            "ternary": {
+              "satisfied": 332,
+              "moved": 480,
+              "implied": 278,
+              "conflict": 30
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 131100,
+          "local_median_ns": 0,
+          "max_variables": 148,
+          "max_clauses": 355,
+          "decisions": 92,
+          "conflicts": 78,
+          "implications": 660,
+          "watch_visits": 1688,
+          "watch_moves": 480,
+          "learned_clauses": 77,
+          "learned_literals": 100,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "const_prop",
+          "median_ns": 245400,
+          "propagation": {
+            "median_ns": 28900,
+            "calls": 102,
+            "binary": {
+              "satisfied": 151,
+              "moved": 0,
+              "implied": 205,
+              "conflict": 22
+            },
+            "ternary": {
+              "satisfied": 234,
+              "moved": 350,
+              "implied": 192,
+              "conflict": 21
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 68400,
+          "local_median_ns": 0,
+          "max_variables": 90,
+          "max_clauses": 195,
+          "decisions": 59,
+          "conflicts": 43,
+          "implications": 442,
+          "watch_visits": 1175,
+          "watch_moves": 350,
+          "learned_clauses": 42,
+          "learned_literals": 58,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "dce",
+          "median_ns": 250900,
+          "propagation": {
+            "median_ns": 26200,
+            "calls": 102,
+            "binary": {
+              "satisfied": 137,
+              "moved": 0,
+              "implied": 197,
+              "conflict": 21
+            },
+            "ternary": {
+              "satisfied": 204,
+              "moved": 344,
+              "implied": 169,
+              "conflict": 22
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 67100,
+          "local_median_ns": 0,
+          "max_variables": 90,
+          "max_clauses": 195,
+          "decisions": 59,
+          "conflicts": 43,
+          "implications": 411,
+          "watch_visits": 1094,
+          "watch_moves": 344,
+          "learned_clauses": 42,
+          "learned_literals": 58,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "hashing",
+          "median_ns": 229200,
+          "propagation": {
+            "median_ns": 25700,
+            "calls": 102,
+            "binary": {
+              "satisfied": 137,
+              "moved": 0,
+              "implied": 197,
+              "conflict": 21
+            },
+            "ternary": {
+              "satisfied": 204,
+              "moved": 344,
+              "implied": 169,
+              "conflict": 22
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 63100,
+          "local_median_ns": 0,
+          "max_variables": 90,
+          "max_clauses": 195,
+          "decisions": 59,
+          "conflicts": 43,
+          "implications": 411,
+          "watch_visits": 1094,
+          "watch_moves": 344,
+          "learned_clauses": 42,
+          "learned_literals": 58,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "aig",
+          "median_ns": 462600,
+          "propagation": {
+            "median_ns": 82600,
+            "calls": 190,
+            "binary": {
+              "satisfied": 1421,
+              "moved": 0,
+              "implied": 710,
+              "conflict": 20
+            },
+            "ternary": {
+              "satisfied": 1045,
+              "moved": 1037,
+              "implied": 830,
+              "conflict": 38
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 202800,
+          "local_median_ns": 0,
+          "max_variables": 93,
+          "max_clauses": 200,
+          "decisions": 132,
+          "conflicts": 58,
+          "implications": 1600,
+          "watch_visits": 5101,
+          "watch_moves": 1037,
+          "learned_clauses": 57,
+          "learned_literals": 114,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "balance",
+          "median_ns": 348200,
+          "propagation": {
+            "median_ns": 35000,
+            "calls": 105,
+            "binary": {
+              "satisfied": 264,
+              "moved": 0,
+              "implied": 362,
+              "conflict": 26
+            },
+            "ternary": {
+              "satisfied": 345,
+              "moved": 364,
+              "implied": 225,
+              "conflict": 17
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 91700,
+          "local_median_ns": 0,
+          "max_variables": 96,
+          "max_clauses": 205,
+          "decisions": 62,
+          "conflicts": 43,
+          "implications": 632,
+          "watch_visits": 1603,
+          "watch_moves": 364,
+          "learned_clauses": 42,
+          "learned_literals": 57,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "rewrite",
+          "median_ns": 1596600,
+          "propagation": {
+            "median_ns": 34800,
+            "calls": 105,
+            "binary": {
+              "satisfied": 264,
+              "moved": 0,
+              "implied": 362,
+              "conflict": 26
+            },
+            "ternary": {
+              "satisfied": 345,
+              "moved": 364,
+              "implied": 225,
+              "conflict": 17
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 89900,
+          "local_median_ns": 0,
+          "max_variables": 96,
+          "max_clauses": 205,
+          "decisions": 62,
+          "conflicts": 43,
+          "implications": 632,
+          "watch_visits": 1603,
+          "watch_moves": 364,
+          "learned_clauses": 42,
+          "learned_literals": 57,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "sweep",
+          "median_ns": 400600,
+          "propagation": {
+            "median_ns": 40700,
+            "calls": 118,
+            "binary": {
+              "satisfied": 480,
+              "moved": 0,
+              "implied": 452,
+              "conflict": 23
+            },
+            "ternary": {
+              "satisfied": 656,
+              "moved": 400,
+              "implied": 179,
+              "conflict": 21
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 1,
+          "solver_median_ns": 131600,
+          "local_median_ns": 6400,
+          "max_variables": 94,
+          "max_clauses": 200,
+          "decisions": 74,
+          "conflicts": 44,
+          "implications": 679,
+          "watch_visits": 2211,
+          "watch_moves": 400,
+          "learned_clauses": 42,
+          "learned_literals": 53,
+          "nonchronological_jumps": 0,
+          "phases": {
+            "boundary": {
+              "calls": 1,
+              "median_ns": 3100
+            },
+            "cnf": {
+              "calls": 1,
+              "median_ns": 4200
+            },
+            "cones": {
+              "calls": 1,
+              "median_ns": 3300
+            },
+            "miter": {
+              "calls": 1,
+              "median_ns": 6600
+            },
+            "probe_setup": {
+              "calls": 1,
+              "median_ns": 400
+            },
+            "views": {
+              "calls": 1,
+              "median_ns": 9500
+            }
+          }
+        },
+        {
+          "command": "techmap",
+          "median_ns": 1262000,
+          "propagation": {
+            "median_ns": 187200,
+            "calls": 379,
+            "binary": {
+              "satisfied": 3241,
+              "moved": 0,
+              "implied": 1585,
+              "conflict": 47
+            },
+            "ternary": {
+              "satisfied": 2392,
+              "moved": 2177,
+              "implied": 1794,
+              "conflict": 67
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 453100,
+          "local_median_ns": 0,
+          "max_variables": 98,
+          "max_clauses": 210,
+          "decisions": 265,
+          "conflicts": 114,
+          "implications": 3497,
+          "watch_visits": 11303,
+          "watch_moves": 2177,
+          "learned_clauses": 112,
+          "learned_literals": 222,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "stat",
+          "median_ns": 86200
+        },
+        {
+          "command": "equiv",
+          "median_ns": 480000,
+          "propagation": {
+            "median_ns": 89500,
+            "calls": 192,
+            "binary": {
+              "satisfied": 1618,
+              "moved": 0,
+              "implied": 778,
+              "conflict": 25
+            },
+            "ternary": {
+              "satisfied": 1203,
+              "moved": 1088,
+              "implied": 913,
+              "conflict": 33
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 220400,
+          "local_median_ns": 0,
+          "max_variables": 97,
+          "max_clauses": 210,
+          "decisions": 134,
+          "conflicts": 58,
+          "implications": 1751,
+          "watch_visits": 5658,
+          "watch_moves": 1088,
+          "learned_clauses": 57,
+          "learned_literals": 113,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "write_verilog",
+          "median_ns": 2684900
+        }
+      ],
+      "word_cells": 10,
+      "bit_cells": 17,
+      "aig_ands": 4,
+      "aig_depth": 4,
+      "instances": 15,
+      "registers": 9,
+      "area": 45.0,
+      "proofs": 11,
+      "stage_decisions": 995,
+      "local_decisions": 3,
+      "stage_conflicts": 564,
+      "mapped_sha256": "df96cb810f89241dfc8d6f7d350c124cf07abdaa524eb21d6de59611ab4a1000",
+      "verdict": "PASS: stream_stage W=8 accepted=262 sent=255 stalls=184 flushed=6",
+      "median_ms": 16.251,
+      "peak_kib": 5504,
+      "status": "pass"
+    },
+    "stream_stage_32": {
+      "rtl_sha256": "9b7614af0e8fbf60063af749947511f6269bbf0be7b6cb82fa22b310d7ec9b05",
+      "bench_sha256": "ff6b9df49a116c655d5f7266e2808b5511820bb46cc62e7751585557cc421950",
+      "samples": [
+        {
+          "wall_ms": 25.197,
+          "rss_kib": 5848
+        },
+        {
+          "wall_ms": 24.213,
+          "rss_kib": 5684
+        },
+        {
+          "wall_ms": 24.651,
+          "rss_kib": 5676
+        }
+      ],
+      "profile": [
+        {
+          "command": "read_liberty",
+          "median_ns": 220500
+        },
+        {
+          "command": "read_verilog",
+          "median_ns": 9100
+        },
+        {
+          "command": "synth",
+          "median_ns": 172100
+        },
+        {
+          "command": "bitblast",
+          "median_ns": 1454400,
+          "propagation": {
+            "median_ns": 85800,
+            "calls": 458,
+            "binary": {
+              "satisfied": 547,
+              "moved": 0,
+              "implied": 704,
+              "conflict": 144
+            },
+            "ternary": {
+              "satisfied": 760,
+              "moved": 1055,
+              "implied": 854,
+              "conflict": 78
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 312200,
+          "local_median_ns": 0,
+          "max_variables": 436,
+          "max_clauses": 1003,
+          "decisions": 236,
+          "conflicts": 222,
+          "implications": 1783,
+          "watch_visits": 4142,
+          "watch_moves": 1055,
+          "learned_clauses": 221,
+          "learned_literals": 268,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "const_prop",
+          "median_ns": 707100,
+          "propagation": {
+            "median_ns": 71600,
+            "calls": 294,
+            "binary": {
+              "satisfied": 384,
+              "moved": 0,
+              "implied": 541,
+              "conflict": 70
+            },
+            "ternary": {
+              "satisfied": 758,
+              "moved": 950,
+              "implied": 1320,
+              "conflict": 69
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 169800,
+          "local_median_ns": 0,
+          "max_variables": 282,
+          "max_clauses": 603,
+          "decisions": 155,
+          "conflicts": 139,
+          "implications": 2002,
+          "watch_visits": 4092,
+          "watch_moves": 950,
+          "learned_clauses": 138,
+          "learned_literals": 178,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "dce",
+          "median_ns": 708100,
+          "propagation": {
+            "median_ns": 60600,
+            "calls": 294,
+            "binary": {
+              "satisfied": 322,
+              "moved": 0,
+              "implied": 509,
+              "conflict": 69
+            },
+            "ternary": {
+              "satisfied": 632,
+              "moved": 944,
+              "implied": 877,
+              "conflict": 70
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 156100,
+          "local_median_ns": 0,
+          "max_variables": 282,
+          "max_clauses": 603,
+          "decisions": 155,
+          "conflicts": 139,
+          "implications": 1527,
+          "watch_visits": 3423,
+          "watch_moves": 944,
+          "learned_clauses": 138,
+          "learned_literals": 178,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "hashing",
+          "median_ns": 681200,
+          "propagation": {
+            "median_ns": 61200,
+            "calls": 294,
+            "binary": {
+              "satisfied": 322,
+              "moved": 0,
+              "implied": 509,
+              "conflict": 69
+            },
+            "ternary": {
+              "satisfied": 632,
+              "moved": 944,
+              "implied": 877,
+              "conflict": 70
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 158800,
+          "local_median_ns": 0,
+          "max_variables": 282,
+          "max_clauses": 603,
+          "decisions": 155,
+          "conflicts": 139,
+          "implications": 1527,
+          "watch_visits": 3423,
+          "watch_moves": 944,
+          "learned_clauses": 138,
+          "learned_literals": 178,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "aig",
+          "median_ns": 1610300,
+          "propagation": {
+            "median_ns": 644800,
+            "calls": 622,
+            "binary": {
+              "satisfied": 15285,
+              "moved": 0,
+              "implied": 7498,
+              "conflict": 68
+            },
+            "ternary": {
+              "satisfied": 9541,
+              "moved": 12401,
+              "implied": 8654,
+              "conflict": 134
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 958500,
+          "local_median_ns": 0,
+          "max_variables": 285,
+          "max_clauses": 608,
+          "decisions": 420,
+          "conflicts": 202,
+          "implications": 16356,
+          "watch_visits": 53581,
+          "watch_moves": 12401,
+          "learned_clauses": 201,
+          "learned_literals": 430,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "balance",
+          "median_ns": 907900,
+          "propagation": {
+            "median_ns": 76700,
+            "calls": 297,
+            "binary": {
+              "satisfied": 566,
+              "moved": 0,
+              "implied": 749,
+              "conflict": 74
+            },
+            "ternary": {
+              "satisfied": 1271,
+              "moved": 1012,
+              "implied": 921,
+              "conflict": 65
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 178200,
+          "local_median_ns": 0,
+          "max_variables": 288,
+          "max_clauses": 613,
+          "decisions": 158,
+          "conflicts": 139,
+          "implications": 1811,
+          "watch_visits": 4658,
+          "watch_moves": 1012,
+          "learned_clauses": 138,
+          "learned_literals": 177,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "rewrite",
+          "median_ns": 2117500,
+          "propagation": {
+            "median_ns": 75500,
+            "calls": 297,
+            "binary": {
+              "satisfied": 566,
+              "moved": 0,
+              "implied": 749,
+              "conflict": 74
+            },
+            "ternary": {
+              "satisfied": 1271,
+              "moved": 1012,
+              "implied": 921,
+              "conflict": 65
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 214000,
+          "local_median_ns": 0,
+          "max_variables": 288,
+          "max_clauses": 613,
+          "decisions": 158,
+          "conflicts": 139,
+          "implications": 1811,
+          "watch_visits": 4658,
+          "watch_moves": 1012,
+          "learned_clauses": 138,
+          "learned_literals": 177,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "sweep",
+          "median_ns": 984900,
+          "propagation": {
+            "median_ns": 85200,
+            "calls": 310,
+            "binary": {
+              "satisfied": 931,
+              "moved": 0,
+              "implied": 823,
+              "conflict": 71
+            },
+            "ternary": {
+              "satisfied": 2224,
+              "moved": 1024,
+              "implied": 503,
+              "conflict": 69
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 1,
+          "solver_median_ns": 275300,
+          "local_median_ns": 6500,
+          "max_variables": 286,
+          "max_clauses": 608,
+          "decisions": 170,
+          "conflicts": 140,
+          "implications": 1470,
+          "watch_visits": 5645,
+          "watch_moves": 1024,
+          "learned_clauses": 138,
+          "learned_literals": 173,
+          "nonchronological_jumps": 0,
+          "phases": {
+            "boundary": {
+              "calls": 1,
+              "median_ns": 3300
+            },
+            "cnf": {
+              "calls": 1,
+              "median_ns": 4600
+            },
+            "cones": {
+              "calls": 1,
+              "median_ns": 3800
+            },
+            "miter": {
+              "calls": 1,
+              "median_ns": 6800
+            },
+            "probe_setup": {
+              "calls": 1,
+              "median_ns": 400
+            },
+            "views": {
+              "calls": 1,
+              "median_ns": 10300
+            }
+          }
+        },
+        {
+          "command": "techmap",
+          "median_ns": 3841400,
+          "propagation": {
+            "median_ns": 1306500,
+            "calls": 1243,
+            "binary": {
+              "satisfied": 30706,
+              "moved": 0,
+              "implied": 14510,
+              "conflict": 143
+            },
+            "ternary": {
+              "satisfied": 22640,
+              "moved": 26697,
+              "implied": 18462,
+              "conflict": 259
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 1928100,
+          "local_median_ns": 0,
+          "max_variables": 290,
+          "max_clauses": 618,
+          "decisions": 841,
+          "conflicts": 402,
+          "implications": 33378,
+          "watch_visits": 113417,
+          "watch_moves": 26697,
+          "learned_clauses": 400,
+          "learned_literals": 866,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "stat",
+          "median_ns": 73900
+        },
+        {
+          "command": "equiv",
+          "median_ns": 1649800,
+          "propagation": {
+            "median_ns": 652000,
+            "calls": 624,
+            "binary": {
+              "satisfied": 15794,
+              "moved": 0,
+              "implied": 7571,
+              "conflict": 73
+            },
+            "ternary": {
+              "satisfied": 10080,
+              "moved": 12548,
+              "implied": 8901,
+              "conflict": 129
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 951100,
+          "local_median_ns": 0,
+          "max_variables": 289,
+          "max_clauses": 618,
+          "decisions": 422,
+          "conflicts": 202,
+          "implications": 16676,
+          "watch_visits": 55096,
+          "watch_moves": 12548,
+          "learned_clauses": 201,
+          "learned_literals": 429,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "write_verilog",
+          "median_ns": 2916100
+        }
+      ],
+      "word_cells": 10,
+      "bit_cells": 41,
+      "aig_ands": 4,
+      "aig_depth": 4,
+      "instances": 39,
+      "registers": 33,
+      "area": 153.0,
+      "proofs": 11,
+      "stage_decisions": 2867,
+      "local_decisions": 3,
+      "stage_conflicts": 1860,
+      "mapped_sha256": "5f5548bccfa1224ad9dd0bef56bbebb6400c27820903cb06d451abd9af53116a",
+      "verdict": "PASS: stream_stage W=32 accepted=262 sent=255 stalls=184 flushed=6",
+      "median_ms": 24.651,
+      "peak_kib": 5848,
+      "status": "pass"
+    },
+    "stream_stage_128": {
+      "rtl_sha256": "96b48b27a89441a97c6fd72db7aadf6b54722a4197b98a6c70637ad93854b264",
+      "bench_sha256": "ff6b9df49a116c655d5f7266e2808b5511820bb46cc62e7751585557cc421950",
+      "samples": [
+        {
+          "wall_ms": 90.918,
+          "rss_kib": 7076
+        },
+        {
+          "wall_ms": 90.005,
+          "rss_kib": 7124
+        },
+        {
+          "wall_ms": 90.071,
+          "rss_kib": 7040
+        }
+      ],
+      "profile": [
+        {
+          "command": "read_liberty",
+          "median_ns": 250800
+        },
+        {
+          "command": "read_verilog",
+          "median_ns": 11100
+        },
+        {
+          "command": "synth",
+          "median_ns": 173000
+        },
+        {
+          "command": "bitblast",
+          "median_ns": 5199500,
+          "propagation": {
+            "median_ns": 311200,
+            "calls": 1610,
+            "binary": {
+              "satisfied": 1867,
+              "moved": 0,
+              "implied": 2478,
+              "conflict": 528
+            },
+            "ternary": {
+              "satisfied": 2568,
+              "moved": 3359,
+              "implied": 6038,
+              "conflict": 270
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 1033700,
+          "local_median_ns": 0,
+          "max_variables": 1588,
+          "max_clauses": 3595,
+          "decisions": 812,
+          "conflicts": 798,
+          "implications": 9317,
+          "watch_visits": 17108,
+          "watch_moves": 3359,
+          "learned_clauses": 797,
+          "learned_literals": 940,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "const_prop",
+          "median_ns": 2963100,
+          "propagation": {
+            "median_ns": 385800,
+            "calls": 1062,
+            "binary": {
+              "satisfied": 1320,
+              "moved": 0,
+              "implied": 2069,
+              "conflict": 262
+            },
+            "ternary": {
+              "satisfied": 2950,
+              "moved": 3350,
+              "implied": 17352,
+              "conflict": 261
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 806800,
+          "local_median_ns": 0,
+          "max_variables": 1050,
+          "max_clauses": 2235,
+          "decisions": 539,
+          "conflicts": 523,
+          "implications": 19946,
+          "watch_visits": 27564,
+          "watch_moves": 3350,
+          "learned_clauses": 522,
+          "learned_literals": 658,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "dce",
+          "median_ns": 2879400,
+          "propagation": {
+            "median_ns": 302500,
+            "calls": 1062,
+            "binary": {
+              "satisfied": 1066,
+              "moved": 0,
+              "implied": 1941,
+              "conflict": 261
+            },
+            "ternary": {
+              "satisfied": 2440,
+              "moved": 3344,
+              "implied": 9469,
+              "conflict": 262
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 710900,
+          "local_median_ns": 0,
+          "max_variables": 1050,
+          "max_clauses": 2235,
+          "decisions": 539,
+          "conflicts": 523,
+          "implications": 11935,
+          "watch_visits": 18783,
+          "watch_moves": 3344,
+          "learned_clauses": 522,
+          "learned_literals": 658,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "hashing",
+          "median_ns": 2744000,
+          "propagation": {
+            "median_ns": 287100,
+            "calls": 1062,
+            "binary": {
+              "satisfied": 1066,
+              "moved": 0,
+              "implied": 1941,
+              "conflict": 261
+            },
+            "ternary": {
+              "satisfied": 2440,
+              "moved": 3344,
+              "implied": 9469,
+              "conflict": 262
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 665200,
+          "local_median_ns": 0,
+          "max_variables": 1050,
+          "max_clauses": 2235,
+          "decisions": 539,
+          "conflicts": 523,
+          "implications": 11935,
+          "watch_visits": 18783,
+          "watch_moves": 3344,
+          "learned_clauses": 522,
+          "learned_literals": 658,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "aig",
+          "median_ns": 13163500,
+          "propagation": {
+            "median_ns": 9050000,
+            "calls": 2350,
+            "binary": {
+              "satisfied": 239322,
+              "moved": 0,
+              "implied": 119099,
+              "conflict": 260
+            },
+            "ternary": {
+              "satisfied": 118483,
+              "moved": 198947,
+              "implied": 126579,
+              "conflict": 518
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 10537300,
+          "local_median_ns": 0,
+          "max_variables": 1053,
+          "max_clauses": 2240,
+          "decisions": 1572,
+          "conflicts": 778,
+          "implications": 246458,
+          "watch_visits": 803208,
+          "watch_moves": 198947,
+          "learned_clauses": 777,
+          "learned_literals": 1683,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "balance",
+          "median_ns": 3292600,
+          "propagation": {
+            "median_ns": 320700,
+            "calls": 1065,
+            "binary": {
+              "satisfied": 3218,
+              "moved": 0,
+              "implied": 2481,
+              "conflict": 266
+            },
+            "ternary": {
+              "satisfied": 6511,
+              "moved": 3604,
+              "implied": 6585,
+              "conflict": 257
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 743600,
+          "local_median_ns": 0,
+          "max_variables": 1056,
+          "max_clauses": 2245,
+          "decisions": 542,
+          "conflicts": 523,
+          "implications": 9591,
+          "watch_visits": 22922,
+          "watch_moves": 3604,
+          "learned_clauses": 522,
+          "learned_literals": 657,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "rewrite",
+          "median_ns": 4561400,
+          "propagation": {
+            "median_ns": 310600,
+            "calls": 1065,
+            "binary": {
+              "satisfied": 3218,
+              "moved": 0,
+              "implied": 2481,
+              "conflict": 266
+            },
+            "ternary": {
+              "satisfied": 6511,
+              "moved": 3604,
+              "implied": 6585,
+              "conflict": 257
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 777000,
+          "local_median_ns": 0,
+          "max_variables": 1056,
+          "max_clauses": 2245,
+          "decisions": 542,
+          "conflicts": 523,
+          "implications": 9591,
+          "watch_visits": 22922,
+          "watch_moves": 3604,
+          "learned_clauses": 522,
+          "learned_literals": 657,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "sweep",
+          "median_ns": 3497600,
+          "propagation": {
+            "median_ns": 262700,
+            "calls": 1078,
+            "binary": {
+              "satisfied": 2741,
+              "moved": 0,
+              "implied": 2505,
+              "conflict": 263
+            },
+            "ternary": {
+              "satisfied": 8592,
+              "moved": 3520,
+              "implied": 1799,
+              "conflict": 261
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 1,
+          "solver_median_ns": 896600,
+          "local_median_ns": 8500,
+          "max_variables": 1054,
+          "max_clauses": 2240,
+          "decisions": 554,
+          "conflicts": 524,
+          "implications": 4832,
+          "watch_visits": 19681,
+          "watch_moves": 3520,
+          "learned_clauses": 522,
+          "learned_literals": 653,
+          "nonchronological_jumps": 0,
+          "phases": {
+            "boundary": {
+              "calls": 1,
+              "median_ns": 4400
+            },
+            "cnf": {
+              "calls": 1,
+              "median_ns": 5600
+            },
+            "cones": {
+              "calls": 1,
+              "median_ns": 5100
+            },
+            "miter": {
+              "calls": 1,
+              "median_ns": 7900
+            },
+            "probe_setup": {
+              "calls": 1,
+              "median_ns": 900
+            },
+            "views": {
+              "calls": 1,
+              "median_ns": 12300
+            }
+          }
+        },
+        {
+          "command": "techmap",
+          "median_ns": 28361600,
+          "propagation": {
+            "median_ns": 18958400,
+            "calls": 4699,
+            "binary": {
+              "satisfied": 453188,
+              "moved": 0,
+              "implied": 211003,
+              "conflict": 527
+            },
+            "ternary": {
+              "satisfied": 301085,
+              "moved": 430019,
+              "implied": 282463,
+              "conflict": 1027
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 21800100,
+          "local_median_ns": 0,
+          "max_variables": 1058,
+          "max_clauses": 2250,
+          "decisions": 3145,
+          "conflicts": 1554,
+          "implications": 495024,
+          "watch_visits": 1679312,
+          "watch_moves": 430019,
+          "learned_clauses": 1552,
+          "learned_literals": 3454,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "stat",
+          "median_ns": 72000
+        },
+        {
+          "command": "equiv",
+          "median_ns": 12879700,
+          "propagation": {
+            "median_ns": 8943500,
+            "calls": 2352,
+            "binary": {
+              "satisfied": 241090,
+              "moved": 0,
+              "implied": 119190,
+              "conflict": 265
+            },
+            "ternary": {
+              "satisfied": 120513,
+              "moved": 199478,
+              "implied": 127458,
+              "conflict": 513
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 10311100,
+          "local_median_ns": 0,
+          "max_variables": 1057,
+          "max_clauses": 2250,
+          "decisions": 1574,
+          "conflicts": 778,
+          "implications": 247428,
+          "watch_visits": 808507,
+          "watch_moves": 199478,
+          "learned_clauses": 777,
+          "learned_literals": 1682,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "write_verilog",
+          "median_ns": 3448800
+        }
+      ],
+      "word_cells": 10,
+      "bit_cells": 137,
+      "aig_ands": 4,
+      "aig_depth": 4,
+      "instances": 135,
+      "registers": 129,
+      "area": 585.0,
+      "proofs": 11,
+      "stage_decisions": 10355,
+      "local_decisions": 3,
+      "stage_conflicts": 7044,
+      "mapped_sha256": "7ec10b629525c4818f19c9a0f329873be8a511f7821520871efa64fc2fca8025",
+      "verdict": "PASS: stream_stage W=128 accepted=262 sent=255 stalls=184 flushed=6",
+      "median_ms": 90.071,
+      "peak_kib": 7124,
+      "status": "pass"
+    },
+    "stream_stage_512": {
+      "rtl_sha256": "0a4a7d2ef630a8dbf926ea468bd0e8ac8f063783e29e20ed47dad8be4cb243a1",
+      "bench_sha256": "ff6b9df49a116c655d5f7266e2808b5511820bb46cc62e7751585557cc421950",
+      "samples": [
+        {
+          "wall_ms": 861.165,
+          "rss_kib": 12508
+        },
+        {
+          "wall_ms": 857.222,
+          "rss_kib": 12880
+        },
+        {
+          "wall_ms": 849.458,
+          "rss_kib": 12932
+        }
+      ],
+      "profile": [
+        {
+          "command": "read_liberty",
+          "median_ns": 221500
+        },
+        {
+          "command": "read_verilog",
+          "median_ns": 9100
+        },
+        {
+          "command": "synth",
+          "median_ns": 156500
+        },
+        {
+          "command": "bitblast",
+          "median_ns": 20901500,
+          "propagation": {
+            "median_ns": 1863700,
+            "calls": 6218,
+            "binary": {
+              "satisfied": 7147,
+              "moved": 0,
+              "implied": 10324,
+              "conflict": 2064
+            },
+            "ternary": {
+              "satisfied": 10184,
+              "moved": 12575,
+              "implied": 72854,
+              "conflict": 1038
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 4934300,
+          "local_median_ns": 0,
+          "max_variables": 6196,
+          "max_clauses": 13963,
+          "decisions": 3116,
+          "conflicts": 3102,
+          "implications": 86283,
+          "watch_visits": 116186,
+          "watch_moves": 12575,
+          "learned_clauses": 3101,
+          "learned_literals": 3628,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "const_prop",
+          "median_ns": 14581000,
+          "propagation": {
+            "median_ns": 3912800,
+            "calls": 4134,
+            "binary": {
+              "satisfied": 5064,
+              "moved": 0,
+              "implied": 8949,
+              "conflict": 1030
+            },
+            "ternary": {
+              "satisfied": 12102,
+              "moved": 12950,
+              "implied": 265800,
+              "conflict": 1029
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 5832700,
+          "local_median_ns": 0,
+          "max_variables": 4122,
+          "max_clauses": 8763,
+          "decisions": 2075,
+          "conflicts": 2059,
+          "implications": 276810,
+          "watch_visits": 306924,
+          "watch_moves": 12950,
+          "learned_clauses": 2058,
+          "learned_literals": 2578,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "dce",
+          "median_ns": 12628800,
+          "propagation": {
+            "median_ns": 2359800,
+            "calls": 4134,
+            "binary": {
+              "satisfied": 4042,
+              "moved": 0,
+              "implied": 8437,
+              "conflict": 1029
+            },
+            "ternary": {
+              "satisfied": 10056,
+              "moved": 12944,
+              "implied": 135997,
+              "conflict": 1030
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 4018100,
+          "local_median_ns": 0,
+          "max_variables": 4122,
+          "max_clauses": 8763,
+          "decisions": 2075,
+          "conflicts": 2059,
+          "implications": 146495,
+          "watch_visits": 173535,
+          "watch_moves": 12944,
+          "learned_clauses": 2058,
+          "learned_literals": 2578,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "hashing",
+          "median_ns": 12477300,
+          "propagation": {
+            "median_ns": 2375000,
+            "calls": 4134,
+            "binary": {
+              "satisfied": 4042,
+              "moved": 0,
+              "implied": 8437,
+              "conflict": 1029
+            },
+            "ternary": {
+              "satisfied": 10056,
+              "moved": 12944,
+              "implied": 135997,
+              "conflict": 1030
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 4068900,
+          "local_median_ns": 0,
+          "max_variables": 4122,
+          "max_clauses": 8763,
+          "decisions": 2075,
+          "conflicts": 2059,
+          "implications": 146495,
+          "watch_visits": 173535,
+          "watch_moves": 12944,
+          "learned_clauses": 2058,
+          "learned_literals": 2578,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "aig",
+          "median_ns": 186370000,
+          "propagation": {
+            "median_ns": 165761900,
+            "calls": 9262,
+            "binary": {
+              "satisfied": 3861449,
+              "moved": 0,
+              "implied": 1918178,
+              "conflict": 1028
+            },
+            "ternary": {
+              "satisfied": 1765885,
+              "moved": 3224297,
+              "implied": 2004002,
+              "conflict": 2054
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 175898800,
+          "local_median_ns": 0,
+          "max_variables": 4125,
+          "max_clauses": 8768,
+          "decisions": 6180,
+          "conflicts": 3082,
+          "implications": 3925264,
+          "watch_visits": 12776893,
+          "watch_moves": 3224297,
+          "learned_clauses": 3081,
+          "learned_literals": 6695,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "balance",
+          "median_ns": 14468600,
+          "propagation": {
+            "median_ns": 2157600,
+            "calls": 4137,
+            "binary": {
+              "satisfied": 36866,
+              "moved": 0,
+              "implied": 10177,
+              "conflict": 1034
+            },
+            "ternary": {
+              "satisfied": 50895,
+              "moved": 13972,
+              "implied": 75321,
+              "conflict": 1025
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 4012700,
+          "local_median_ns": 0,
+          "max_variables": 4128,
+          "max_clauses": 8773,
+          "decisions": 2078,
+          "conflicts": 2059,
+          "implications": 87559,
+          "watch_visits": 189290,
+          "watch_moves": 13972,
+          "learned_clauses": 2058,
+          "learned_literals": 2577,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "rewrite",
+          "median_ns": 15778000,
+          "propagation": {
+            "median_ns": 2155600,
+            "calls": 4137,
+            "binary": {
+              "satisfied": 36866,
+              "moved": 0,
+              "implied": 10177,
+              "conflict": 1034
+            },
+            "ternary": {
+              "satisfied": 50895,
+              "moved": 13972,
+              "implied": 75321,
+              "conflict": 1025
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 4090900,
+          "local_median_ns": 0,
+          "max_variables": 4128,
+          "max_clauses": 8773,
+          "decisions": 2078,
+          "conflicts": 2059,
+          "implications": 87559,
+          "watch_visits": 189290,
+          "watch_moves": 13972,
+          "learned_clauses": 2058,
+          "learned_literals": 2577,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "sweep",
+          "median_ns": 13875000,
+          "propagation": {
+            "median_ns": 991400,
+            "calls": 4150,
+            "binary": {
+              "satisfied": 9987,
+              "moved": 0,
+              "implied": 10007,
+              "conflict": 1031
+            },
+            "ternary": {
+              "satisfied": 34448,
+              "moved": 13504,
+              "implied": 6983,
+              "conflict": 1029
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 1,
+          "solver_median_ns": 3440800,
+          "local_median_ns": 9700,
+          "max_variables": 4126,
+          "max_clauses": 8768,
+          "decisions": 2090,
+          "conflicts": 2060,
+          "implications": 19054,
+          "watch_visits": 76989,
+          "watch_moves": 13504,
+          "learned_clauses": 2058,
+          "learned_literals": 2573,
+          "nonchronological_jumps": 0,
+          "phases": {
+            "boundary": {
+              "calls": 1,
+              "median_ns": 4700
+            },
+            "cnf": {
+              "calls": 1,
+              "median_ns": 6500
+            },
+            "cones": {
+              "calls": 1,
+              "median_ns": 9000
+            },
+            "miter": {
+              "calls": 1,
+              "median_ns": 8000
+            },
+            "probe_setup": {
+              "calls": 1,
+              "median_ns": 1700
+            },
+            "views": {
+              "calls": 1,
+              "median_ns": 18100
+            }
+          }
+        },
+        {
+          "command": "techmap",
+          "median_ns": 373327201,
+          "propagation": {
+            "median_ns": 327534100,
+            "calls": 18523,
+            "binary": {
+              "satisfied": 7222421,
+              "moved": 0,
+              "implied": 3329648,
+              "conflict": 2063
+            },
+            "ternary": {
+              "satisfied": 4579384,
+              "moved": 6970279,
+              "implied": 4522548,
+              "conflict": 4099
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 346802301,
+          "local_median_ns": 0,
+          "max_variables": 4130,
+          "max_clauses": 8778,
+          "decisions": 12361,
+          "conflicts": 6162,
+          "implications": 7858362,
+          "watch_visits": 26630442,
+          "watch_moves": 6970279,
+          "learned_clauses": 6160,
+          "learned_literals": 13801,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "stat",
+          "median_ns": 79900
+        },
+        {
+          "command": "equiv",
+          "median_ns": 178618001,
+          "propagation": {
+            "median_ns": 158790400,
+            "calls": 9264,
+            "binary": {
+              "satisfied": 3868229,
+              "moved": 0,
+              "implied": 1918341,
+              "conflict": 1033
+            },
+            "ternary": {
+              "satisfied": 1773879,
+              "moved": 3226364,
+              "implied": 2007385,
+              "conflict": 2049
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 168203301,
+          "local_median_ns": 0,
+          "max_variables": 4129,
+          "max_clauses": 8778,
+          "decisions": 6182,
+          "conflicts": 3082,
+          "implications": 3928810,
+          "watch_visits": 12797280,
+          "watch_moves": 3226364,
+          "learned_clauses": 3081,
+          "learned_literals": 6694,
+          "nonchronological_jumps": 1
+        },
+        {
+          "command": "write_verilog",
+          "median_ns": 4378600
+        }
+      ],
+      "word_cells": 10,
+      "bit_cells": 521,
+      "aig_ands": 4,
+      "aig_depth": 4,
+      "instances": 519,
+      "registers": 513,
+      "area": 2313.0,
+      "proofs": 11,
+      "stage_decisions": 40307,
+      "local_decisions": 3,
+      "stage_conflicts": 27780,
+      "mapped_sha256": "b94649992866bfbf3e2d4a0f4730694efdcd543cf9afc3eaa00b07cc4ef17ca7",
+      "verdict": "PASS: stream_stage W=512 accepted=262 sent=255 stalls=184 flushed=6",
+      "median_ms": 857.222,
+      "peak_kib": 12932,
+      "status": "pass"
+    },
+    "memory": {
+      "rtl_sha256": "3f7e899f0ae7aaaaa1a5f660beccf925c633693eec2afa8da6fc67fca7bce85a",
+      "bench_sha256": "2eecf7a639df9913a31bef11457ce60f39f9ba4afa6343eabc5248978d3340a1",
+      "samples": [
+        {
+          "wall_ms": 95.487,
+          "rss_kib": 7796
+        },
+        {
+          "wall_ms": 94.981,
+          "rss_kib": 7864
+        },
+        {
+          "wall_ms": 95.444,
+          "rss_kib": 7784
+        }
+      ],
+      "profile": [
+        {
+          "command": "read_liberty",
+          "median_ns": 224900
+        },
+        {
+          "command": "read_verilog",
+          "median_ns": 9200
+        },
+        {
+          "command": "synth",
+          "median_ns": 8737600,
+          "propagation": {
+            "median_ns": 2783400,
+            "calls": 5124,
+            "binary": {
+              "satisfied": 33695,
+              "moved": 0,
+              "implied": 17354,
+              "conflict": 279
+            },
+            "ternary": {
+              "satisfied": 80176,
+              "moved": 14133,
+              "implied": 37752,
+              "conflict": 668
+            },
+            "longer": {
+              "satisfied": 739,
+              "moved": 602,
+              "implied": 8,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 4392200,
+          "local_median_ns": 0,
+          "max_variables": 1146,
+          "max_clauses": 3395,
+          "decisions": 4177,
+          "conflicts": 947,
+          "implications": 56087,
+          "watch_visits": 185406,
+          "watch_moves": 14735,
+          "learned_clauses": 946,
+          "learned_literals": 2614,
+          "nonchronological_jumps": 77
+        },
+        {
+          "command": "bitblast",
+          "median_ns": 7785900,
+          "propagation": {
+            "median_ns": 2762100,
+            "calls": 5124,
+            "binary": {
+              "satisfied": 33695,
+              "moved": 0,
+              "implied": 17354,
+              "conflict": 279
+            },
+            "ternary": {
+              "satisfied": 80176,
+              "moved": 14133,
+              "implied": 37752,
+              "conflict": 668
+            },
+            "longer": {
+              "satisfied": 739,
+              "moved": 602,
+              "implied": 8,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 4218600,
+          "local_median_ns": 0,
+          "max_variables": 1146,
+          "max_clauses": 3395,
+          "decisions": 4177,
+          "conflicts": 947,
+          "implications": 56087,
+          "watch_visits": 185406,
+          "watch_moves": 14735,
+          "learned_clauses": 946,
+          "learned_literals": 2614,
+          "nonchronological_jumps": 77
+        },
+        {
+          "command": "const_prop",
+          "median_ns": 2944200,
+          "propagation": {
+            "median_ns": 700700,
+            "calls": 1221,
+            "binary": {
+              "satisfied": 5240,
+              "moved": 0,
+              "implied": 8788,
+              "conflict": 179
+            },
+            "ternary": {
+              "satisfied": 16660,
+              "moved": 4933,
+              "implied": 8135,
+              "conflict": 289
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 1159200,
+          "local_median_ns": 0,
+          "max_variables": 653,
+          "max_clauses": 1690,
+          "decisions": 753,
+          "conflicts": 468,
+          "implications": 17439,
+          "watch_visits": 44224,
+          "watch_moves": 4933,
+          "learned_clauses": 467,
+          "learned_literals": 902,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "dce",
+          "median_ns": 2657300,
+          "propagation": {
+            "median_ns": 553900,
+            "calls": 1191,
+            "binary": {
+              "satisfied": 5577,
+              "moved": 0,
+              "implied": 8503,
+              "conflict": 184
+            },
+            "ternary": {
+              "satisfied": 11161,
+              "moved": 4574,
+              "implied": 5425,
+              "conflict": 284
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 977500,
+          "local_median_ns": 0,
+          "max_variables": 614,
+          "max_clauses": 1588,
+          "decisions": 723,
+          "conflicts": 468,
+          "implications": 14420,
+          "watch_visits": 35708,
+          "watch_moves": 4574,
+          "learned_clauses": 467,
+          "learned_literals": 902,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "hashing",
+          "median_ns": 2237600,
+          "propagation": {
+            "median_ns": 378100,
+            "calls": 1127,
+            "binary": {
+              "satisfied": 3040,
+              "moved": 0,
+              "implied": 4813,
+              "conflict": 182
+            },
+            "ternary": {
+              "satisfied": 7585,
+              "moved": 3769,
+              "implied": 3791,
+              "conflict": 282
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 749800,
+          "local_median_ns": 0,
+          "max_variables": 562,
+          "max_clauses": 1504,
+          "decisions": 663,
+          "conflicts": 464,
+          "implications": 9068,
+          "watch_visits": 23462,
+          "watch_moves": 3769,
+          "learned_clauses": 463,
+          "learned_literals": 894,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "aig",
+          "median_ns": 6069800,
+          "propagation": {
+            "median_ns": 1464900,
+            "calls": 2009,
+            "binary": {
+              "satisfied": 24799,
+              "moved": 0,
+              "implied": 23995,
+              "conflict": 224
+            },
+            "ternary": {
+              "satisfied": 17670,
+              "moved": 26072,
+              "implied": 10933,
+              "conflict": 348
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 3148200,
+          "local_median_ns": 0,
+          "max_variables": 825,
+          "max_clauses": 2081,
+          "decisions": 1437,
+          "conflicts": 572,
+          "implications": 35501,
+          "watch_visits": 104041,
+          "watch_moves": 26072,
+          "learned_clauses": 571,
+          "learned_literals": 1346,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "balance",
+          "median_ns": 8565200,
+          "propagation": {
+            "median_ns": 2710300,
+            "calls": 2507,
+            "binary": {
+              "satisfied": 46231,
+              "moved": 0,
+              "implied": 54011,
+              "conflict": 198
+            },
+            "ternary": {
+              "satisfied": 11614,
+              "moved": 60298,
+              "implied": 7795,
+              "conflict": 359
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 4496000,
+          "local_median_ns": 0,
+          "max_variables": 1095,
+          "max_clauses": 2670,
+          "decisions": 1950,
+          "conflicts": 557,
+          "implications": 62365,
+          "watch_visits": 180506,
+          "watch_moves": 60298,
+          "learned_clauses": 556,
+          "learned_literals": 1192,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "rewrite",
+          "median_ns": 7753700,
+          "propagation": {
+            "median_ns": 1626500,
+            "calls": 1619,
+            "binary": {
+              "satisfied": 23596,
+              "moved": 0,
+              "implied": 36405,
+              "conflict": 195
+            },
+            "ternary": {
+              "satisfied": 4708,
+              "moved": 37628,
+              "implied": 2432,
+              "conflict": 259
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 2510100,
+          "local_median_ns": 0,
+          "max_variables": 1089,
+          "max_clauses": 2652,
+          "decisions": 1165,
+          "conflicts": 454,
+          "implications": 39293,
+          "watch_visits": 105223,
+          "watch_moves": 37628,
+          "learned_clauses": 453,
+          "learned_literals": 762,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "sweep",
+          "median_ns": 6345600,
+          "propagation": {
+            "median_ns": 1610500,
+            "calls": 1619,
+            "binary": {
+              "satisfied": 23596,
+              "moved": 0,
+              "implied": 36405,
+              "conflict": 195
+            },
+            "ternary": {
+              "satisfied": 4708,
+              "moved": 37628,
+              "implied": 2432,
+              "conflict": 259
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 2483900,
+          "local_median_ns": 0,
+          "max_variables": 1089,
+          "max_clauses": 2652,
+          "decisions": 1165,
+          "conflicts": 454,
+          "implications": 39293,
+          "watch_visits": 105223,
+          "watch_moves": 37628,
+          "learned_clauses": 453,
+          "learned_literals": 762,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "techmap",
+          "median_ns": 24916600,
+          "propagation": {
+            "median_ns": 3090400,
+            "calls": 3596,
+            "binary": {
+              "satisfied": 48174,
+              "moved": 0,
+              "implied": 60745,
+              "conflict": 411
+            },
+            "ternary": {
+              "satisfied": 17096,
+              "moved": 67913,
+              "implied": 10943,
+              "conflict": 607
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 2,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 5654900,
+          "local_median_ns": 0,
+          "max_variables": 1089,
+          "max_clauses": 2652,
+          "decisions": 2578,
+          "conflicts": 1018,
+          "implications": 72709,
+          "watch_visits": 205889,
+          "watch_moves": 67913,
+          "learned_clauses": 1016,
+          "learned_literals": 2041,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "stat",
+          "median_ns": 69800
+        },
+        {
+          "command": "equiv",
+          "median_ns": 6719400,
+          "propagation": {
+            "median_ns": 1855100,
+            "calls": 2097,
+            "binary": {
+              "satisfied": 33755,
+              "moved": 0,
+              "implied": 26765,
+              "conflict": 184
+            },
+            "ternary": {
+              "satisfied": 24571,
+              "moved": 30161,
+              "implied": 15980,
+              "conflict": 384
+            },
+            "longer": {
+              "satisfied": 0,
+              "moved": 0,
+              "implied": 0,
+              "conflict": 0
+            }
+          },
+          "queries": 1,
+          "sat": 0,
+          "local_queries": 0,
+          "solver_median_ns": 3631200,
+          "local_median_ns": 0,
+          "max_variables": 871,
+          "max_clauses": 2195,
+          "decisions": 1529,
+          "conflicts": 568,
+          "implications": 43338,
+          "watch_visits": 131800,
+          "watch_moves": 30161,
+          "learned_clauses": 567,
+          "learned_literals": 1270,
+          "nonchronological_jumps": 0
+        },
+        {
+          "command": "write_verilog",
+          "median_ns": 3009500
+        }
+      ],
+      "word_cells": 43,
+      "bit_cells": 211,
+      "aig_ands": 182,
+      "aig_depth": 6,
+      "instances": 141,
+      "registers": 72,
+      "area": 461.75,
+      "proofs": 12,
+      "stage_decisions": 20317,
+      "local_decisions": 0,
+      "stage_conflicts": 6917,
+      "mapped_sha256": "242d4e58ddcea24a9987db3b87be50e42d8586bb068a5690cabccc0c86da7622",
+      "verdict": "PASS: memory 136 reads, 8 collisions",
+      "median_ms": 95.444,
+      "peak_kib": 7864,
+      "status": "pass"
+    }
+  },
+  "profiler_sha256": "509e596cfb3103c8680b049aff89aec22066d56c3aa650ce4fabe4adac49585b"
+}

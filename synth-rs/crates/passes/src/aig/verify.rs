@@ -280,6 +280,7 @@ pub(super) fn compare_cones(
     left: &Aig,
     right: &Aig,
     limits: Limits,
+    timer: &mut crate::equiv::sat::profile::SweepTimer,
 ) -> Result<(ProofStats, Option<Vec<bool>>), AigError> {
     use crate::equiv::Verdict;
     if left.inputs != right.inputs {
@@ -307,9 +308,11 @@ pub(super) fn compare_cones(
     });
     let a = View::new(&layout, left)?;
     let b = View::new(&layout, right)?;
+    timer.mark("views");
     let mut pair = Boundary::new(&a.net, &b.net)?;
     pair.simulation_probes = true;
-    let check = pair.check(limits).map_err(|mut e| {
+    timer.mark("boundary");
+    let check = pair.check_timed(limits, timer).map_err(|mut e| {
         e.message = format!("sweep candidate: {}", e.message);
         e
     })?;
@@ -327,6 +330,7 @@ pub(super) fn compare_cones(
             if simulate(left, &assignment)? == simulate(right, &assignment)? {
                 return Err(error("sweep witness failed cone replay"));
             }
+            timer.mark("cone_replay");
             Some(assignment)
         }
     };

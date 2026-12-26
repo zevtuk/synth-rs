@@ -1,4 +1,4 @@
-use super::{error, Cnf, Lit, Solver, State, Stats};
+use super::{error, profile, Cnf, Lit, Solver, State, Stats};
 use ir::BitError;
 
 /// Deterministic budgets for one search. Exhaustion returns E_LIMIT.
@@ -61,8 +61,25 @@ pub(in crate::equiv) fn solve_with_probes(
     limits: Limits,
     plans: impl Iterator<Item = Probe>,
 ) -> Result<Report, BitError> {
-    let mut solver = Solver::new(cnf);
-    let outcome = solver.search(limits, plans)?;
+    let start = profile::start();
+    let mut solver = Solver::initialize_solver(cnf, start.is_some());
+    let result = solver.search(limits, plans);
+    if let Some(start) = start {
+        profile::record(profile::Query {
+            elapsed: start.elapsed(),
+            variables: cnf.variable_count(),
+            clauses: cnf.clauses().len(),
+            stats: solver.stats(),
+            propagation: solver.propagation.unwrap(),
+            limits,
+            outcome: match &result {
+                Ok(Outcome::Sat(_)) => "SAT",
+                Ok(Outcome::Unsat) => "UNSAT",
+                Err(error) => error.code,
+            },
+        });
+    }
+    let outcome = result?;
     Ok(Report {
         outcome,
         stats: solver.stats(),

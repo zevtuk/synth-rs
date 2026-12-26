@@ -1,0 +1,330 @@
+{
+  "schema": 1,
+  "cpu": "AMD Ryzen 9 3900X 12-Core Processor",
+  "python": "3.14.4",
+  "revision": "58838b41de95c7c5742e64a799ac845c8599c728",
+  "compiler_changes": "M crates/cli/src/main.rs\n M crates/cli/tests/pipeline.rs\n M crates/passes/src/equiv/sat/mod.rs\n M crates/passes/src/equiv/sat/search.rs\n?? crates/cli/src/profile.rs\n?? crates/passes/src/equiv/sat/profile.rs",
+  "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+  "cargo": "cargo 1.101.0 (6b5fa4792 2026-12-16)",
+  "vvp": "Icarus Verilog runtime version 14.0 (devel) (s20260301-1388-g904417064-dirty)",
+  "iverilog": "Icarus Verilog version 14.0 (devel) (s20260301-1388-g904417064-dirty)",
+  "system": "Linux",
+  "machine": "x86_64",
+  "kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "cli_sha256": "4d174378d95f4a253b9dad2afb1c76ced88a41349752757c8943a689471257d0",
+  "manifest_sha256": "a3c631a24db024f9880eaa507beb9421f3be924c457b572b01571c3ee164ce1b",
+  "runner_sha256": "632ee556d57a64fbfc6bbaa893757cc5e6d2342c5b1aea47463d294239e9dad9",
+  "lib_sha256": "d66eb10be6f626d93bbd0f010c40225dbe5816b48e23ff9f84b69d1b669461c1",
+  "models_sha256": "001f1e2368522c2fac4a8fcf026e8e5808a8c545e1a50102a229fb2885bb9de0",
+  "flow": "read_liberty ../educational.lib; read_verilog input.sv; synth; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v",
+  "repeats": 3,
+  "timeout_s": 60,
+  "cases": {
+    "arbiter_8": {
+      "rtl_sha256": "304695dd7c3db4670604e787238ae376bed0e13b3dbf0fdf03551ff551ddde2d",
+      "bench_sha256": "4e84185a92257955f679fbd817293a9fce2dc8ce3b494bc5c1a4f768bc95d2e2",
+      "samples": [
+        {
+          "wall_ms": 20.936,
+          "rss_kib": 5792
+        },
+        {
+          "wall_ms": 20.421,
+          "rss_kib": 5876
+        },
+        {
+          "wall_ms": 21.184,
+          "rss_kib": 5672
+        }
+      ],
+      "word_cells": 7,
+      "bit_cells": 74,
+      "aig_ands": 17,
+      "aig_depth": 7,
+      "instances": 19,
+      "registers": 0,
+      "area": 19.75,
+      "proofs": 11,
+      "stage_decisions": 1751,
+      "local_decisions": 63,
+      "stage_conflicts": 547,
+      "mapped_sha256": "6d8cc4ea389e6ec306bc3ef45fd8999e6d3670f0b58cb3dc5abfce5eaff290f2",
+      "verdict": "PASS: arbiter W=8 checks=274",
+      "median_ms": 20.936,
+      "peak_kib": 5876,
+      "status": "pass"
+    },
+    "arbiter_32": {
+      "rtl_sha256": "a3b4cf1e5a5f431b5ba0766fc90557abaa3589e4305aba8f40bad802bdabf177",
+      "bench_sha256": "4e84185a92257955f679fbd817293a9fce2dc8ce3b494bc5c1a4f768bc95d2e2",
+      "samples": [
+        {
+          "wall_ms": 95.957,
+          "rss_kib": 6632
+        },
+        {
+          "wall_ms": 94.137,
+          "rss_kib": 6752
+        },
+        {
+          "wall_ms": 93.972,
+          "rss_kib": 6752
+        }
+      ],
+      "word_cells": 7,
+      "bit_cells": 314,
+      "aig_ands": 77,
+      "aig_depth": 31,
+      "instances": 89,
+      "registers": 0,
+      "area": 94.0,
+      "proofs": 11,
+      "stage_decisions": 8695,
+      "local_decisions": 1997,
+      "stage_conflicts": 2291,
+      "mapped_sha256": "5631439df866b4c0dec3e965fd65c8b3771f2843994ebd1cc58cddeb8655f1e1",
+      "verdict": "PASS: arbiter W=32 checks=322",
+      "median_ms": 94.137,
+      "peak_kib": 6752,
+      "status": "pass"
+    },
+    "arbiter_128": {
+      "rtl_sha256": "e4fbac7f77eb87e8583c86d86d61e63d457a0f6e147ea3d4c0ae436c4dc3ecf7",
+      "bench_sha256": "4e84185a92257955f679fbd817293a9fce2dc8ce3b494bc5c1a4f768bc95d2e2",
+      "samples": [
+        {
+          "wall_ms": 1122.858,
+          "rss_kib": 10228
+        },
+        {
+          "wall_ms": 1237.138,
+          "rss_kib": 10104
+        },
+        {
+          "wall_ms": 1122.549,
+          "rss_kib": 10352
+        }
+      ],
+      "word_cells": 7,
+      "bit_cells": 1274,
+      "aig_ands": 317,
+      "aig_depth": 127,
+      "instances": 369,
+      "registers": 0,
+      "area": 392.0,
+      "proofs": 11,
+      "stage_decisions": 35901,
+      "local_decisions": 35946,
+      "stage_conflicts": 9035,
+      "mapped_sha256": "36455159e9ecd7e0dbb1afbe77670aca23fbdd74a1643b8d1e7f918e155e8c7d",
+      "verdict": "PASS: arbiter W=128 checks=514",
+      "median_ms": 1122.858,
+      "peak_kib": 10352,
+      "status": "pass"
+    },
+    "arbiter_256": {
+      "rtl_sha256": "5f756d3b68bdcf3959d861b04056aa7cda96b8f942ef963dfb7afd95fad0c64c",
+      "bench_sha256": "4e84185a92257955f679fbd817293a9fce2dc8ce3b494bc5c1a4f768bc95d2e2",
+      "samples": [
+        {
+          "wall_ms": 4375.425,
+          "rss_kib": 15056
+        },
+        {
+          "wall_ms": 4367.961,
+          "rss_kib": 15184
+        },
+        {
+          "wall_ms": 4366.289,
+          "rss_kib": 15184
+        }
+      ],
+      "word_cells": 7,
+      "bit_cells": 2554,
+      "aig_ands": 637,
+      "aig_depth": 255,
+      "instances": 742,
+      "registers": 0,
+      "area": 789.25,
+      "proofs": 11,
+      "stage_decisions": 72188,
+      "local_decisions": 145251,
+      "stage_conflicts": 18024,
+      "mapped_sha256": "a8b6e2c76d7dbf1e0e0169515e31b349b546c5b604ae19d91a42395923b03523",
+      "verdict": "PASS: arbiter W=256 checks=770",
+      "median_ms": 4367.961,
+      "peak_kib": 15184,
+      "status": "pass"
+    },
+    "stream_stage_8": {
+      "rtl_sha256": "513f409938a691d14c4bd793c56e11d58406b1d091954a73b38c0538043568b9",
+      "bench_sha256": "ff6b9df49a116c655d5f7266e2808b5511820bb46cc62e7751585557cc421950",
+      "samples": [
+        {
+          "wall_ms": 14.816,
+          "rss_kib": 5512
+        },
+        {
+          "wall_ms": 14.364,
+          "rss_kib": 5672
+        },
+        {
+          "wall_ms": 14.867,
+          "rss_kib": 5480
+        }
+      ],
+      "word_cells": 10,
+      "bit_cells": 17,
+      "aig_ands": 4,
+      "aig_depth": 4,
+      "instances": 15,
+      "registers": 9,
+      "area": 45.0,
+      "proofs": 11,
+      "stage_decisions": 995,
+      "local_decisions": 3,
+      "stage_conflicts": 564,
+      "mapped_sha256": "df96cb810f89241dfc8d6f7d350c124cf07abdaa524eb21d6de59611ab4a1000",
+      "verdict": "PASS: stream_stage W=8 accepted=262 sent=255 stalls=184 flushed=6",
+      "median_ms": 14.816,
+      "peak_kib": 5672,
+      "status": "pass"
+    },
+    "stream_stage_32": {
+      "rtl_sha256": "9b7614af0e8fbf60063af749947511f6269bbf0be7b6cb82fa22b310d7ec9b05",
+      "bench_sha256": "ff6b9df49a116c655d5f7266e2808b5511820bb46cc62e7751585557cc421950",
+      "samples": [
+        {
+          "wall_ms": 23.233,
+          "rss_kib": 5668
+        },
+        {
+          "wall_ms": 22.874,
+          "rss_kib": 5632
+        },
+        {
+          "wall_ms": 23.004,
+          "rss_kib": 5736
+        }
+      ],
+      "word_cells": 10,
+      "bit_cells": 41,
+      "aig_ands": 4,
+      "aig_depth": 4,
+      "instances": 39,
+      "registers": 33,
+      "area": 153.0,
+      "proofs": 11,
+      "stage_decisions": 2867,
+      "local_decisions": 3,
+      "stage_conflicts": 1860,
+      "mapped_sha256": "5f5548bccfa1224ad9dd0bef56bbebb6400c27820903cb06d451abd9af53116a",
+      "verdict": "PASS: stream_stage W=32 accepted=262 sent=255 stalls=184 flushed=6",
+      "median_ms": 23.004,
+      "peak_kib": 5736,
+      "status": "pass"
+    },
+    "stream_stage_128": {
+      "rtl_sha256": "96b48b27a89441a97c6fd72db7aadf6b54722a4197b98a6c70637ad93854b264",
+      "bench_sha256": "ff6b9df49a116c655d5f7266e2808b5511820bb46cc62e7751585557cc421950",
+      "samples": [
+        {
+          "wall_ms": 83.294,
+          "rss_kib": 7432
+        },
+        {
+          "wall_ms": 82.108,
+          "rss_kib": 7332
+        },
+        {
+          "wall_ms": 81.809,
+          "rss_kib": 7200
+        }
+      ],
+      "word_cells": 10,
+      "bit_cells": 137,
+      "aig_ands": 4,
+      "aig_depth": 4,
+      "instances": 135,
+      "registers": 129,
+      "area": 585.0,
+      "proofs": 11,
+      "stage_decisions": 10355,
+      "local_decisions": 3,
+      "stage_conflicts": 7044,
+      "mapped_sha256": "7ec10b629525c4818f19c9a0f329873be8a511f7821520871efa64fc2fca8025",
+      "verdict": "PASS: stream_stage W=128 accepted=262 sent=255 stalls=184 flushed=6",
+      "median_ms": 82.108,
+      "peak_kib": 7432,
+      "status": "pass"
+    },
+    "stream_stage_512": {
+      "rtl_sha256": "0a4a7d2ef630a8dbf926ea468bd0e8ac8f063783e29e20ed47dad8be4cb243a1",
+      "bench_sha256": "ff6b9df49a116c655d5f7266e2808b5511820bb46cc62e7751585557cc421950",
+      "samples": [
+        {
+          "wall_ms": 784.176,
+          "rss_kib": 13004
+        },
+        {
+          "wall_ms": 763.659,
+          "rss_kib": 13008
+        },
+        {
+          "wall_ms": 775.81,
+          "rss_kib": 12944
+        }
+      ],
+      "word_cells": 10,
+      "bit_cells": 521,
+      "aig_ands": 4,
+      "aig_depth": 4,
+      "instances": 519,
+      "registers": 513,
+      "area": 2313.0,
+      "proofs": 11,
+      "stage_decisions": 40307,
+      "local_decisions": 3,
+      "stage_conflicts": 27780,
+      "mapped_sha256": "b94649992866bfbf3e2d4a0f4730694efdcd543cf9afc3eaa00b07cc4ef17ca7",
+      "verdict": "PASS: stream_stage W=512 accepted=262 sent=255 stalls=184 flushed=6",
+      "median_ms": 775.81,
+      "peak_kib": 13008,
+      "status": "pass"
+    },
+    "memory": {
+      "rtl_sha256": "3f7e899f0ae7aaaaa1a5f660beccf925c633693eec2afa8da6fc67fca7bce85a",
+      "bench_sha256": "2eecf7a639df9913a31bef11457ce60f39f9ba4afa6343eabc5248978d3340a1",
+      "samples": [
+        {
+          "wall_ms": 88.552,
+          "rss_kib": 7656
+        },
+        {
+          "wall_ms": 89.718,
+          "rss_kib": 7656
+        },
+        {
+          "wall_ms": 88.804,
+          "rss_kib": 7656
+        }
+      ],
+      "word_cells": 43,
+      "bit_cells": 211,
+      "aig_ands": 182,
+      "aig_depth": 6,
+      "instances": 141,
+      "registers": 72,
+      "area": 461.75,
+      "proofs": 12,
+      "stage_decisions": 20317,
+      "local_decisions": 0,
+      "stage_conflicts": 6917,
+      "mapped_sha256": "242d4e58ddcea24a9987db3b87be50e42d8586bb068a5690cabccc0c86da7622",
+      "verdict": "PASS: memory 136 reads, 8 collisions",
+      "median_ms": 88.804,
+      "peak_kib": 7656,
+      "status": "pass"
+    }
+  }
+}

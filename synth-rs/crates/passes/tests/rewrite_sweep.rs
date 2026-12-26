@@ -241,3 +241,62 @@ fn four_leaf_factoring_and_empty_graphs() {
     assert_eq!(rewrite(&empty).unwrap().0, empty);
     assert_eq!(sweep(&empty).unwrap().0, empty);
 }
+
+#[test]
+fn sweep_includes_representative_only_sources_and_preserves_full_proof() {
+    let mut b = AigBuilder::new("union");
+    let [_, a, _, extra, _, x] = ports(&mut b);
+    // The earlier cone uses an extra input. Both roots compute a & x.
+    let p = b.and(a, extra).unwrap();
+    let q = b.and(a, !extra).unwrap();
+    let recovered = !b.and(!p, !q).unwrap();
+    let earlier = b.and(recovered, x).unwrap();
+    let later = b.and(a, x).unwrap();
+    b.add_output("earlier", earlier).unwrap();
+    b.add_output("later", later).unwrap();
+    let g = b.finish().unwrap();
+    let (out, stats) = sweep(&g).unwrap();
+    let check = stats.checks.iter().find(|c| c.node == later.node).unwrap();
+    assert_eq!(check.representative, earlier);
+    assert_eq!(check.verdict, SweepVerdict::Merged);
+    assert_eq!(check.proof_stats.sources, 3);
+    assert_eq!(stats.proof_stats.sources, 6);
+    equivalent(&g, &out);
+}
+
+#[test]
+fn sweep_expands_sparse_witnesses_before_original_graph_replay() {
+    let mut b = AigBuilder::new("sparse");
+    let xs = ports::<64>(&mut b);
+    let mut y = xs[1];
+    for &x in xs.iter().skip(3).step_by(2) {
+        y = b.and(y, x).unwrap();
+    }
+    b.add_output("rare", y).unwrap();
+    let g = b.finish().unwrap();
+    let (out, stats) = sweep(&g).unwrap();
+    assert_eq!(g, out);
+    let last = stats.checks.iter().find(|c| c.node == y.node).unwrap();
+    assert_eq!(last.proof_stats.sources, 32);
+    for check in stats.checks {
+        let SweepVerdict::Rejected { assignment } = check.verdict else {
+            panic!("different prefixes merged")
+        };
+        assert_eq!(assignment.len(), 64);
+        assert!(assignment.iter().step_by(2).all(|v| !v));
+        let value = |node: NodeId| match node.0 {
+            0 => false,
+            1..=64 => assignment[node.0 as usize - 1],
+            i => assignment
+                .iter()
+                .skip(1)
+                .step_by(2)
+                .take(i as usize - 63)
+                .all(|&x| x),
+        };
+        assert_ne!(
+            value(check.node),
+            value(check.representative.node) ^ check.representative.neg
+        );
+    }
+}

@@ -7,7 +7,10 @@ use super::{
     AigStats,
 };
 use crate::{
-    equiv::{error, sat::Limits},
+    equiv::{
+        error,
+        sat::{profile::SweepTimer, Limits},
+    },
     ProofStats, ProofStatus,
 };
 use ir::{Aig, AigError, Literal, NodeId};
@@ -66,6 +69,26 @@ fn signatures(g: &Aig) -> Vec<u64> {
     values
 }
 
+// Both cones must share one ordered boundary. A source outside their
+// combined transitive fanin cannot affect either value. Qs are independent
+// sources here, just like port bits. Walk the validated DAG backwards.
+fn shared_leaves(g: &Aig, a: NodeId, b: NodeId) -> Vec<NodeId> {
+    let mut needed = vec![false; g.node_count()];
+    needed[a.0 as usize] = true;
+    needed[b.0 as usize] = true;
+    for n in g.and_nodes.iter().rev() {
+        if needed[n.id.0 as usize] {
+            needed[n.a.node.0 as usize] = true;
+            needed[n.b.node.0 as usize] = true;
+        }
+    }
+    g.inputs
+        .iter()
+        .map(|p| p.node)
+        .filter(|id| needed[id.0 as usize])
+        .collect()
+}
+
 pub fn sweep(g: &Aig) -> Result<(Aig, SweepStats), AigError> {
     sweep_with_limits(g, Limits::default())
 }
@@ -74,7 +97,6 @@ pub fn sweep(g: &Aig) -> Result<(Aig, SweepStats), AigError> {
 /// A failed query aborts the entire pass, including earlier substitutions.
 pub fn sweep_with_limits(g: &Aig, limits: Limits) -> Result<(Aig, SweepStats), AigError> {
     g.validate()?;
-    let leaves: Vec<_> = g.inputs.iter().map(|p| p.node).collect();
     let words = signatures(g);
     let phase = |i: usize| words[i] & 1 != 0;
     let mut initial = BTreeMap::new();
@@ -107,10 +129,19 @@ pub fn sweep_with_limits(g: &Aig, limits: Limits) -> Result<(Aig, SweepStats), A
             node: id,
             neg: phase(i) ^ phase(j),
         };
+        let mut timer = SweepTimer::start();
+        let leaves = shared_leaves(g, n.id, id);
         let left = cone(g, Literal::positive(n.id), &leaves)?;
         let right = cone(g, representative, &leaves)?;
-        let (proof_stats, witness) = compare_cones(&left, &right, limits)?;
-        let verdict = if let Some(assignment) = witness {
+        timer.mark("cones");
+        let (proof_stats, witness) = compare_cones(&left, &right, limits, &mut timer)?;
+        let verdict = if let Some(local) = witness {
+            // Validated input node IDs are 1..=inputs.len(). Complete unused
+            // inputs deterministically before replay and class refinement.
+            let mut assignment = vec![false; g.inputs.len()];
+            for (id, value) in leaves.iter().zip(local) {
+                assignment[id.0 as usize - 1] = value;
+            }
             let v = node_values(g, &assignment);
             if v[i] == (v[j] ^ representative.neg) {
                 return Err(error("sweep witness failed original graph replay"));
@@ -124,6 +155,7 @@ pub fn sweep_with_limits(g: &Aig, limits: Limits) -> Result<(Aig, SweepStats), A
                     classes[k] = new_class;
                 }
             }
+            timer.mark("refine");
             SweepVerdict::Rejected { assignment }
         } else {
             replace[i] = Some(representative);

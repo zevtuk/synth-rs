@@ -180,6 +180,11 @@ decisions, implied assignments including root units, watch visits,
 watch moves and conflicts across all branches. Backtracking preserves
 the counters and watch positions.
 
+Binary clauses always watch both literals. Ternary clauses test only
+the unique unwatched literal for replacement. Larger clauses use a
+linear scan. The [M10 propagation profile](../../../docs/synth-rs/M10.md#m107--sat-propagation-profile)
+groups visits by clause width and outcome, including learned clauses.
+
 Run
 `cargo test --locked -p passes --lib equiv::sat -- --nocapture` to compare
 watched propagation with the full-scan reference.
@@ -381,7 +386,10 @@ node with a possibly inverted earlier representative. A pair miter must
 return UNSAT before recording a merge. A SAT assignment must replay on
 both cones and the original graph. It splits the class for subsequent
 candidates. `s.checks` retains both types of evidence. The assignment
-order is `rewritten.inputs`. Source nodes and state identities remain
+order is `rewritten.inputs`. Local `proof_stats.sources` counts only the
+inputs reachable from either candidate root, including arbitrary Qs.
+Omitted positions receive false before original-graph replay. The final
+proof retains the full boundary. Source nodes and state identities remain
 independent. The number of merges can differ from the change in AND
 count because rebuilding also simplifies gates and prunes dead fanins.
 

@@ -12,6 +12,7 @@ state, setup, test results, recovery and a prompt for a new session.
 
 | If you want to… | Read |
 |---|---|
+| Review Phase 2 performance and known limits | [M10 measurements and handoff](docs/synth-rs/M10.md#m1010--handoff) |
 | Build and run the CLI | [Workspace README](synth-rs/README.md) |
 | Understand why the compiler is designed this way | [Decision record](docs/synth-rs/DESIGN_DECISIONS.md) |
 | Check milestone status | [Handoff](docs/synth-rs/RESUME.md) |

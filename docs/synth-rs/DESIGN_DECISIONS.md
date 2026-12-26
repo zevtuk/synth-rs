@@ -1,4 +1,4 @@
-# Design decisions through M9.10
+# Design decisions through M10.10
 
 [Resume guide](RESUME.md) · [M3 completion](M3_REMAINING.md) · [Curriculum](CURRICULUM.md) · [IR contract](IR_SPEC.md)
 
@@ -766,7 +766,65 @@ results. ABC can exit zero for a mismatch, so check its verdict text.
 [Production gaps](m9/production-gaps.md) remain open. M9 changes no
 synthesis semantics, IR version or test requirements.
 
-## 12. Rules for extensions
+## 12. M10 · Phase 2 benchmarks and profiling
+
+### M10.1–2 · Benchmark baseline
+
+The [measurement contract](M10.md) fixes a release CLI flow and library.
+The [runner](../../synth-rs/benchmarks/run.py) keeps the usual SAT limits
+and checks the emitted designs against self-checking Icarus benches.
+Record failures separately and preserve raw samples. CLI wall time
+includes proof work. Compare within a workload family and use separate
+pass measurements before attributing costs to any particular algorithm.
+The suite adds no compiler dependency or serialized IR field.
+
+### M10.3–4 · Opt-in profiling
+
+Time command invocations and nested searches separately. Keep timing
+out of proof reports and IR equality. A scoped collector on the calling
+thread observes the common SAT entry point, including errors. It stores
+statistics without keeping models or CNFs alive. Profile memory scales
+with the number of searches in one command. If search moves to worker
+threads, propagate the collection scope explicitly. Only the fixed
+benchmark flow assigns roles to queries based on their order. Validate
+these roles against the ordinary command reports and preserve raw logs.
+See [measurements and trace format](M10.md#m103--command-timings).
+
+### M10.5–6 · Sweep candidate cost and source selection
+
+[Phase measurements](M10.md#m105--sweep-cost-breakdown) showed repeated
+input processing across bit views, boundary matching, miters and CNF.
+Use the ordered union of both roots' transitive input dependencies.
+Retain arbitrary Qs on the same basis as primary inputs. A candidate
+can only merge after UNSAT. Expand a local witness with false for
+unobserved inputs and replay it on the entire original graph before
+refinement. This choice can change subsequent candidates and local
+search counters. Whole-graph proofs and budgets remain intact.
+
+### M10.7–8 · SAT propagation
+
+[Watch visit counts](M10.md#m107--sat-propagation-profile) showed
+binary and ternary clauses dominate all nine cases. Keep both in the
+existing watch lists to retain deterministic propagation and reason
+order. Binary clauses can read the other literal directly. Ternary
+clauses can inspect the unique third position. Retain the general
+replacement scan for longer clauses. Compare ordered per-query work
+and outcomes with profiling enabled, and measure wall time separately
+with profiling disabled. No IR or search budget changes.
+
+### M10.9–10 · Additional workloads and evidence review
+
+Compare the original algorithms, reduced sweep inputs alone and both
+optimizations under the same instrumentation. Balance run order and
+require identical mapped bytes on completed cases. Preserve evidence
+for the two tag comparisons blocked at bitblast. Both failed at
+identical budgets before and after optimization. Record unknowns
+separately and reject unexpected outcomes. The [handoff](M10.md#m1010--handoff)
+retains both changes and identifies long-clause work as a follow-up.
+The [offline audit](../../synth-rs/benchmarks/audit.py) checks archived
+evidence separately from fresh release builds and simulations.
+
+## 13. Rules for extensions
 
 Use the [IR contract](IR_SPEC.md) for invariants and versioning.
 The document version is `0.2.0-draft` and the IR version is `0.2`.

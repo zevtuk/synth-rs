@@ -1,6 +1,7 @@
 //! Script interface to the word, bit, AIG and mapped synthesis pipeline.
 mod aig;
 mod mapped;
+mod profile;
 mod sequential;
 mod timing;
 use passes::equiv::sat::Limits;
@@ -17,11 +18,12 @@ synth-rs - Rust RTL synthesis tool (word, bit, AIG and standard-cell mapping)
 USAGE:
     synth-rs -h | --help
     synth-rs --version
-    synth-rs -p \"<script>\"
+    synth-rs [--profile] -p \"<script>\"
 
 OPTIONS:
     -h, --help       Print this usage information
     --version        Print version information
+    --profile        Report command and SAT query timings to stderr
     -p <script>      Execute semicolon-separated commands
 
 COMMANDS:
@@ -107,8 +109,9 @@ fn run(args: &[String]) -> i32 {
                 eprintln!("error: E_CLI: -p requires exactly one script argument");
                 return 2;
             }
-            execute_script(&args[1])
+            execute_script(&args[1], false)
         }
+        "--profile" if args.len() == 3 && args[1] == "-p" => execute_script(&args[2], true),
         other => {
             if other.starts_with('-') {
                 eprintln!("error: E_CLI: unknown option '{}'", other);
@@ -121,21 +124,26 @@ fn run(args: &[String]) -> i32 {
     }
 }
 
-fn execute_script(script: &str) -> i32 {
+fn execute_script(script: &str, profile: bool) -> i32 {
     let mut design = Design::default();
-    let mut saw_statement = false;
+    let mut index = 0;
     for raw in script.split(';') {
         let line = raw.trim();
         if line.is_empty() {
             continue;
         }
-        saw_statement = true;
-        if let Err(err) = execute_command(line, &mut design) {
+        index += 1;
+        let result = if profile {
+            profile::command(index, line, &mut design)
+        } else {
+            execute_command(line, &mut design)
+        };
+        if let Err(err) = result {
             eprintln!("error: {}", err);
             return 1;
         }
     }
-    if !saw_statement {
+    if index == 0 {
         eprintln!("error: E_CLI: empty script");
         return 1;
     }

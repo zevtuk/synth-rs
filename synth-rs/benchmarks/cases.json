@@ -1,0 +1,5 @@
+[
+  {"top":"arbiter", "rtl":"benchmarks/arbiter.sv", "bench":"benchmarks/tb_arbiter.sv", "widths":[8,32,128,256]},
+  {"top":"stream_stage", "rtl":"benchmarks/stream_stage.sv", "bench":"benchmarks/tb_stream_stage.sv", "widths":[8,32,128,512]},
+  {"top":"memory", "rtl":"examples/memory.sv", "bench":"examples/tb_memory.sv"}
+]
