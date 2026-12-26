@@ -1,0 +1,31 @@
+Design and_gate
+255e98ec3510af722a4887e6960a196f003377b8
+techmap: library timed instances 2 bits 4 registers 0 area 1.5 proof Equivalent (UNSAT)
+report_area: library timed instances 2 registers 0 total 1.5 library units
+equiv: bitblast -> active mapped proof Equivalent (UNSAT)
+write_verilog: wrote 'mapped.v' (248 bytes)
+No SDC applied. This combinational example has no clock input. No timing verdict.
+Icarus reference and mapped outputs match
+PASS: tb_and_gate
+bench.sv:43: $finish called at 4000 (1ps)
+Solving problem with 26 variables and 62 clauses..
+SAT proof finished - no model found: SUCCESS!
+======== ABC command line "cec reference.blif mapped.blif"
+Networks are equivalent after structural hashing.  Time =     0.00 sec
+Negative control with OR2 replacing NAND2
+ERROR: Called with -verify and proof did fail!
+======== ABC command line "cec reference.blif mapped.blif"
+Networks are NOT EQUIVALENT.  Time =     0.00 sec
+INPUT: a_i = 1'h0, b_i = 1'h0.  OUTPUT: y_o = 1'h0 (reference), y_o = 1'h1 (mapped).
+Verification failed for at least 1 outputs:  y_o
+Output y_o: Value in Network1 = 0. Value in Network2 = 1.
+Input pattern:  a_i=0 b_i=0
+0 synth.log
+0 rtl.compile.log
+0 rtl.log
+0 mapped.compile.log
+0 mapped.log
+0 yosys.log
+0 abc.log
+1 negative/yosys.log (expected nonzero)
+0 negative/abc.log (expected mismatch)

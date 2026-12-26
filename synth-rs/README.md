@@ -205,3 +205,17 @@ datapath, mixed combinational logic, generated bank, port aliases with ties and 
 interface. The script builds the release CLI unless `SYNTH_RS` points
 to an existing binary. Release mode speeds up the multiplier proofs.
 Simulation evidence applies to the exercised vectors and traces.
+
+## Independent handoff checks
+
+Run `scripts/m9_handoff.sh` from this workspace with Yosys, yosys-abc,
+Icarus and the [listed build tools](../docs/synth-rs/M9.md#reproduction-and-regression-review)
+available. This separate check creates two packages under a fresh
+`build/m9.*` directory. It independently compares the exported designs
+with the reference RTL, simulates both, and checks that injected faults
+are detected. It is separate from the Cargo test count.
+
+Read the [capability matrix and proof assumptions](../docs/synth-rs/M9.md)
+before reusing either example. The sequential comparison shares arbitrary
+initial Q and checks one transition. The clockless example carries no
+timing verdict. Neither package qualifies a production flow.

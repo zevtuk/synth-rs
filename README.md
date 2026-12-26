@@ -2,6 +2,11 @@
 
 An educational SystemVerilog-to-ASIC synthesis compiler in Rust.
 
+[M9 handoff and verification evidence](docs/synth-rs/M9.md) includes
+two replayable RTL-to-mapped logic checks. The examples use synthetic
+cells. [Production and signoff work](docs/synth-rs/m9/production-gaps.md)
+remains open.
+
 **[Start here to resume development](docs/synth-rs/RESUME.md)** — checkout
 state, setup, test results, recovery and a prompt for a new session.
 

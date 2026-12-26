@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Document status | Draft, updated through M8.10 |
+| Document status | Draft, updated through M9.10 |
 | Document version | `0.2.0-draft` |
 | Serialized envelope version | `ir_version: "0.2"` |
 | Companion curriculum | [`CURRICULUM.md`](CURRICULUM.md) |
@@ -43,7 +43,7 @@ testbench.
 
 ### 1.2 Status
 
-This draft includes contracts through M8.10 and planned timing targets.
+This draft includes contracts through M8.10 and the M9 handoff evidence.
 The M0 status in section 9 is historical. Use the [handoff guide](RESUME.md)
 and [M7 evidence](M7.md) for tested capabilities and commands.
 
@@ -1586,6 +1586,15 @@ reports the worst n checks (default five). `optimize_timing` compares
 the incumbent and k=2–4 covers by maximum worst slack then minimum area.
 The CLI preserves normalized constraints as `// SDC ` comments on mapped
 Verilog output. The [M8 notes](M8.md) record commands and evidence.
+
+### 9.11 M9 handoff evidence
+
+The [handoff review](M9.md) records independent checks on two exported
+designs. These checks use the reference source and emitted Verilog with
+functional cell models. They supplement the section 8 proof obligations
+for the named examples only. The [production gap register](m9/production-gaps.md)
+lists outstanding external checks. M9 adds no serialized fields or CLI
+commands.
 
 ## 10. Assumptions and conformance checklist
 

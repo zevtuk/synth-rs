@@ -1,4 +1,4 @@
-# Design decisions through M8.10
+# Design decisions through M9.10
 
 [Resume guide](RESUME.md) · [M3 completion](M3_REMAINING.md) · [Curriculum](CURRICULUM.md) · [IR contract](IR_SPEC.md)
 
@@ -750,7 +750,23 @@ is limited to these area-based covers. The [harness](../../synth-rs/scripts/timi
 checks one improvement and one unchanged result, including constraint
 round-trip and RTL and mapped simulations.
 
-## 11. Rules for extensions
+## 11. M9 · Independent handoff review
+
+The internal SAT chain ends at the mapped IR. The [M9 harness](../../synth-rs/scripts/m9_handoff.sh)
+reads actual emitted bytes with Yosys and the functional cell models.
+The combinational example also runs ABC on Yosys-generated BLIF. The
+single-register example cuts the one matched Q and compares D, clock
+and outputs over all binary inputs and shared states. No initialization
+is assumed. This is a fixture-specific state correspondence.
+
+The [evidence index](M9.md) preserves two frozen packages with inputs,
+commands, raw logs, status codes and checksums. Fault injections run in
+isolated copies so their failures are distinguishable from the accepted
+results. ABC can exit zero for a mismatch, so check its verdict text.
+[Production gaps](m9/production-gaps.md) remain open. M9 changes no
+synthesis semantics, IR version or test requirements.
+
+## 12. Rules for extensions
 
 Use the [IR contract](IR_SPEC.md) for invariants and versioning.
 The document version is `0.2.0-draft` and the IR version is `0.2`.

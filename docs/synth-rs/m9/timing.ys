@@ -1,0 +1,41 @@
+# Fixture-specific one-step proof. Both modules must have one rising-edge bit.
+# Hide internal aliases before exposing q so both cuts have exactly one Q input.
+# Keep q, y and the new clock and D outputs for the SAT comparison.
+read_verilog -sv reference.sv
+prep -flatten -top timing
+check -assert
+select -assert-count 1 t:$dff
+select -assert-count 1 t:$dff r:WIDTH=1 %i
+select -assert-count 1 t:$dff r:CLK_POLARITY=1'1 %i
+rename -hide w:*
+opt_clean -purge
+expose -evert-dff timing/w:q timing/t:$dff
+opt_clean
+select -assert-none t:$dff
+select -assert-count 1 timing/i:q.q
+select -assert-count 4 timing/o:*
+rename timing gold
+design -stash gold
+
+read_verilog -sv cells.v mapped.v
+prep -flatten -top timing
+check -assert
+select -assert-count 1 t:$dff
+select -assert-count 1 t:$dff r:WIDTH=1 %i
+select -assert-count 1 t:$dff r:CLK_POLARITY=1'1 %i
+rename -hide w:*
+opt_clean -purge
+expose -evert-dff timing/w:q timing/t:$dff
+opt_clean
+select -assert-none t:$dff
+select -assert-count 1 timing/i:q.q
+select -assert-count 4 timing/o:*
+rename timing gate
+design -copy-from gold gold
+miter -equiv -make_outputs -flatten gold gate proof
+hierarchy -top proof
+check -assert
+select -assert-count 1 proof/i:in_q.q
+select -assert-count 4 proof/o:gold_*
+select -assert-count 4 proof/o:gate_*
+sat -verify -prove trigger 0 -show-inputs -show-outputs

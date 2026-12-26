@@ -1,7 +1,21 @@
 # Start here after clearing the chat
 
-**2026-12-26 · M8.1–M8.10 complete.** Run Git at
-the root and Cargo in `synth-rs/`. Find the M8 commit with `git log -1 --oneline --grep="^Complete M8"`.
+**2026-12-26 · M9.1–M9.10 complete.** Run Git at
+the root and Cargo in `synth-rs/`. The frozen M9 packages use the M8 compiler at `255e98e`.
+Find the review commit with `git log -1 --oneline --grep="^Complete M9"`.
+
+The [M9 review and evidence index](M9.md) closes the planned curriculum.
+Yosys proved the exported `and_gate` truth function and the `timing`
+one-step relation for arbitrary matched Q. ABC also checked the translated
+AND gate. Both fault injections were detected. The [production gap register](m9/production-gaps.md)
+explains why these results cannot authorize a tape-out. No follow-on
+milestone is defined.
+
+Use [reproduction instructions](M9.md#reproduction-and-regression-review)
+to inspect or regenerate the frozen examples. Do not substitute a new run
+for the archived one without recording its provenance and verdicts.
+
+## M8 timing baseline
 
 [M8 results and reproduction commands](M8.md) cover the seven-cell
 timed library, SDC subset, single-clock pre-layout setup analysis,
@@ -9,10 +23,6 @@ area and verified remapping. The [CLI guide](../../synth-rs/README.md#pre-layout
 shows how to run the examples. For `timing_remap` the selected cover
 improved worst slack from −0.092 to +0.048 ns and reduced area from
 7 to 5.5 library units. No hold analysis or signoff is claimed.
-
-Next is [M9, tape-out boundary and handoff documentation](CURRICULUM.md#m9---tape-out-boundary-and-handoff-documentation).
-Review [IR §§7.1–5](IR_SPEC.md#71-technology-library-model-techlib)
-and the evidence below before starting on request.
 
 ## M7 sequential baseline
 
@@ -74,7 +84,7 @@ retains the bit layout for port grouping and clock identity.
 
 Read [design decisions](DESIGN_DECISIONS.md), [M3 acceptance criteria](M3_REMAINING.md),
 the milestone in [the curriculum](CURRICULUM.md) and [IR contracts](IR_SPEC.md)
-§§2, 5–8 and 9.4–10. Review the working tree and rerun the checks below.
+§§2, 5–8 and 9.4–11. Review the working tree and rerun the checks below.
 
 ## Confirm you have the right files
 
@@ -106,6 +116,7 @@ ls synth-rs/crates/passes/tests/{bitblast,cnf,equiv,optimize,support/mod}.rs
 | `78ea650` | M5 SAT-verified AIG optimization and simulation |
 | `6ab948d` | M6 SAT-verified standard-cell mapping and structural Verilog |
 | `06cdcd6` | M7 register normalization, one-hot recoding and synchronous arrays |
+| `255e98e` | M8 timed Liberty, SDC, setup and SAT-verified remapping |
 
 ### Optional local recovery copy
 
@@ -203,6 +214,7 @@ crates/sv-frontend/tests/regress.sh
 scripts/diff_test.sh
 scripts/sequential_test.sh
 scripts/timing_test.sh
+scripts/m9_handoff.sh
 cargo fmt --all -- --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 git diff --check
@@ -216,7 +228,10 @@ PASS and compares logs. The default suite also simulates mapped Verilog
 with educational cell models on six fixtures. The optional source, bench
 and top arguments select a custom eight-form run.
 `SYNTH_RS` overrides the binary. Generated artifacts belong under the
-workspace's ignored `build/` and `target/` directories.
+workspace's ignored `build/` and `target/` directories. The curated
+[M9 evidence](m9/) preserves the two reviewed snapshots separately.
+The standalone M9 script also needs Yosys, yosys-abc and GNU archive
+and checksum utilities. Its checks are outside Cargo's test total.
 
 ## Verification baseline at handoff
 
@@ -494,10 +509,10 @@ requiring both cover and full proofs in each case. Entries are instances
 
 ## Reading order
 
-1. [Design decisions and implementation map](DESIGN_DECISIONS.md) records the outcomes and rationale through M8.10.
+1. [Design decisions and implementation map](DESIGN_DECISIONS.md) records the outcomes and rationale through M9.10.
 2. [M3 completion notes](M3_REMAINING.md) retain the original acceptance criteria.
 3. [Curriculum](CURRICULUM.md) §§1–5, 7–10 give the learning plan, research topics, milestone briefs, reading list and non-goals.
-4. [IR specification](IR_SPEC.md) §§1–8 and 9.4–10 define the contracts. Its M0 status paragraphs are historical.
+4. [IR specification](IR_SPEC.md) §§1–8 and 9.4–11 define the contracts. Its M0 status paragraphs are historical.
 5. [Workspace usage](../../synth-rs/README.md), [frontend grammar](../../synth-rs/crates/sv-frontend/SUBSET.md), [elaboration](../../synth-rs/crates/elaborate/README.md) and [passes](../../synth-rs/crates/passes/README.md) give the implementation details.
 
 Refresh this checkpoint when milestone status, test counts, commits or

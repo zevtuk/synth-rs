@@ -1,0 +1,23 @@
+# Read and flatten the source and mapped design in separate namespaces.
+read_verilog -sv reference.sv
+prep -flatten -top and_gate
+check -assert
+simplemap
+write_blif reference.blif
+rename and_gate gold
+design -stash gold
+
+read_verilog -sv cells.v mapped.v
+prep -flatten -top and_gate
+check -assert
+simplemap
+write_blif mapped.blif
+rename and_gate gate
+design -copy-from gold gold
+
+miter -equiv -make_outputs -flatten gold gate proof
+hierarchy -top proof
+check -assert
+select -assert-count 1 proof/o:gold_y_o
+select -assert-count 1 proof/o:gate_y_o
+sat -verify -prove trigger 0 -show-inputs -show-outputs

@@ -1,0 +1,117 @@
+$ cargo build --workspace --locked
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+$ cargo fmt --all -- --check
+$ cargo clippy --workspace --all-targets --locked -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.09s
+$ crates/sv-frontend/tests/regress.sh
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/build/sv-frontend/d10cb8edd8692877/out/sv_frontend-d10cb8edd8692877)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/corpus.rs (target/debug/build/sv-frontend/55fcd80072fa3210/out/corpus-55fcd80072fa3210)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/expressions.rs (target/debug/build/sv-frontend/9ba9ae386c2c268c/out/expressions-9ba9ae386c2c268c)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+     Running tests/hierarchy.rs (target/debug/build/sv-frontend/c838a8cbae4b352b/out/hierarchy-c838a8cbae4b352b)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/lexer.rs (target/debug/build/sv-frontend/0a4b00fe7285f4ff/out/lexer-0a4b00fe7285f4ff)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/modules.rs (target/debug/build/sv-frontend/f778043a76a49808/out/modules-f778043a76a49808)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+   Doc-tests sv_frontend
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+PASS: 6 files accepted by both parsers, 14 expected frontend failures
+$ cargo test --release --workspace --locked -- --include-ignored --nocapture
+    Finished `release` profile [optimized] target(s) in 0.03s
+     Running unittests src/lib.rs (target/release/build/elaborate/4119cef4c5dfa4f5/out/elaborate-4119cef4c5dfa4f5)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/analysis.rs (target/release/build/elaborate/f55fa348da43c378/out/analysis-f55fa348da43c378)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/hierarchy.rs (target/release/build/elaborate/2976182da701d457/out/hierarchy-2976182da701d457)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/icarus.rs (target/release/build/elaborate/066180ed8a513ff4/out/icarus-066180ed8a513ff4)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+     Running tests/lowering.rs (target/release/build/elaborate/c1312d061578e694/out/lowering-c1312d061578e694)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/sequential.rs (target/release/build/elaborate/1052b4ee6becbe05/out/sequential-1052b4ee6becbe05)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target/release/build/emit/fc7d432ac8c6fe19/out/emit-fc7d432ac8c6fe19)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target/release/build/ir/b8365c32087d75a6/out/ir-b8365c32087d75a6)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/aig.rs (target/release/build/ir/b66ff147ba5b6b4c/out/aig-b66ff147ba5b6b4c)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/bit.rs (target/release/build/ir/3dfa25234a9777e2/out/bit-3dfa25234a9777e2)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/word.rs (target/release/build/ir/b9a1c278c5a0b070/out/word-b9a1c278c5a0b070)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running unittests src/lib.rs (target/release/build/passes/8efea80b09d810a4/out/passes-8efea80b09d810a4)
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/aig.rs (target/release/build/passes/e6ef129f0c4413a5/out/aig-e6ef129f0c4413a5)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.27s
+     Running tests/balance.rs (target/release/build/passes/e6d661d40ca348c7/out/balance-e6d661d40ca348c7)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/benchmarks.rs (target/release/build/passes/ce7044dee8835967/out/benchmarks-ce7044dee8835967)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/bitblast.rs (target/release/build/passes/a43ad19d347340d7/out/bitblast-a43ad19d347340d7)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+     Running tests/cnf.rs (target/release/build/passes/15f05944270f5d4a/out/cnf-15f05944270f5d4a)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/cover.rs (target/release/build/passes/f405924484ff9f0a/out/cover-f405924484ff9f0a)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/equiv.rs (target/release/build/passes/c40cf7eb1d47832c/out/equiv-c40cf7eb1d47832c)
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+     Running tests/mapped.rs (target/release/build/passes/762809e23ab1f457/out/mapped-762809e23ab1f457)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/memory.rs (target/release/build/passes/d69a0e85df9ef97e/out/memory-d69a0e85df9ef97e)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+     Running tests/optimize.rs (target/release/build/passes/873d9690ed010d21/out/optimize-873d9690ed010d21)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+     Running tests/rewrite_sweep.rs (target/release/build/passes/52ade2383b43da32/out/rewrite_sweep-52ade2383b43da32)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/sequential.rs (target/release/build/passes/b93fa0bc74d32f38/out/sequential-b93fa0bc74d32f38)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running tests/techmap.rs (target/release/build/passes/51224c7bf8f2d57e/out/techmap-51224c7bf8f2d57e)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target/release/build/sv-frontend/993ce5db1d6f7970/out/sv_frontend-993ce5db1d6f7970)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/corpus.rs (target/release/build/sv-frontend/126dfeb3b2a90319/out/corpus-126dfeb3b2a90319)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/expressions.rs (target/release/build/sv-frontend/fb3806d42c384643/out/expressions-fb3806d42c384643)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/hierarchy.rs (target/release/build/sv-frontend/739ae1eb69c3305b/out/hierarchy-739ae1eb69c3305b)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/lexer.rs (target/release/build/sv-frontend/0c42196a7733f956/out/lexer-0c42196a7733f956)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/modules.rs (target/release/build/sv-frontend/d2105cd3bb199c1d/out/modules-d2105cd3bb199c1d)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/main.rs (target/release/build/synth-rs-cli/e78a4bc8ca3979e0/out/synth_rs-e78a4bc8ca3979e0)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/pipeline.rs (target/release/build/synth-rs-cli/0e1fa75211033fb5/out/pipeline-0e1fa75211033fb5)
+PASS: timing_test
+PASS: sequential_test
+PASS: diff_test
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.65s
+     Running unittests src/lib.rs (target/release/build/techlib/6e64111a097f100c/out/techlib-6e64111a097f100c)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/graph.rs (target/release/build/techlib/903285648aca499c/out/graph-903285648aca499c)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/library.rs (target/release/build/techlib/9c524924d05ce968/out/library-9c524924d05ce968)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/mapped.rs (target/release/build/techlib/64f8d2904ad4fb6b/out/mapped-64f8d2904ad4fb6b)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/simulation.rs (target/release/build/techlib/3ac5615382ac9d4f/out/simulation-3ac5615382ac9d4f)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running tests/timing.rs (target/release/build/techlib/fb233fa0ffc2591c/out/timing-fb233fa0ffc2591c)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests elaborate
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+   Doc-tests emit
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests ir
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+   Doc-tests passes
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests sv_frontend
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests techlib
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
