@@ -25,6 +25,8 @@ pub enum SymbolKind {
 
 #[derive(Debug, Clone)]
 pub struct Symbol {
+    pub(crate) split: Option<usize>,
+    pub(crate) array: bool,
     pub kind: SymbolKind,
     pub span: SourceSpan,
     pub ty: Option<Type>,
@@ -117,6 +119,7 @@ impl Scope {
                 &p.name,
                 ty.and_then(|t| t.signed),
                 ty.map_or(&[][..], |t| &t.dimensions[..]),
+                None,
             ));
         }
         locals.collect_items(&m.items, &mut params, &mut signals)?;
@@ -172,11 +175,17 @@ impl Scope {
         Ok(scope)
     }
 
+    pub(crate) fn mark_split(&mut self, name: &str, index: usize) {
+        self.symbols.get_mut(name).unwrap().split = Some(index);
+    }
+
     pub(crate) fn bind_index(&mut self, name: &Name<'_>, value: i32) {
         let constant = Constant::new((value as u32).into(), Type::INT);
         self.symbols.insert(
             name.kind.into(),
             Symbol {
+                split: None,
+                array: false,
                 kind: SymbolKind::Localparam,
                 span: name.span.clone(),
                 ty: Some(Type::INT),
@@ -200,24 +209,45 @@ impl Scope {
                 }
                 Item::Net(n) => {
                     self.declare(&n.name, SymbolKind::Net(n.net_kind))?;
-                    signals.push((&n.name, n.signed, &n.dimensions[..]));
+                    let array = if n.net_kind == NetKind::Wire {
+                        n.unpacked.as_deref()
+                    } else {
+                        None
+                    };
+                    signals.push((&n.name, n.signed, &n.dimensions[..], array));
                 }
                 Item::Genvar(n) => self.declare(n, SymbolKind::Genvar)?,
                 Item::Instance(i) => self.declare(&i.instance_name, SymbolKind::Instance)?,
-                Item::Assign(_) | Item::Always(_) | Item::Generate(_) => {}
+                Item::Error(_) | Item::Assign(_) | Item::Always(_) | Item::Generate(_) => {}
             }
         }
         Ok(())
     }
 
     fn resolve_signals(&mut self, signals: Vec<SignalDecl<'_>>) -> Result<()> {
-        for (name, signed, dims) in signals {
-            let (width, dimensions) = self.dimensions(dims)?;
+        for (name, signed, dims, array) in signals {
+            let (mut width, mut dimensions) = self.dimensions(dims)?;
+            if let Some(range) = array {
+                if signed == Some(true) {
+                    return Err(Error::at(
+                        "E_UNSUPPORTED",
+                        &range.span,
+                        "signed unpacked wire elements",
+                    ));
+                }
+                let (count, mut outer) = self.dimensions(std::slice::from_ref(range))?;
+                width = width
+                    .checked_mul(count)
+                    .filter(|&w| w <= MAX_WIDTH)
+                    .ok_or_else(|| limit(&range.span))?;
+                dimensions.insert(0, outer.pop().unwrap());
+            }
             let symbol = self.symbols.get_mut(name.kind).expect("declared signal");
             symbol.ty = Some(Type {
                 width,
                 signed: signed.unwrap_or(false),
             });
+            symbol.array = array.is_some();
             symbol.dimensions = dimensions;
         }
         Ok(())
@@ -244,6 +274,8 @@ impl Scope {
         self.symbols.insert(
             name.kind.to_owned(),
             Symbol {
+                split: None,
+                array: false,
                 kind,
                 span: name.span.clone(),
                 ty: None,
@@ -470,7 +502,12 @@ fn references(e: &Expr<'_>, visit: &mut impl FnMut(&str, &SourceSpan) -> Result<
     Ok(())
 }
 
-type SignalDecl<'a> = (&'a Name<'a>, Option<bool>, &'a [ast::PackedRange<'a>]);
+type SignalDecl<'a> = (
+    &'a Name<'a>,
+    Option<bool>,
+    &'a [ast::PackedRange<'a>],
+    Option<&'a ast::PackedRange<'a>>,
+);
 
 // An explicit region does not introduce a lexical scope.
 pub(crate) fn region_items<'a>(

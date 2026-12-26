@@ -42,6 +42,8 @@ fn every_binary_operator_pair_obeys_precedence_and_left_associativity() {
         ("+", Add, 9),
         ("-", Sub, 9),
         ("*", Mul, 10),
+        ("/", Div, 10),
+        ("**", Pow, 11),
     ];
     for (a, first, p) in operators {
         for (b, second, q) in operators {
@@ -206,9 +208,7 @@ fn syntax_errors_point_at_unexpected_token_or_eof() {
 
 #[test]
 fn unsupported_expressions_report_diagnostics() {
-    for src in [
-        "a / b", "a ** b", "a % b", "a === b", "4'b10xz", "f(a)", "top.a",
-    ] {
+    for src in ["a % b", "a === b", "4'b10xz", "f(a)", "top.a"] {
         assert_eq!(
             parse_expr("bad.sv", src).unwrap_err().code,
             ErrorCode::Unsupported,

@@ -25,6 +25,7 @@ pub struct Literal<'a> {
 pub enum TokenKind<'a> {
     Ident,
     Keyword,
+    StringLiteral,
     Number(Literal<'a>),
     Symbol,
     Timescale,

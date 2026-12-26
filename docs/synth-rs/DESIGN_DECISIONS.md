@@ -1,4 +1,4 @@
-# Design decisions through M12
+# Design decisions through M13
 
 [Resume guide](RESUME.md) · [M3 completion](M3_REMAINING.md) · [Curriculum](CURRICULUM.md) · [IR contract](IR_SPEC.md)
 
@@ -906,7 +906,22 @@ startup and comparison windows, including the fixed width input in
 the bounded bitmap query. Keep the 16-workload M11 suite separate
 from corpus coverage and compare the archived mappings directly.
 
-## 15. Rules for extensions
+## 15. M13 · Generated hardware
+
+[M13](M13.md) keeps the external corpus, educational cells, timeouts
+and per-query proof limits fixed. Fold division and power before IR
+construction. Lower static continuous drivers to individual signals so
+that ordinary validation detects overlaps, missing inputs and cycles.
+Separate unsigned wire arrays from clocked memory. Treat a wire
+declaration assignment as a driver and reject variable initialization.
+
+Preserve blocking order except where independent unsigned one-bit
+addends can be reassociated modulo the accumulator width. Add extreme
+input weights to the SAT decision heuristic. A full proof remains
+mandatory. Check all three additional mappings against the original RTL
+with separate simulation and unconstrained combinational miters.
+
+## 16. Rules for extensions
 
 Use the [IR contract](IR_SPEC.md) for invariants and versioning.
 The document version is `0.2.0-draft` and the IR version is `0.2`.

@@ -234,7 +234,7 @@ impl Lower {
     }
 
     fn reset_values(
-        &self,
+        &mut self,
         stmt: &Stmt<'_>,
         out: &mut BTreeMap<SignalId, (Value, String)>,
     ) -> Result<bool> {
@@ -316,6 +316,13 @@ impl Lower {
                     self.schedule(no, updates)?;
                 }
                 self.merge_updates(sel, yes, updates, &stmt.span)?;
+            }
+            S::For(_) => {
+                return Err(Error::at(
+                    "E_UNSUPPORTED",
+                    &stmt.span,
+                    "loop requires always_comb",
+                ))
             }
             S::Case { selector, items } => {
                 let (arms, fallback) =

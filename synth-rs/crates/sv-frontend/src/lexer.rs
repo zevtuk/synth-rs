@@ -53,7 +53,7 @@ fn ident_byte(b: u8) -> bool {
 const SYMBOLS: &[&str] = &[
     ">>>", "<<<", "++", "--", "+=", "-=", "+:", "-:", "<<", ">>", "<=", ">=", "==", "!=", "&&",
     "||", "~&", "~|", "~^", "^~", "(", ")", "[", "]", "{", "}", ",", ";", ":", ".", "#", "@", "?",
-    "=", "+", "-", "*", "&", "|", "^", "~", "!", "<", ">",
+    "=", "+", "-", "**", "*", "/", "&", "|", "^", "~", "!", "<", ">",
 ];
 
 impl<'a> Lexer<'a> {
@@ -134,9 +134,26 @@ impl<'a> Lexer<'a> {
             self.time_value()?;
             return Ok(Some(TokenKind::Timescale));
         }
+        if first == b'"' {
+            self.take(1);
+            let length = self
+                .rest
+                .bytes()
+                .take_while(|b| !matches!(b, b'"' | b'\n' | b'\r' | b'\\'))
+                .count();
+            self.take(length);
+            if !self.rest.starts_with('"') {
+                return Err((
+                    Unsupported,
+                    "expected a simple single-line diagnostic string",
+                ));
+            }
+            self.take(1);
+            return Ok(Some(TokenKind::StringLiteral));
+        }
         if first == b'$' {
             return match self.run(ident_byte) {
-                "$clog2" => Ok(Some(TokenKind::Keyword)),
+                "$clog2" | "$error" => Ok(Some(TokenKind::Keyword)),
                 _ => Err((Unsupported, "unsupported system task or function")),
             };
         }
@@ -150,7 +167,7 @@ impl<'a> Lexer<'a> {
                 .number()
                 .map(|literal| Some(TokenKind::Number(literal)));
         }
-        for op in ["===", "!==", "==?", "!=?", "**", "(*", "/", "%"] {
+        for op in ["===", "!==", "==?", "!=?", "(*", "%"] {
             if s.starts_with(op) {
                 self.take(op.len());
                 return Err((Unsupported, "unsupported operator or attribute"));

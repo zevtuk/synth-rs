@@ -1,7 +1,20 @@
 # Start here after clearing the chat
 
-**2026-12-26 · M12 complete.** Run Git
-at the root and Cargo in `synth-rs/`. The M12 measurements use the M11
+**2026-12-26 · M13 complete.** Run Git at the root and Cargo in
+`synth-rs/`. The [M13 handoff](M13.md) measures working-tree changes
+on M12 commit `0c68e7d`. Twelve of 17 original tops map, including
+cc_onehot, priority_encoder and cc_popcount. All nine M12 mappings
+retain their hashes. Five blockers remain in initial state and preprocessing.
+The curriculum ends at M13. No M14 scope has been chosen.
+
+Run `python3 -B benchmarks/audit_m13.py` offline. Fresh native checks
+use `python3 -B benchmarks/m13.py` with Icarus, Yosys including Slang,
+and yosys-abc on PATH. All 302 Rust tests, 39 Python tests and M10–13
+audits passed. The 96 M11 regression trials matched.
+
+## M12 handoff baseline
+
+The M12 measurements use the M11
 base `37ae713` plus the compiler changes in this milestone.
 
 [M12](M12.md) freezes 17 unmodified external tops from five upstream
@@ -40,9 +53,7 @@ See the [formal assumptions](M12.md#independent-formal-boundary).
 regression trials. Run `python3 -B benchmarks/audit_m12.py` offline.
 Fresh compatibility runs also require Yosys on PATH.
 
-The curriculum currently ends at M12.
-Keep the 17 original tops, eight recorded language gaps, educational
-library and proof budgets as the comparison baseline.
+M13 retains the 17 original tops, educational library and proof budgets.
 
 ## M11 handoff baseline
 
@@ -371,7 +382,7 @@ For the [current tag proofs](M11.md#m118--production-tag-proofs), run
 `cargo test --release --locked -p passes --lib tag_tests -- --nocapture --test-threads=1`.
 Run `python3 -B benchmarks/tag_search.py` for the M11.3–4 release
 study including the expensive structural baselines. The Python suite
-now has 29 tests. See [M11.5](M11.md#m115--long-clause-propagation)
+had 29 tests at M11. See [M11.5](M11.md#m115--long-clause-propagation)
 for the learning comparison and counter replay.
 
 ## Verification baseline at handoff
@@ -650,7 +661,7 @@ requiring both cover and full proofs in each case. Entries are instances
 
 ## Reading order
 
-1. [Design decisions and implementation map](DESIGN_DECISIONS.md) records the outcomes and rationale through M12.
+1. [Design decisions and implementation map](DESIGN_DECISIONS.md) records the outcomes and rationale through M13.
 2. [M3 completion notes](M3_REMAINING.md) retain the original acceptance criteria.
 3. [Curriculum](CURRICULUM.md) §§1–5, 7–10 give the learning plan, research topics, milestone briefs, reading list and non-goals.
 4. [IR specification](IR_SPEC.md) §§1–8 and 9.4–11 define the contracts. Its M0 status paragraphs are historical.

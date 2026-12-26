@@ -253,6 +253,12 @@ obscure corresponding internal gates. No signature match is assumed
 equal. The full disagreement CNF, per-query limits and counterexample
 replay still apply. See the [M12 comparison](../../../docs/synth-rs/M12.md#m128--native-mapping).
 
+[M13](../../../docs/synth-rs/M13.md) extends the equivalence probes
+with 256 growing source prefixes and their complements alongside
+1,024 deterministic pseudorandom patterns. This exercises extreme
+population counts. Signatures only guide decisions. The separate AIG
+sweep simulation and per-query proof limits are unchanged.
+
 `const_prop`, `dce` and `hashing` check the candidate against the pass
 input. Internal wires may disappear during optimization. The observable
 outputs, register functions and metadata must still agree. Even an unchanged

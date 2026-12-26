@@ -113,7 +113,7 @@ fn evaluate(gate: ir::BitCellKind, v: impl Fn(BitId) -> u64) -> u64 {
 
 impl Miter {
     // Decomposition into ANDs can obscure local matches, especially XORs.
-    // Simulate 1,024 deterministic patterns in parallel, then try to separate
+    // Simulate deterministic patterns in parallel, then try to separate
     // matching or opposite signatures. Collisions only cost decisions.
     pub(super) fn simulation_probes<'a>(
         &'a self,
@@ -124,12 +124,23 @@ impl Miter {
         let mut values = BTreeMap::new();
         let mut first = BTreeMap::new();
         let mut drivers = BTreeMap::new();
-        const WORDS: usize = 16;
+        const WORDS: usize = 24;
         let mut seed = 0x9e37_79b9_7f4a_7c15_u64;
         for p in &net.module.ports {
             if p.direction == ir::Direction::Input {
-                for &bit in &p.bits {
-                    let signature: [u64; WORDS] = std::array::from_fn(|_| {
+                for (index, &bit) in p.bits.iter().enumerate() {
+                    let signature: [u64; WORDS] = std::array::from_fn(|k| {
+                        // Supplement the random patterns with growing prefixes
+                        // and their complements. Uniform random data rarely
+                        // activates the highest bits of wide population counts.
+                        if k >= 16 {
+                            let threshold = index * 256 / p.bits.len() + 1;
+                            let start = ((k - 16) % 4) * 64;
+                            let prefix = u64::MAX
+                                .checked_shl(threshold.saturating_sub(start) as u32)
+                                .unwrap_or(0);
+                            return if k < 20 { prefix } else { !prefix };
+                        }
                         seed ^= seed << 13;
                         seed ^= seed >> 7;
                         seed ^= seed << 17;

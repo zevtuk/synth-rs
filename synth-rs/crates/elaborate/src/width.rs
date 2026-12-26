@@ -121,8 +121,11 @@ fn comparison(op: B) -> bool {
 fn logical(op: B) -> bool {
     matches!(op, B::LogicalAnd | B::LogicalOr)
 }
-fn shift(op: B) -> bool {
-    matches!(op, B::Shl | B::Shr | B::ArithmeticShl | B::ArithmeticShr)
+fn self_determined_rhs(op: B) -> bool {
+    matches!(
+        op,
+        B::Pow | B::Shl | B::Shr | B::ArithmeticShl | B::ArithmeticShr
+    )
 }
 
 impl Scope {
@@ -137,7 +140,7 @@ impl Scope {
             t.checked(&expr.span)?;
         }
         let mut tree = self.infer(expr)?;
-        tree.resolve(destination, true);
+        tree.resolve(destination, true)?;
         Ok(tree)
     }
 
@@ -159,11 +162,11 @@ impl Scope {
 
     fn replication_count(&self, count: &Expr<'_>) -> Result<u32> {
         let times = self.eval(count)?.integer();
-        if times <= 0.into() {
+        if times < 0.into() {
             return Err(Error::at(
                 "E_WIDTH",
                 &count.span,
-                "replication count must be positive",
+                "replication count cannot be negative",
             ));
         }
         times.to_u32().ok_or_else(|| limit(&count.span))
@@ -231,6 +234,48 @@ impl Scope {
     }
 
     pub(crate) fn infer<'a>(&self, expr: &'a Expr<'a>) -> Result<TypedExpr<'a>> {
+        self.infer_node(expr, false)
+    }
+
+    fn concat_type<'a>(
+        &self,
+        items: &'a [Expr<'a>],
+        operands: &mut Vec<TypedExpr<'a>>,
+        span: &SourceSpan,
+    ) -> Result<Type> {
+        let mut width = 0u32;
+        for item in items {
+            if let E::Replicate { count, body } = &item.kind {
+                if self.replication_count(count)? == 0 {
+                    // Type-check even an empty contribution. Never create a zero-width IR value.
+                    self.analyze(body, None)?;
+                    continue;
+                }
+            }
+            let part = self.infer(item)?;
+            if part.indefinite {
+                return Err(Error::at(
+                    "E_WIDTH",
+                    &item.span,
+                    "concatenation operand needs a definite width",
+                ));
+            }
+            width = width
+                .checked_add(part.natural.width)
+                .ok_or_else(|| limit(span))?;
+            if width > MAX_WIDTH {
+                return Err(limit(span));
+            }
+            operands.push(part);
+        }
+        Type {
+            width,
+            signed: false,
+        }
+        .checked(span)
+    }
+
+    fn infer_node<'a>(&self, expr: &'a Expr<'a>, array_base: bool) -> Result<TypedExpr<'a>> {
         let mut operands = vec![];
         let mut constant = None;
         let mut dimensions = Vec::new();
@@ -257,6 +302,13 @@ impl Scope {
                         format!("undeclared identifier {name}"),
                     )
                 })?;
+                if symbol.array && !array_base {
+                    return Err(Error::at(
+                        "E_UNSUPPORTED",
+                        &expr.span,
+                        "wire array requires an element index",
+                    ));
+                }
                 dimensions = symbol.dimensions.clone();
                 constant = symbol.value.clone();
                 symbol.ty.ok_or_else(|| {
@@ -280,7 +332,7 @@ impl Scope {
                 operands.push(self.infer(rhs)?);
                 if comparison(op.kind) || logical(op.kind) {
                     Type::BIT
-                } else if shift(op.kind) {
+                } else if self_determined_rhs(op.kind) {
                     operands[0].natural
                 } else {
                     operands[0].natural.common(operands[1].natural)
@@ -301,33 +353,21 @@ impl Scope {
                 operands.push(self.infer(body)?);
                 repeated_type(times, operands[0].natural.width, &expr.span)?
             }
-            E::Concat(items) => {
-                let mut width = 0u32;
-                for item in items {
-                    let part = self.infer(item)?;
-                    if part.indefinite {
+            E::Concat(items) => self.concat_type(items, &mut operands, &expr.span)?,
+            E::Select { value, select } => {
+                let input = if matches!(value.kind,E::Ident(n) if self.lookup(n).is_some_and(|s|s.array))
+                {
+                    if !matches!(&select.kind, SelectKind::Bit(_)) {
                         return Err(Error::at(
-                            "E_WIDTH",
-                            &item.span,
-                            "concatenation operand needs a definite width",
+                            "E_UNSUPPORTED",
+                            &select.span,
+                            "wire array requires an element index",
                         ));
                     }
-                    width = width
-                        .checked_add(part.natural.width)
-                        .ok_or_else(|| limit(&expr.span))?;
-                    if width > MAX_WIDTH {
-                        return Err(limit(&expr.span));
-                    }
-                    operands.push(part);
-                }
-                Type {
-                    width,
-                    signed: false,
-                }
-                .checked(&expr.span)?
-            }
-            E::Select { value, select } => {
-                let input = self.analyze(value, None)?;
+                    self.infer_node(value, true)?
+                } else {
+                    self.analyze(value, None)?
+                };
                 self.infer_select(
                     input,
                     select,
@@ -346,7 +386,8 @@ impl Scope {
             E::Binary { op, .. } => {
                 !comparison(op.kind)
                     && !logical(op.kind)
-                    && (operands[0].indefinite || (!shift(op.kind) && operands[1].indefinite))
+                    && (operands[0].indefinite
+                        || (!self_determined_rhs(op.kind) && operands[1].indefinite))
             }
             E::Ternary { .. } => operands[1].indefinite || operands[2].indefinite,
             _ => false,
@@ -432,7 +473,7 @@ impl TypedExpr<'_> {
             .transpose()
     }
 
-    pub(crate) fn resolve(&mut self, context: Option<Type>, assignment: bool) {
+    pub(crate) fn resolve(&mut self, context: Option<Type>, assignment: bool) -> Result<()> {
         let target = context.unwrap_or(self.natural);
         let common = Type {
             width: self.natural.width.max(target.width),
@@ -443,51 +484,68 @@ impl TypedExpr<'_> {
             E::Ident(_) | E::Literal(_) | E::Clog2(_) | E::Select { .. } => {}
             E::Paren(_) | E::Unary { .. } => {
                 if matches!(&self.expr.kind,E::Unary{op,..} if predicate(op.kind)) {
-                    children[0].resolve(None, false);
+                    children[0].resolve(None, false)?;
                 } else {
                     self.operation = common;
-                    children[0].resolve(Some(common), false);
+                    children[0].resolve(Some(common), false)?;
                 }
             }
             E::Binary { op, .. } => {
                 if logical(op.kind) {
-                    children[0].resolve(None, false);
-                    children[1].resolve(None, false);
+                    children[0].resolve(None, false)?;
+                    children[1].resolve(None, false)?;
                 } else if comparison(op.kind) {
                     let ty = children[0].natural.common(children[1].natural);
-                    for c in children {
-                        c.resolve(Some(ty), false);
+                    for c in children.iter_mut() {
+                        c.resolve(Some(ty), false)?;
                     }
                 } else {
                     self.operation = common;
-                    children[0].resolve(Some(common), false);
-                    if shift(op.kind) {
-                        children[1].resolve(None, false);
+                    children[0].resolve(Some(common), false)?;
+                    if op.kind == B::Pow {
+                        children[1].resolve(None, false)?;
+                    } else if self_determined_rhs(op.kind) {
+                        children[1].resolve(None, false)?;
                         let amount = Type {
                             signed: false,
                             ..children[1].ty
                         };
                         children[1].convert(amount, false);
                     } else {
-                        children[1].resolve(Some(common), false);
+                        children[1].resolve(Some(common), false)?;
                     }
                 }
             }
             E::Ternary { .. } => {
                 self.operation = common;
-                children[0].resolve(None, false);
-                children[1].resolve(Some(common), false);
-                children[2].resolve(Some(common), false);
+                children[0].resolve(None, false)?;
+                children[1].resolve(Some(common), false)?;
+                children[2].resolve(Some(common), false)?;
             }
             E::Concat(_) | E::Replicate { .. } => {
-                for c in children {
-                    c.resolve(None, false);
+                for c in children.iter_mut() {
+                    c.resolve(None, false)?;
                 }
             }
         }
         self.ty = self.operation;
-        self.constant = self.fold();
+        self.constant = match &self.expr.kind {
+            E::Binary { op, .. } if matches!(op.kind, B::Div | B::Pow) => {
+                let operand = |i: usize| {
+                    children[i].constant.as_ref().ok_or_else(|| {
+                        Error::at(
+                            "E_UNSUPPORTED",
+                            &op.span,
+                            "division and power require constant operands",
+                        )
+                    })
+                };
+                Some(operand(0)?.arithmetic(op.kind, operand(1)?, self.operation, &op.span)?)
+            }
+            _ => self.fold(),
+        };
         self.convert(target, assignment);
+        Ok(())
     }
 
     fn convert(&mut self, target: Type, assignment: bool) {

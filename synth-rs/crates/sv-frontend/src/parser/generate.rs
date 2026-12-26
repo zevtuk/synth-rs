@@ -65,7 +65,7 @@ impl<'a> Parser<'a> {
         })
     }
 
-    fn generate_step(&mut self) -> Result<Spanned<GenerateStep<'a>>, ParseError> {
+    pub(super) fn generate_step(&mut self) -> Result<Spanned<GenerateStep<'a>>, ParseError> {
         let start = self.peek().span.clone();
         let kind = if self.eat("++") {
             GenerateStep::PrefixIncrement(self.name()?)

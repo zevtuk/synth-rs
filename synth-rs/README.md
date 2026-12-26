@@ -312,7 +312,7 @@ python3 -B benchmarks/corpus.py --reference
 ```
 
 Add `--fetch` to reacquire the pinned Git blobs into a fresh directory
-without replacing the checked-in corpus. Run `python3 -B benchmarks/compat.py` for the
+without replacing the checked-in corpus. At the M12 revision, run `python3 -B benchmarks/compat.py` for the
 [native assessment](../docs/synth-rs/M12.md#m123--native-compatibility-baseline).
 Pass the resulting native.json path to `python3 -B benchmarks/gaps.py`
 to run the reduced cases and diagnostic variants separately. The
@@ -330,6 +330,14 @@ covers nine mappings with 99 stage proofs. Fresh compatibility runs
 require Icarus and Yosys. All nine designs passed self-checking
 simulations and independent Yosys checks. Six sequential checks are
 [bounded](../docs/synth-rs/M12.md#independent-formal-boundary).
-Eight tops still stop at unsupported constructs. Run
+Eight tops stopped at unsupported constructs at M12. Run
 `python3 -B benchmarks/audit_m12.py` to check the archived evidence
 and all 96 M11 regression trials offline.
+
+## M13 generated hardware
+
+[The M13 results](../docs/synth-rs/M13.md) cover 12 mappings on the same
+17 tops. Use `python3 -B benchmarks/audit_m13.py` to check the archive
+offline. Run `python3 -B benchmarks/m13.py` for a fresh build, mapping,
+simulation and formal comparison. This requires Icarus, Yosys with the
+Slang plugin, and yosys-abc. It writes to a fresh `build/m13.*` directory.

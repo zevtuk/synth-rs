@@ -29,7 +29,9 @@ empty range at the end of the source.
   `` `default_nettype none ``, `` `default_nettype wire `` and `` `resetall ``
   between declarations. All nets require declarations in every mode.
   Other directives, macros,
-  escaped identifiers, strings and system tasks are unsupported.
+  escaped identifiers and general system tasks are unsupported.
+  A literal string is accepted as the sole argument of a module-level
+  `$error` diagnostic, including inside a generate branch.
 
 Lexing returns the first diagnostic with its source span. Malformed tokens
 use `E_SYNTAX`, excluded features use `E_UNSUPPORTED`, and a line or column
@@ -68,7 +70,8 @@ A unary operator takes a primary, so write `!(!a)` for nested negation.
 | Group | Operators |
 | --- | --- |
 | Unary | `+` `-` `!` `~` `&` `~&` `\|` `~\|` `^` `~^` `^~` |
-| Product | `*` |
+| Power | `**` |
+| Product | `*` `/` |
 | Sum | `+` `-` |
 | Shift | `<<` `>>` `<<<` `>>>` |
 | Relational | `<` `<=` `>` `>=` |
@@ -82,13 +85,13 @@ A unary operator takes a primary, so write `!(!a)` for nested negation.
 
 Only identifiers can start select chains. A part-select ends the chain.
 Replication `{count{expr, ...}}` is an expression with a concatenation
-body. Elaboration requires a positive constant count and definite-width
-members. Zero repetitions, even within a concatenation, are outside the
-subset. Replication cannot be an assignment target.
+body. Require definite-width members and a nonnegative constant count.
+Zero is legal only for a direct member of a nonempty, positive-width
+concatenation. Replication cannot be an assignment target.
 The only supported system function is `$clog2(expression)`. Its argument
-must be constant at elaboration. Other calls, hierarchical references,
-division, remainder, power
-and four-state operators are outside this subset. Expression trees are
+must be constant at elaboration. Division and power require constant
+operands. Other calls, hierarchical references, remainder and four-state
+operators are outside this subset. Expression trees are
 limited to 64 levels including leaves, parentheses and selections.
 Exceeding the limit reports `E_LIMIT`.
 
@@ -114,6 +117,8 @@ for elaboration.
 
 ```text
 statement = target ( "=" | "<=" ) expression ";"
+          | identifier ( "+=" | "-=" ) expression ";"
+          | "for" "(" "int" identifier "=" expression ";" expression ";" step ")" statement
           | "begin" { statement } "end"
           | "if" "(" expression ")" statement [ "else" statement ]
           | "case" "(" expression ")" arm { arm } "endcase"
@@ -125,8 +130,10 @@ target    = identifier { bit_select } [ part_select ]
 
 The parser reads the target before consuming the assignment operator. In
 `q <= a <= b;` the first operator is nonblocking assignment and the second
-is comparison. Null statements, named blocks, local declarations, procedural
-loops and timing controls are outside this subset.
+is comparison. Blocking compound updates expand to an assignment and
+binary expression. Procedural loops use the generate step syntax below
+and require constant bounds in `always_comb`. Null statements, named
+procedural blocks, other local declarations and timing controls are excluded.
 
 ## Modules and declarations (M1.6)
 
@@ -136,13 +143,14 @@ including surrounding comments and whitespace.
 
 ```text
 file       = { timescale | default_nettype | resetall | parameters | module }
-module     = "module" identifier [ header ] [ ports ] ";" { item | region } "endmodule"
+module     = "module" identifier [ header ] [ ports ] ";" { item | region } "endmodule" [ ":" identifier ]
 header     = "#" "(" [ [ param_kw ] param_group { "," param_kw param_group } ] ")"
 ports      = "(" [ port_group { "," port_group } ] ")"
 port_group = ( "input" | "output" ) [ net_kind ] [ sign ] { range } names
 item       = instance | conditional | loop | "genvar" names ";"
            | parameters | net_kind [ sign ] { range } net_names ";"
            | "assign" target "=" expression ";"
+           | "$error" "(" string_literal ")" ";"
            | "always_comb" statement
            | ( "always_ff" | "always" ) "@" "(" edge expression [ ( "or" | "," ) edge identifier ] ")" statement
 edge       = "posedge" | "negedge"
@@ -150,7 +158,8 @@ net_kind   = "wire" [ "logic" ] | "reg" | "logic"
 sign       = "signed" | "unsigned"
 range      = "[" expression ":" expression "]"
 names      = identifier { "," identifier }
-net_names  = identifier [ range ] { "," identifier [ range ] }
+net_names  = net_name { "," net_name }
+net_name   = identifier [ range | "=" expression ]
 parameters = param_kw param_group ";"
 param_kw   = "parameter" | "localparam"
 param_group = param_type binding { "," binding }
@@ -171,8 +180,11 @@ checks the guard, polarity, distinct direct inputs and assigned
 constants. Wildcard and level-sensitive legacy processes are unsupported.
 One unpacked range is allowed on a module-level `logic` or `reg` declarator
 for the [synchronous memory subset](../elaborate/README.md#synchronous-arrays-m7).
-Non-ANSI ports, unpacked ports or wires, declaration initializers, additional
-events and procedural timing controls produce errors.
+One unpacked range is also supported on unsigned wires with static
+element accesses. A packed wire declaration can include a continuous
+assignment. Non-ANSI ports, unpacked ports, variable initializers,
+additional events and procedural timing controls produce errors.
+An optional endmodule label must match the module name.
 The CLI invokes this parser during `synth` before elaboration.
 
 Run the file and statement tests and check the positive RTL with Icarus

@@ -16,37 +16,67 @@ use sv_frontend::{
 };
 
 const MAX_DEPTH: usize = 32;
-const MAX_EXPANSIONS: usize = 16384;
+pub(crate) const MAX_EXPANSIONS: usize = 16384;
 
 impl Lower {
     pub fn items(&mut self, file: &Ast<'_>, items: &[ModuleItem<'_>]) -> Result<()> {
         if let Some(array) = items.iter().find_map(|item| match &item.kind {
-            Item::Net(n) if n.unpacked.is_some() => Some(n),
+            Item::Net(n) if n.net_kind != NetKind::Wire && n.unpacked.is_some() => Some(n),
             _ => None,
         }) {
             return self.memory(array, items);
         }
+        let mut selected = BTreeSet::new();
+        crate::lanes::collect(items, &mut selected);
+        let outputs = self.split_ports(&selected);
         for item in region_items(items) {
             if let Item::Net(n) = &item.kind {
-                if n.unpacked.is_some() {
+                if n.net_kind != NetKind::Wire && n.unpacked.is_some() {
                     return Err(Error::at(
                         "E_MEMORY",
                         &n.span,
                         "unsupported generated memory",
                     ));
                 }
-                self.declare(&n.name, n.net_kind == NetKind::Wire)?;
+                if n.unpacked.is_some() || selected.contains(n.name.kind) {
+                    self.split_net(&n.name);
+                } else {
+                    self.declare(&n.name, n.net_kind == NetKind::Wire)?;
+                }
             }
         }
         for (ordinal, item) in region_items(items).enumerate() {
             match &item.kind {
+                Item::Net(n) if n.driver.is_some() => {
+                    let lhs = sv_frontend::ast::Spanned {
+                        kind: sv_frontend::ExprKind::Ident(n.name.kind),
+                        span: n.name.span.clone(),
+                    };
+                    self.continuous_expr(&lhs, n.driver.as_deref().unwrap(), &n.span)?;
+                }
                 Item::Net(_) | Item::Parameter(_) | Item::Genvar(_) => {}
+                Item::Error(message) => {
+                    return Err(Error::at(
+                        "E_PARAM",
+                        &item.span,
+                        format!("$error: {message}"),
+                    ))
+                }
                 Item::Assign(a) => self.continuous(a)?,
                 Item::Always(p) if matches!(p.kind, AlwaysKind::Comb) => self.process(p)?,
                 Item::Always(p) => self.sequential(p)?,
                 Item::Instance(i) => self.instance(file, i)?,
                 Item::Generate(g) => self.generate(file, g, ordinal)?,
             }
+        }
+        for (port, name, span) in outputs {
+            let expr = sv_frontend::ast::Spanned {
+                kind: sv_frontend::ExprKind::Ident(&name),
+                span: span.clone(),
+            };
+            let typed = self.scope.analyze(&expr, None)?;
+            let value = self.expression(&typed, &Env::new())?;
+            self.drive(port.id, value, &span)?;
         }
         Ok(())
     }
@@ -247,20 +277,7 @@ impl Lower {
                         "generate index must be a declared genvar",
                     ));
                 }
-                let (target, delta, assign) = match &step.kind {
-                    Step::Increment(n) | Step::PrefixIncrement(n) => (n, 1, None),
-                    Step::Decrement(n) | Step::PrefixDecrement(n) => (n, -1, None),
-                    Step::AddAssign(n, e) => (n, 1, Some(e)),
-                    Step::SubAssign(n, e) => (n, -1, Some(e)),
-                    Step::Assign(n, e) => (n, 0, Some(e)),
-                };
-                if target.kind != index.kind {
-                    return Err(Error::at(
-                        "E_PARAM",
-                        &step.span,
-                        "step must update the loop genvar",
-                    ));
-                }
+                let advance = stepper(index, step)?;
                 let mut i = genvar(&self.scope, initial)?;
                 let outer = self.scope.clone();
                 let mut seen = BTreeSet::new();
@@ -277,17 +294,7 @@ impl Lower {
                         ));
                     }
                     self.block(file, body, ordinal, Some(i))?;
-                    let amount = if let Some(e) = assign {
-                        genvar(&self.scope, e)?
-                    } else {
-                        1
-                    };
-                    i = match delta {
-                        0 => Some(amount),
-                        1 => i.checked_add(amount),
-                        _ => i.checked_sub(amount),
-                    }
-                    .ok_or_else(|| Error::at("E_LIMIT", &step.span, "genvar overflow"))?;
+                    i = advance(&self.scope, i)?;
                 }
                 self.scope = outer;
             }
@@ -296,7 +303,40 @@ impl Lower {
     }
 }
 
-fn genvar(scope: &Scope, expr: &sv_frontend::ast::Expr<'_>) -> Result<i32> {
+pub(crate) fn stepper<'a>(
+    index: &sv_frontend::ast::Name<'_>,
+    step: &'a sv_frontend::ast::Spanned<Step<'a>>,
+) -> Result<impl Fn(&Scope, i32) -> Result<i32> + 'a> {
+    let (target, delta, assign) = match &step.kind {
+        Step::Increment(n) | Step::PrefixIncrement(n) => (n, 1, None),
+        Step::Decrement(n) | Step::PrefixDecrement(n) => (n, -1, None),
+        Step::AddAssign(n, e) => (n, 1, Some(e)),
+        Step::SubAssign(n, e) => (n, -1, Some(e)),
+        Step::Assign(n, e) => (n, 0, Some(e)),
+    };
+    if target.kind != index.kind {
+        return Err(Error::at(
+            "E_PARAM",
+            &step.span,
+            "step must update the loop index",
+        ));
+    }
+    Ok(move |scope: &Scope, i: i32| {
+        let amount = if let Some(e) = assign {
+            genvar(scope, e)?
+        } else {
+            1
+        };
+        match delta {
+            0 => Some(amount),
+            1 => i.checked_add(amount),
+            _ => i.checked_sub(amount),
+        }
+        .ok_or_else(|| Error::at("E_LIMIT", &step.span, "loop index overflow"))
+    })
+}
+
+pub(crate) fn genvar(scope: &Scope, expr: &sv_frontend::ast::Expr<'_>) -> Result<i32> {
     scope
         .analyze(expr, Some(Type::INT))?
         .require_constant()?

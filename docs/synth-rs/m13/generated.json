@@ -1,0 +1,176 @@
+{
+  "cli_sha256": "06a633e386ade7cd4ba1225f4b3adea2cc9aedc64236275180da31d40574c483",
+  "manifest_sha256": "4d8d981991e894108869085e05eb833cb8bbae69a83511bd51d55949c5b6ebf1",
+  "cases": {
+    "cc_binary_to_gray": {
+      "command": [
+        "../../../target/release/synth-rs",
+        "-p",
+        "read_verilog src/cc_binary_to_gray.sv; synth -top cc_binary_to_gray"
+      ],
+      "exit_code": 0,
+      "stdout": "read_verilog: loaded 'src/cc_binary_to_gray.sv' (1003 bytes)\nsynth: validated word netlist for 'cc_binary_to_gray'\n",
+      "stderr": ""
+    },
+    "cc_gray_to_binary": {
+      "command": [
+        "../../../target/release/synth-rs",
+        "-p",
+        "read_verilog src/cc_gray_to_binary.sv; synth -top cc_gray_to_binary"
+      ],
+      "exit_code": 0,
+      "stdout": "read_verilog: loaded 'src/cc_gray_to_binary.sv' (982 bytes)\nsynth: validated word netlist for 'cc_gray_to_binary'\n",
+      "stderr": ""
+    },
+    "cc_stream_filter": {
+      "command": [
+        "../../../target/release/synth-rs",
+        "-p",
+        "read_verilog src/cc_stream_filter.sv; synth -top cc_stream_filter"
+      ],
+      "exit_code": 0,
+      "stdout": "read_verilog: loaded 'src/cc_stream_filter.sv' (1117 bytes)\nsynth: validated word netlist for 'cc_stream_filter'\n",
+      "stderr": ""
+    },
+    "cc_onehot": {
+      "command": [
+        "../../../target/release/synth-rs",
+        "-p",
+        "read_verilog src/cc_onehot.sv; synth -top cc_onehot"
+      ],
+      "exit_code": 0,
+      "stdout": "read_verilog: loaded 'src/cc_onehot.sv' (1943 bytes)\nsynth: validated word netlist for 'cc_onehot'\n",
+      "stderr": ""
+    },
+    "cc_popcount": {
+      "command": [
+        "../../../target/release/synth-rs",
+        "-p",
+        "read_verilog src/cc_popcount.sv; synth -top cc_popcount"
+      ],
+      "exit_code": 1,
+      "stdout": "read_verilog: loaded 'src/cc_popcount.sv' (1656 bytes)\n",
+      "stderr": "error: src/cc_popcount.sv:31:5: E_UNSUPPORTED: unsupported system task or function, found \"$error\"\n"
+    },
+    "cc_edge_propagator_tx": {
+      "command": [
+        "../../../target/release/synth-rs",
+        "-p",
+        "read_verilog src/cc_edge_propagator_tx.sv; synth -top cc_edge_propagator_tx"
+      ],
+      "exit_code": 0,
+      "stdout": "read_verilog: loaded 'src/cc_edge_propagator_tx.sv' (1344 bytes)\nsynth: validated word netlist for 'cc_edge_propagator_tx'\n",
+      "stderr": ""
+    },
+    "lfsr": {
+      "command": [
+        "../../../target/release/synth-rs",
+        "-p",
+        "read_verilog lib/maths/lfsr.sv; synth -top lfsr"
+      ],
+      "exit_code": 0,
+      "stdout": "read_verilog: loaded 'lib/maths/lfsr.sv' (901 bytes)\nsynth: validated word netlist for 'lfsr'\n",
+      "stderr": ""
+    },
+    "sqrt_int": {
+      "command": [
+        "../../../target/release/synth-rs",
+        "-p",
+        "read_verilog lib/maths/sqrt_int.sv; synth -top sqrt_int"
+      ],
+      "exit_code": 0,
+      "stdout": "read_verilog: loaded 'lib/maths/sqrt_int.sv' (2044 bytes)\nsynth: validated word netlist for 'sqrt_int'\n",
+      "stderr": ""
+    },
+    "bitmap_addr": {
+      "command": [
+        "../../../target/release/synth-rs",
+        "-p",
+        "read_verilog lib/display/bitmap_addr.sv; synth -top bitmap_addr"
+      ],
+      "exit_code": 0,
+      "stdout": "read_verilog: loaded 'lib/display/bitmap_addr.sv' (1736 bytes)\nsynth: validated word netlist for 'bitmap_addr'\n",
+      "stderr": ""
+    },
+    "uart_baud": {
+      "command": [
+        "../../../target/release/synth-rs",
+        "-p",
+        "read_verilog lib/uart/uart_baud.sv; synth -top uart_baud"
+      ],
+      "exit_code": 0,
+      "stdout": "read_verilog: loaded 'lib/uart/uart_baud.sv' (1079 bytes)\nsynth: validated word netlist for 'uart_baud'\n",
+      "stderr": ""
+    },
+    "display_480p": {
+      "command": [
+        "../../../target/release/synth-rs",
+        "-p",
+        "read_verilog lib/display/display_480p.sv; synth -top display_480p"
+      ],
+      "exit_code": 0,
+      "stdout": "read_verilog: loaded 'lib/display/display_480p.sv' (3494 bytes)\nsynth: validated word netlist for 'display_480p'\n",
+      "stderr": ""
+    },
+    "priority_encoder": {
+      "command": [
+        "../../../target/release/synth-rs",
+        "-p",
+        "read_verilog rtl/priority_encoder.v; synth -top priority_encoder"
+      ],
+      "exit_code": 0,
+      "stdout": "read_verilog: loaded 'rtl/priority_encoder.v' (3253 bytes)\nsynth: validated word netlist for 'priority_encoder'\n",
+      "stderr": ""
+    },
+    "arbiter": {
+      "command": [
+        "../../../target/release/synth-rs",
+        "-p",
+        "read_verilog rtl/priority_encoder.v; read_verilog rtl/arbiter.v; synth -top arbiter"
+      ],
+      "exit_code": 1,
+      "stdout": "read_verilog: loaded 'rtl/priority_encoder.v' (3253 bytes)\nread_verilog: loaded 'rtl/arbiter.v' (4993 bytes)\n",
+      "stderr": "error: rtl/arbiter.v:58:27: E_UNSUPPORTED: declaration initializers are unsupported\n"
+    },
+    "axis_register": {
+      "command": [
+        "../../../target/release/synth-rs",
+        "-p",
+        "read_verilog rtl/axis_register.v; synth -top axis_register"
+      ],
+      "exit_code": 1,
+      "stdout": "read_verilog: loaded 'rtl/axis_register.v' (10298 bytes)\n",
+      "stderr": "error: rtl/axis_register.v:95:44: E_UNSUPPORTED: declaration initializers are unsupported\n"
+    },
+    "axis_srl_fifo": {
+      "command": [
+        "../../../target/release/synth-rs",
+        "-p",
+        "read_verilog rtl/axis_srl_fifo.v; synth -top axis_srl_fifo"
+      ],
+      "exit_code": 1,
+      "stdout": "read_verilog: loaded 'rtl/axis_srl_fifo.v' (6015 bytes)\n",
+      "stderr": "error: rtl/axis_srl_fifo.v:142:1: E_UNSUPPORTED: keyword outside the synthesis subset, found \"initial\"\n"
+    },
+    "uart_tx": {
+      "command": [
+        "../../../target/release/synth-rs",
+        "-p",
+        "read_verilog rtl/uart_tx.v; synth -top uart_tx"
+      ],
+      "exit_code": 1,
+      "stdout": "read_verilog: loaded 'rtl/uart_tx.v' (3077 bytes)\n",
+      "stderr": "error: rtl/uart_tx.v:63:23: E_UNSUPPORTED: declaration initializers are unsupported\n"
+    },
+    "picorv32": {
+      "command": [
+        "../../../target/release/synth-rs",
+        "-p",
+        "read_verilog picorv32.v; synth -top picorv32"
+      ],
+      "exit_code": 1,
+      "stdout": "read_verilog: loaded 'picorv32.v' (94657 bytes)\n",
+      "stderr": "error: picorv32.v:32:1: E_UNSUPPORTED: unsupported directive or macro, found \"`ifdef\"\n"
+    }
+  }
+}

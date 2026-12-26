@@ -155,7 +155,10 @@ fn failures_are_atomic_and_located() {
         ("child u();", "E_HIER"),
         ("generate if(a) assign y=a; endgenerate", "E_PARAM"),
         ("wire w; always_comb w=a;", "E_STATE"),
-        ("wire [3:0] v; assign v[0]=a;", "E_UNSUPPORTED"),
+        (
+            "wire [3:0] v; assign v[0]=a; assign t=v[1]; assign y=t;",
+            "E_UNDRIVEN",
+        ),
         ("wire [2:0] v; assign y=v[{a,b}];", "E_WIDTH"),
     ] {
         let src = format!("module m(input a,b, output logic y);logic t;\n{body}\nendmodule");

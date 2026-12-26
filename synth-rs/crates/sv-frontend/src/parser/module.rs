@@ -66,6 +66,16 @@ impl<'a> Parser<'a> {
         while !self.eat("endmodule") {
             self.module_item(&mut items, 0)?;
         }
+        if self.eat(":") {
+            let closing = self.name()?;
+            if closing.kind != name.kind {
+                return Err(ParseError::new(
+                    crate::ErrorCode::Syntax,
+                    closing.span,
+                    "endmodule label must match module name",
+                ));
+            }
+        }
         Ok(ModuleDecl {
             name,
             params,
@@ -110,6 +120,20 @@ impl<'a> Parser<'a> {
                         kind: ModuleItemKind::Parameter(param),
                     });
                 }
+            }
+            "$error" => {
+                let start = self.bump().span;
+                self.expect("(")?;
+                if self.peek().kind != TokenKind::StringLiteral {
+                    return Err(self.expected("literal diagnostic string"));
+                }
+                let text = self.bump().text;
+                self.expect(")")?;
+                self.expect(";")?;
+                items.push(Spanned {
+                    kind: ModuleItemKind::Error(&text[1..text.len() - 1]),
+                    span: self.through_previous(start),
+                });
             }
             "assign" => {
                 let start = self.bump().span;

@@ -13,12 +13,37 @@ impl<'a> Parser<'a> {
         }
         let kind = match self.peek().text {
             "case" => self.case_statement(depth)?,
+            "for" => self.for_loop(depth)?,
             _ => self.simple_statement(depth)?,
         };
         Ok(Spanned {
             kind,
             span: self.through_previous(start),
         })
+    }
+
+    fn for_loop(&mut self, depth: usize) -> Result<StmtKind<'a>, ParseError> {
+        self.bump();
+        self.expect("(")?;
+        if !self.eat("int") {
+            return Err(self.unsupported("loop requires a local int index"));
+        }
+        let index = self.name()?;
+        self.expect("=")?;
+        let initial = self.expression()?;
+        self.expect(";")?;
+        let condition = self.expression()?;
+        self.expect(";")?;
+        let step = self.generate_step()?;
+        self.expect(")")?;
+        let body = self.statement(depth + 1)?;
+        Ok(StmtKind::For(Box::new(ForLoop {
+            index,
+            initial,
+            condition,
+            step,
+            body,
+        })))
     }
 
     fn simple_statement(&mut self, depth: usize) -> Result<StmtKind<'a>, ParseError> {
@@ -51,10 +76,8 @@ impl<'a> Parser<'a> {
                     else_branch,
                 }
             }
-            "#" | "@" | "for" | ";" => {
-                return Err(self.unsupported(
-                    "timing controls, procedural loops and null statements are unsupported",
-                ))
+            "#" | "@" | ";" => {
+                return Err(self.unsupported("timing controls and null statements are unsupported"))
             }
             _ if self.peek().kind == TokenKind::Ident || self.peek().text == "{" => {
                 self.assignment_statement()?
@@ -66,10 +89,36 @@ impl<'a> Parser<'a> {
     fn assignment_statement(&mut self) -> Result<StmtKind<'a>, ParseError> {
         let lhs = self.lvalue()?;
         let nonblocking = self.eat("<=");
-        if !nonblocking && !self.eat("=") {
-            return Err(self.expected("= or <="));
+        let compound = if !nonblocking && matches!(self.peek().text, "+=" | "-=") {
+            if !matches!(lhs.kind, ExprKind::Ident(_)) {
+                return Err(self.unsupported("compound assignment requires an identifier"));
+            }
+            let token = self.bump();
+            Some(Spanned {
+                kind: if token.text == "+=" {
+                    BinaryOp::Add
+                } else {
+                    BinaryOp::Sub
+                },
+                span: token.span,
+            })
+        } else {
+            if !nonblocking && !self.eat("=") {
+                return Err(self.expected("=, +=, -= or <="));
+            }
+            None
+        };
+        let mut rhs = self.assignment_rhs()?;
+        if let Some(op) = compound {
+            rhs = Spanned {
+                span: self.through_previous(lhs.span.clone()),
+                kind: ExprKind::Binary {
+                    lhs: Box::new(lhs.clone()),
+                    op,
+                    rhs: Box::new(rhs),
+                },
+            };
         }
-        let rhs = self.assignment_rhs()?;
         self.expect(";")?;
         Ok(StmtKind::Assign {
             lhs,

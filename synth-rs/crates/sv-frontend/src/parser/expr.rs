@@ -41,6 +41,8 @@ fn binary(text: &str) -> Option<(BinaryOp, u8)> {
         "+" => (Add, 10),
         "-" => (Sub, 10),
         "*" => (Mul, 11),
+        "/" => (Div, 11),
+        "**" => (Pow, 12),
         _ => return None,
     })
 }
@@ -196,26 +198,28 @@ impl<'a> Parser<'a> {
                     inner.height + 1,
                 )
             }
-            _ if self.eat("{") => {
-                let first = self.binding_power(1, depth + 1)?;
-                if self.peek().text == "{" {
-                    let inner = self.bump().span;
-                    let member = self.binding_power(1, depth + 2)?;
-                    let body = self.concat(inner, member, depth + 1)?;
-                    self.expect("}")?;
-                    self.node(
-                        start,
-                        ExprKind::Replicate {
-                            count: Box::new(first.expr),
-                            body: Box::new(body.expr),
-                        },
-                        first.height.max(body.height) + 1,
-                    )
-                } else {
-                    self.concat(start, first, depth)
-                }
-            }
+            _ if self.eat("{") => self.braces(start, depth),
             _ => Err(self.expected("a primary expression")),
+        }
+    }
+
+    fn braces(&mut self, start: SourceSpan, depth: usize) -> Result<Parsed<'a>, ParseError> {
+        let first = self.binding_power(1, depth + 1)?;
+        if self.peek().text == "{" {
+            let inner = self.bump().span;
+            let member = self.binding_power(1, depth + 2)?;
+            let body = self.concat(inner, member, depth + 1)?;
+            self.expect("}")?;
+            self.node(
+                start,
+                ExprKind::Replicate {
+                    count: Box::new(first.expr),
+                    body: Box::new(body.expr),
+                },
+                first.height.max(body.height) + 1,
+            )
+        } else {
+            self.concat(start, first, depth)
         }
     }
 

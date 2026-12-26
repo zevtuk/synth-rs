@@ -122,6 +122,37 @@ impl Constant {
         };
         Self::new(value, ty)
     }
+    pub(crate) fn arithmetic(
+        &self,
+        op: B,
+        rhs: &Self,
+        ty: Type,
+        span: &SourceSpan,
+    ) -> Result<Self> {
+        let m = modulus(ty.width);
+        let raw = if op == B::Div {
+            if !rhs.truth() {
+                return Err(Error::at("E_PARAM", span, "constant division by zero"));
+            }
+            // BigInt division truncates toward zero. Normalize to the operation width.
+            let quotient = self.integer() / rhs.integer();
+            (BigInt::from(m) + quotient).to_biguint().unwrap()
+        } else {
+            if rhs.negative() {
+                return Err(Error::at(
+                    "E_UNSUPPORTED",
+                    span,
+                    "negative integer exponent",
+                ));
+            }
+            if rhs.raw.bits() > 32 {
+                return Err(Error::at("E_LIMIT", span, "exponent exceeds 32 bits"));
+            }
+            self.raw.modpow(&rhs.raw, &m)
+        };
+        Ok(Self::new(raw, ty))
+    }
+
     pub(crate) fn binary(&self, op: B, rhs: &Self, ty: Type) -> Self {
         let (a, b) = (&self.raw, &rhs.raw);
         let shift = || b.to_u32().unwrap_or(ty.width).min(ty.width);
@@ -129,6 +160,7 @@ impl Constant {
             B::Add => a + b,
             B::Sub => modulus(ty.width) + a - b,
             B::Mul => a * b,
+            B::Div | B::Pow => unreachable!("checked constant operation"),
             B::BitAnd => a & b,
             B::BitOr => a | b,
             B::BitXor => a ^ b,

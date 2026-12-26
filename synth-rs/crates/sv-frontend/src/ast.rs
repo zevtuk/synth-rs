@@ -105,6 +105,7 @@ pub struct ParamDecl<'a> {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NetDecl<'a> {
+    pub driver: Option<Box<Expr<'a>>>,
     pub unpacked: Option<Box<PackedRange<'a>>>,
     pub name: Name<'a>,
     pub net_kind: NetKind,
@@ -116,6 +117,7 @@ pub struct NetDecl<'a> {
 pub type ModuleItem<'a> = Spanned<ModuleItemKind<'a>>;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ModuleItemKind<'a> {
+    Error(&'a str),
     Net(NetDecl<'a>),
     Parameter(ParamDecl<'a>),
     Genvar(Name<'a>),
@@ -164,9 +166,19 @@ pub struct Always<'a> {
     pub span: SourceSpan,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ForLoop<'a> {
+    pub index: Name<'a>,
+    pub initial: Expr<'a>,
+    pub condition: Expr<'a>,
+    pub step: Spanned<GenerateStep<'a>>,
+    pub body: Stmt<'a>,
+}
+
 pub type Stmt<'a> = Spanned<StmtKind<'a>>;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum StmtKind<'a> {
+    For(Box<ForLoop<'a>>),
     Block(Vec<Stmt<'a>>),
     Assign {
         lhs: Expr<'a>,
@@ -309,6 +321,8 @@ pub enum UnaryOp {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BinaryOp {
     Mul,
+    Div,
+    Pow,
     Add,
     Sub,
     Shl,

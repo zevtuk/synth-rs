@@ -15,11 +15,14 @@ use sv_frontend::{
 
 impl Lower {
     pub(crate) fn targets(
-        &self,
+        &mut self,
         lhs: &Expr<'_>,
         procedural: bool,
         out: &mut Vec<Value>,
     ) -> Result<()> {
+        if self.lane_targets(lhs, procedural, out)? {
+            return Ok(());
+        }
         match &lhs.kind {
             E::Concat(parts) => {
                 for p in parts {
@@ -100,7 +103,7 @@ impl Lower {
         targets: Vec<Value>,
         value: Value,
     ) -> Result<Vec<(Value, Value)>> {
-        if matches!(lhs.kind, E::Ident(_)) {
+        if matches!(lhs.kind, E::Ident(_)) && self.split_id(lhs).is_none() {
             return Ok(vec![(targets[0], value)]);
         }
         let mut offset = value.ty.width;
@@ -125,8 +128,17 @@ impl Lower {
     }
 
     pub fn continuous(&mut self, a: &ContinuousAssign<'_>) -> Result<()> {
-        for (target, value) in self.assign(&a.lhs, &a.rhs, &Env::new(), false)? {
-            self.drive(target.id, value, &a.span)?;
+        self.continuous_expr(&a.lhs, &a.rhs, &a.span)
+    }
+
+    pub(crate) fn continuous_expr(
+        &mut self,
+        lhs: &Expr<'_>,
+        rhs: &Expr<'_>,
+        span: &SourceSpan,
+    ) -> Result<()> {
+        for (target, value) in self.assign(lhs, rhs, &Env::new(), false)? {
+            self.drive(target.id, value, span)?;
         }
         Ok(())
     }
@@ -150,6 +162,7 @@ impl Lower {
                     }
                     self.targets(lhs, true, &mut targets)?;
                 }
+                S::For(l) => todo.push(&l.body),
                 S::Block(body) => todo.extend(body.iter().rev()),
                 S::If {
                     then_branch,
@@ -182,8 +195,52 @@ impl Lower {
         Ok(())
     }
 
+    fn unroll(&mut self, l: &sv_frontend::ast::ForLoop<'_>, env: &mut Env) -> Result<()> {
+        use crate::hierarchy::{genvar, stepper, MAX_EXPANSIONS};
+        if self.scope.lookup(l.index.kind).is_some() {
+            return Err(Error::at(
+                "E_UNSUPPORTED",
+                &l.index.span,
+                "procedural loop index shadowing",
+            ));
+        }
+        let reduction = self.reduction(l, env);
+        let mut terms = vec![];
+        let advance = stepper(&l.index, &l.step)?;
+        let mut i = genvar(&self.scope, &l.initial)?;
+        let outer = self.scope.clone();
+        let mut seen = BTreeSet::new();
+        loop {
+            self.scope.bind_index(&l.index, i);
+            if !self.scope.eval(&l.condition)?.truth() {
+                break;
+            }
+            if !seen.insert(i) || self.expansions >= MAX_EXPANSIONS {
+                return Err(Error::at(
+                    "E_LIMIT",
+                    &l.step.span,
+                    "nonterminating or excessive procedural loop",
+                ));
+            }
+            self.expansions += 1;
+            if let Some((_, term)) = reduction {
+                let typed = self.scope.analyze(term, None)?;
+                terms.push(self.expression(&typed, env)?);
+            } else {
+                self.statement(&l.body, env)?;
+            }
+            i = advance(&self.scope, i)?;
+        }
+        if let Some((dest, _)) = reduction {
+            self.sum_bits(dest, terms, env, &l.body.span)?;
+        }
+        self.scope = outer;
+        Ok(())
+    }
+
     fn statement(&mut self, stmt: &Stmt<'_>, env: &mut Env) -> Result<()> {
         match &stmt.kind {
+            S::For(l) => self.unroll(l, env)?,
             S::Block(body) => {
                 for sub in body {
                     self.statement(sub, env)?;
@@ -280,7 +337,7 @@ impl Lower {
                 default = Some(item);
             }
         }
-        sel.resolve(Some(common), false);
+        sel.resolve(Some(common), false)?;
         let input = self.expression(&sel, env)?;
         // A narrow selector can be widened by an unsized case label. Count
         // only labels reachable under that extension, not all widened codes.
@@ -294,7 +351,7 @@ impl Lower {
         for (item, group) in labels {
             let mut matched = None;
             for mut p in group {
-                p.resolve(Some(common), false);
+                p.resolve(Some(common), false)?;
                 let value = p.require_constant()?;
                 if default.is_none() {
                     let narrow = Constant::new(

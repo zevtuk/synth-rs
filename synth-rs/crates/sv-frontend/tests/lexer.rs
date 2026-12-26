@@ -120,9 +120,7 @@ fn unsupported_lexemes() {
         "3'oZ",
         "1.25",
         "===",
-        "**",
         "%",
-        "/",
         "λ",
     ] {
         let err = lex("bad.sv", src).unwrap_err();

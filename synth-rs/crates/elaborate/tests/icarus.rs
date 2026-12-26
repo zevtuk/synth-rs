@@ -28,6 +28,13 @@ fn compare_typed_parameter_values() {
         expressions.push(format!("{op}4'sh8"));
     }
     for e in [
+        "4'sh9 / 4'sd2",
+        "4'd3 ** 3",
+        "2**3**2",
+        "2**3/4",
+        "4'sh8 / -1",
+        "3 ** 0",
+        "{{0{1'b1}},4'hb}",
         "'0",
         "'1",
         "('1)",
@@ -420,6 +427,47 @@ fn reset_first_legacy_process() {
             clk=0; #1 if(q!==0) $fatal;
             clk=1; #1 if(q!==1) $fatal;
             rst_n=0; #1 if(q!==0) $fatal;
+            $display("PASS");
+        end
+    endmodule"#,
+    );
+}
+
+#[test]
+#[ignore = "requires iverilog and vvp"]
+fn generated_lane_order_and_loop_dependencies() {
+    let src="module m(input [5:0] a, output wire [5:0] y, output logic [1:0] n,output logic [3:0] serial);
+    wire [0:2] w[2:3];
+    wire [5:0] padded={{0{1'b0}},a};
+    for(genvar i=0;i<2;i++) begin:rows
+        for(genvar j=0;j<3;j+=1) begin:cols
+            assign w[2+i][j]=padded[i*3+j];
+        end
+        assign y[i*3+:3]=w[2+i];
+    end
+    always_comb begin
+        n=1;
+        for(int k=0;k<6;k++) n+=a[k];
+        serial=0;
+        for(int j=5;j>=0;j--) begin
+            serial=serial<<1;
+            serial+=a[j];
+        end
+    end
+    endmodule : m";
+    let net = elaborate::elaborate(&parse_file("gen", src).unwrap()).unwrap();
+    compare_simulations(
+        "gen",
+        src,
+        &net,
+        r#"module tb;
+        reg [5:0] a; wire [5:0] y; wire [1:0] n; wire [3:0] serial;
+        m dut(.*);
+        initial begin
+            for(integer i=0;i<64;i++) begin
+                a=i; #1;
+                if(y!=={a[3],a[4],a[5],a[0],a[1],a[2]} || n!==((1+$countones(a))%4) || serial!==a[3:0]) $fatal;
+            end
             $display("PASS");
         end
     endmodule"#,

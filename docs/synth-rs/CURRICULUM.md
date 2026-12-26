@@ -810,6 +810,15 @@ mappings with self-checking simulations and independent Yosys queries.
 Seven count toward the six-design target. Record bounded assumptions
 and preserve the 96-trial [regression handoff](M12.md#m1210--regression-and-handoff).
 
+### Phase 2 · M13 generated hardware and constant expressions
+
+[M13.1–3](M13.md) isolate blockers on the pinned M12 sources and add
+constant arithmetic, empty padding and wire declaration assignments.
+M13.4–6 resolve unpacked wires and static drivers across generate scopes.
+M13.7–8 unroll blocking loops, balance independent bit sums and evaluate
+selected diagnostics. M13.9–10 verify 12 original tops and preserve all
+nine M12 mapping hashes and all 16 M11 regression mappings.
+
 ## 6. Rust architecture and crate responsibilities
 
 Only the workspace location (`synth-rs/Cargo.toml`), crate names, and binary

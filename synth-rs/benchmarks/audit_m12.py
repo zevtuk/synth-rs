@@ -18,8 +18,15 @@ def check_external(case, row):
     top = case["top"]
     bench, count = compat.BENCHES[top]
     text = (corpus.DIRECTORY / bench).read_text().replace("DUT_MODULE", top)
+    check_simulation(case, row, bench, count, digest(text.encode()))
+    check_proof(case, row)
+    return count
+
+
+def check_simulation(case, row, bench, count, bench_digest):
+    top = case["top"]
     sim = row["simulation"]
-    require(sim["passed"] and sim["bench"] == bench and sim["sha256"] == digest(text.encode()),
+    require(sim["passed"] and sim["bench"] == bench and sim["sha256"] == bench_digest,
             top + " bench")
     calls = sim["calls"]
     require(len(calls) == 4 and all(c["exit_code"] == 0 for c in calls), top + " simulator exit")
@@ -30,6 +37,10 @@ def check_external(case, row):
         call = calls[offset + 1]
         require(call["command"] == ["vvp", "-N", binary] and call["stdout"] == f"PASS {count}\n",
                 top + " simulation")
+
+
+def check_proof(case, row):
+    top = case["top"]
     formal = row["formal"]
     require(formal["command"] == formal_m12.command(case) and formal_m12.passed(formal), top + " proof")
     if case["kind"] == "seq":
@@ -37,7 +48,6 @@ def check_external(case, row):
         require(0 <= skip < depth and formal["stdout"].count("Setting up time step ") == depth
                 and formal["stdout"].count("Import proof-constraint:") == depth - skip,
                 top + " bounded window")
-    return count
 
 
 def check_native(report):
@@ -77,8 +87,8 @@ def check_native(report):
     return len(checked), len(qualifying), proofs, samples
 
 
-def check_regression(report):
-    archive = read_archive(ROOT / "regression.tar.gz")
+def check_regression(report, path=ROOT / "regression.tar.gz"):
+    archive = read_archive(path)
     baseline = group(read_archive(M11 / "regression.tar.gz"), "plain")
     trials = 0
     for mode in ("plain", "profile"):

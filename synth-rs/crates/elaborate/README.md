@@ -24,7 +24,11 @@ records its name, source span and widths in `Scope::truncations`.
   It returns a signed 32-bit integer, zero for zero or one and otherwise
   the bit length of `argument - 1`.
   A runtime argument fails with `E_PARAM`.
-- A replication count must evaluate to a positive constant. The body is
+- Division and integer power require constants. Division truncates toward
+  zero and rejects a zero divisor. Power uses the context-sized base and
+  a self-determined nonnegative exponent fitting 32 bits.
+- A zero count is allowed for padding inside a positive-width concatenation.
+  The repeated expression is still checked. For positive counts the body is
   an unsigned concatenation. Check the width product against 65,536 bits
   before folding or emitting a concatenation of repeated signal IDs.
   Only the body remains in the typed data operands.
@@ -50,10 +54,17 @@ return a validated `ir::WordNetlist` with ports in source order. The builder
 checks every driver, reference and combinational dependency before returning.
 The CLI selects a top with `synth -top <name>` and emits the validated result with `write_verilog`.
 
-- Continuous assignments and blocking assignments can write whole signals,
-  full-width selects, and concatenations of distinct whole signals. Partial
-  writes are unsupported. Input ports cannot be driven internally. Procedural
-  targets must be variables.
+- Continuous drivers include packed wire declaration assignments. Static
+  part writes use [one signal per accessed bit](src/lanes.rs). One unpacked
+  wire dimension is allowed with unsigned elements and a combined width
+  up to 65,536 bits. Split nets require static reads and writes. Every
+  consumed bit needs one driver. Inputs cannot be driven internally.
+- Procedural writes require whole variables, full-width selects or
+  concatenations of these. In `always_comb`, a local `for (int ...)` index
+  must be fresh. Iterations share the expansion budget with generate and
+  instance expansion. Blocking updates see earlier writes. A single
+  independent bit addition into an initialized unsigned accumulator
+  may use a [balanced modular sum](src/reduction.rs).
 - The lowerer follows the expression type plan. A same-width signedness
   change uses a bitwise OR with identical operands because the IR requires
   copy to preserve signedness. Constant subtrees become two-state constants.
@@ -100,7 +111,8 @@ Generate-if selects one constant branch. Generate-for uses a signed 32-bit
 genvar and creates a distinct scope per iteration. Explicit regions share
 their enclosing scope. Instance names, generate labels or synthetic ordinals,
 and indices form deterministic display names. Only top ports remain in the
-netlist. The whole-signal rule still applies to generated writes.
+netlist. Generated continuous drivers share the enclosing signals.
+A selected `$error("message");` fails elaboration with `E_PARAM`.
 
 Recursive instances fail with `E_HIER`. Repeated genvar values, checked step
 overflow, more than 32 nested blocks/instances, or more than 16,384 total

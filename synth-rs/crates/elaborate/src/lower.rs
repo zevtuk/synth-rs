@@ -48,6 +48,7 @@ pub fn elaborate_top(file: &ast::Ast<'_>, top: &str) -> Result<WordNetlist> {
         expansions: 0,
         paths: BTreeSet::new(),
         next: 0,
+        lanes: vec![],
     };
     l.builder.set_span(location(&m.span));
     for port in &m.ports {
@@ -66,7 +67,7 @@ pub fn elaborate_top(file: &ast::Ast<'_>, top: &str) -> Result<WordNetlist> {
     l.builder.finish().map_err(|e| diagnostic(e, &m.span))
 }
 
-fn location(s: &SourceSpan) -> ir::SourceSpan {
+pub(crate) fn location(s: &SourceSpan) -> ir::SourceSpan {
     ir::SourceSpan {
         file: s.file.clone(),
         start: s.start,
@@ -76,7 +77,7 @@ fn location(s: &SourceSpan) -> ir::SourceSpan {
     }
 }
 
-fn diagnostic(e: ir::WordError, fallback: &SourceSpan) -> Error {
+pub(crate) fn diagnostic(e: ir::WordError, fallback: &SourceSpan) -> Error {
     let span = e
         .span
         .map(|s| SourceSpan {
@@ -115,6 +116,7 @@ pub(crate) struct Lower {
     pub active: Vec<String>,
     pub expansions: usize,
     pub paths: BTreeSet<String>,
+    pub lanes: Vec<crate::lanes::Lanes>,
     next: u64,
 }
 impl Lower {

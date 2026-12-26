@@ -90,6 +90,9 @@ impl Lower {
         if let Some(c) = &node.constant {
             return self.constant(c.bits(), node.ty, s);
         }
+        if let Some(id) = self.split_id(node.expr) {
+            return self.read_lanes(id, node);
+        }
         let args = &node.operands;
         let ty = node.operation;
         let mut value = match &node.expr.kind {

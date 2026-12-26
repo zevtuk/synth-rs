@@ -217,7 +217,7 @@ fn excluded_constructs_have_spans() {
         "always_ff @(posedge clk or negedge rst) q <= d;",
         "always_comb q = #1 a;",
         "assign #1 q = d;",
-        "wire a[3:0];",
+        "wire a[3:0][1:0];",
         "initial q = 0;",
         "generate generate endgenerate endgenerate",
         "child u(.*);",
