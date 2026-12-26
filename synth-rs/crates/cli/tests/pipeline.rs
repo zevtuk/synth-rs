@@ -280,3 +280,85 @@ fn aig_failures_stop_before_write() {
     assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn mapped_session_restarts_proves_and_preserves_targets_on_failure() {
+    let dir = std::env::temp_dir().join(format!("synth-map-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(
+        dir.join("design.sv"),
+        include_str!("../../../examples/controls.sv"),
+    )
+    .unwrap();
+    fs::write(
+        dir.join("edu.lib"),
+        include_str!("../../../examples/techlib/educational.lib"),
+    )
+    .unwrap();
+    fs::write(
+        dir.join("bad.lib"),
+        "library(x){delay_model: table_lookup;}",
+    )
+    .unwrap();
+    fs::write(
+        dir.join("small.lib"),
+        r#"library(x){cell(ONE){area:1;pin(Y){direction:output;function:"1";}}}"#,
+    )
+    .unwrap();
+    let setup = "read_verilog design.sv; synth; bitblast";
+    let load = "read_liberty edu.lib";
+    let base = format!("{setup}; aig; {load}");
+    fs::write(dir.join("previous.v"), "unchanged").unwrap();
+    for (commands, code) in [
+        ("read_liberty".into(), "E_CLI"),
+        ("read_liberty missing".into(), "E_IO"),
+        ("read_liberty bad.lib".into(), "E_LIB"),
+        (format!("{setup}; aig; techmap"), "E_CLI"),
+        (format!("{setup}; {load}; techmap"), "E_CLI"),
+        (format!("{base}; techmap x"), "E_CLI"),
+        (format!("{base}; techmap 5"), "E_LIMIT"),
+        (format!("{base}; read_liberty small.lib; techmap"), "E_MAP"),
+        (format!("{base}; sat_limits 0 100 100; techmap"), "E_LIMIT"),
+        (format!("{base}; techmap; read_liberty small.lib"), "E_CLI"),
+        (format!("{base}; techmap; sweep"), "E_CLI"),
+        (format!("{base}; techmap; dce"), "E_CLI"),
+    ] {
+        reject(&dir, &format!("{commands}; write_verilog previous.v"), code);
+        assert_eq!(
+            fs::read_to_string(dir.join("previous.v")).unwrap(),
+            "unchanged"
+        );
+    }
+    let result=script(&dir,&format!("{load}; {setup}; aig; techmap; stat; equiv; write_verilog mapped.v;
+          techmap 4; write_verilog second.v; aig; write_verilog graph.v; techmap; bitblast; write_verilog bit.v;
+          aig; techmap; synth; write_verilog word.v"));
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let log = String::from_utf8(result.stdout).unwrap();
+    assert!(log.contains("techmap: library educational instances 11 bits 16 registers 7 area 38.75 proof Equivalent (UNSAT)"));
+    assert!(log.contains("equiv: bitblast -> active mapped proof Equivalent (UNSAT)"));
+    let read = |file: &str| fs::read_to_string(dir.join(file)).unwrap();
+    let mapped = read("mapped.v");
+    assert_eq!(mapped, read("second.v"));
+    assert!(mapped.starts_with("// synth-rs: mapped structural netlist"));
+    for forbidden in ["always", "initial", "assign ", "#", "unmapped"] {
+        assert!(!mapped.contains(forbidden));
+    }
+    for required in [
+        r"\DFFEH_SET ",
+        r".\CK (\clk )",
+        r".\H (\hold )",
+        r".\R (\arst )",
+        r"\DFFN ",
+        r".\SN (\srst_n )",
+    ] {
+        assert!(mapped.contains(required), "{required}");
+    }
+    for (file, stage) in [("graph.v", "aig"), ("bit.v", "bit"), ("word.v", "word")] {
+        assert!(read(file).starts_with(&format!("// synth-rs: {stage}-level simulation")));
+    }
+    fs::remove_dir_all(dir).unwrap();
+}

@@ -11,7 +11,12 @@ for two bit designs and encodes the disagreement query as [CNF](crates/passes/RE
 The [CDCL checker](crates/passes/README.md#cdcl-search-and-witness-replay-m47m48)
 can prove equivalence for the matched bit boundary or replay a counterexample.
 Each bit or AIG transformation requires UNSAT before accepting a new design.
-Technology mapping remains future work.
+The [technology library API](crates/techlib/README.md) parses and validates
+a Liberty subset and checks mapped connectivity. The [cut matcher](crates/passes/README.md#cut-matching-m64)
+finds exact cell bindings. [Area-based covering](crates/passes/README.md#combinational-covering-m65m66)
+builds and SAT-checks combinational slices. The [Rust mapping pass](crates/passes/README.md#register-mapping-and-mapped-sat-m67m68)
+binds register cells and requires a separate SAT proof against the bit design.
+The CLI can emit the resulting named cell instances as structural Verilog.
 
 The [AIG builder](crates/ir/src/aig_builder.rs) is available in the Rust
 `ir` library. It shares canonical ANDs and prunes unused gates while
@@ -37,7 +42,7 @@ cargo build --release --locked -p synth-rs-cli
 target/release/synth-rs -p "read_verilog examples/aig_bench.sv; synth; bitblast; const_prop; dce; hashing; aig; balance; cuts; rewrite; sweep; stat; equiv; write_verilog build/aig.v"
 ```
 
-Load one file per script. Use `synth -top <name>` when it contains multiple
+Load one RTL source per script. Use `synth -top <name>` when it contains multiple
 modules. The script language splits statements at semicolons and arguments
 at whitespace. Paths with whitespace or semicolons are unsupported.
 Before synthesis, `stat` reports source size. After synthesis it also reports
@@ -59,12 +64,12 @@ Run `aig` to lift the current bits and start a new graph history.
 These commands require `aig`. Only `cuts` takes an argument. Repeating
 `aig` restarts from the retained bit result. Use `bitblast` to return to
 bit mode and clear both histories before running more bit passes.
-A successful `synth` clears both derived designs. `write_verilog` emits
-the active AIG, bit or word design. AIG Verilog uses two-input ANDs,
+A successful `synth` clears all derived designs. Before mapping,
+`write_verilog` emits the active AIG, bit or word design. AIG Verilog uses two-input ANDs,
 literal inversion and the original clocked register boundaries.
 
 Use `stat` to inspect proof sizes and solver counters. Run `equiv` to
-compare the active bits or AIG directly with the latest bitblast result. The check
+compare the active bit, AIG or mapped design directly with the latest bitblast result. The check
 covers outputs and matched register inputs for arbitrary shared state.
 Lowering also checks every word signal against independent symbolic
 evaluation. General sequential equivalence remains outside this scope.
@@ -77,9 +82,35 @@ A mismatch reports a replayed counterexample when SAT finds one.
 `write_verilog` requires successful synthesis and an existing output
 directory. It validates the IR before rendering, then replaces the destination
 via a sibling temporary file. A failed command stops the script. Earlier
-successful writes remain in place. The output uses escaped public identifiers,
+successful writes remain in place. Unmapped simulation output uses escaped public identifiers,
 canonical packed widths, continuous assignments and clocked processes.
 See the [IR contracts](../docs/synth-rs/IR_SPEC.md) for semantics.
+
+## Standard-cell mapping
+
+Run from this workspace after building the release CLI and creating `build/`.
+This example maps seven flip-flops with both clock edges, enabled asynchronous
+reset and synchronous reset. It checks the generated Verilog with Icarus.
+
+```sh
+target/release/synth-rs -p "read_liberty examples/techlib/educational.lib; read_verilog examples/controls.sv; synth; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap; stat; equiv; write_verilog build/controls.v"
+iverilog -g2012 -gstrict-expr-width -s tb_controls -o build/controls.vvp build/controls.v examples/techlib/educational.v examples/tb_controls.sv
+vvp -N build/controls.vvp
+```
+
+- `read_liberty <file>` loads the [documented subset](crates/techlib/README.md).
+  It can precede or follow RTL loading. The library survives design restarts.
+- `techmap [k]` requires a library and an AIG. It maps the retained graph
+  with one to four cut leaves, default four. Repeat it to try another bound.
+  A failed cover, structural check or proof leaves the prior result intact.
+- `stat` reports both proofs, pruning, instance count, registers and total
+  area. Educational areas are illustrative. Pruning can discard cheaper covers.
+- `equiv` checks the mapped document and actual library against the original
+  bitblast. `write_verilog` emits named instances, including real tie cells,
+  with wire-only aliases for passthroughs and repeated output loads.
+  Compile with matching cell models.
+- Restart with `aig`, `bitblast` or `synth` before changing a mapped library
+  or working on an earlier stage. The CLI never treats a mapped result as an AIG.
 
 ## Verification
 
@@ -92,16 +123,19 @@ crates/sv-frontend/tests/regress.sh
 scripts/diff_test.sh
 ```
 
-The CLI harness runs the same testbench on eight forms of each design.
+The CLI harness runs the same testbench on at least eight forms of each design.
 It checks the original RTL, word output, lowered and optimized bits,
 and AIG output after each of `aig`, `balance`, `rewrite` and `sweep`.
 Every log must match the original and report PASS. The harness also
 requires eight stage proofs and direct comparisons from bitblast to
-both the optimized bit design and the final AIG.
+both the optimized bit design and the final AIG. Six fixtures add a ninth
+form with mapped cells, requiring cover, mapping and end-to-end proofs.
+The bank retains eight forms because the educational library lacks its
+required FF combinations. A separate test checks the mapping error.
 
 The default suite covers the AND gate, register controls, arithmetic
-datapath, mixed combinational logic, generated bank and an exhaustive
-[small benchmark](examples/aig_bench.sv). For a custom run, supply
+datapath, mixed combinational logic, generated bank, port aliases with ties and an exhaustive
+[small benchmark](examples/aig_bench.sv). For a custom eight-form run, supply
 `[source [testbench [top]]]`. The default bench expects the AND gate
 interface. The script builds the release CLI unless `SYNTH_RS` points
 to an existing binary. Release mode speeds up the multiplier proofs.

@@ -12,6 +12,7 @@ pub use cuts::{enumerate_cuts, Cut, MAX_CUT_SIZE};
 use ir::{Aig, AigError, BitNetlist, Literal};
 pub use rewrite::{rewrite, rewrite_with_limits, Rewrite, RewriteStats};
 pub use sweep::{sweep, sweep_with_limits, SweepCheck, SweepStats, SweepVerdict};
+pub(crate) use verify::verification_view;
 pub use verify::{require_aig_equivalent, require_graph_equivalent};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

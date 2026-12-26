@@ -10,6 +10,11 @@ use passes::{
 
 #[test]
 fn small_cones_against_exhaustive_reference() {
+    let lib = techlib::parse_liberty(
+        "educational.lib",
+        include_str!("../../../examples/techlib/educational.lib"),
+    )
+    .unwrap();
     for (tag, width, expression) in [
         ("adder", 5, "{1'b0,a}+{1'b0,b}"),
         ("comparator", 1, "a<b"),
@@ -42,6 +47,17 @@ fn small_cones_against_exhaustive_reference() {
         );
         let stages = [l.after, bs.after, rs.after, ss.after].map(|m| (m.ands, m.depth));
         println!("benchmark {tag} (ANDs, depth) {stages:?} 256 vectors, 5 UNSAT");
+        let mapped = [&g, &b, &r, &s].map(|graph| {
+            let (net, stats) = passes::techmap(&raw, graph, &lib).unwrap();
+            assert_eq!(stats.proof, ProofStatus::Equivalent);
+            assert_eq!(stats.proof_stats.observables, width);
+            assert_eq!(
+                stats.area,
+                techlib::validate_mapped(&net, &lib).unwrap().area
+            );
+            (stats.instances, stats.area, stats.pruned)
+        });
+        println!("mapped {tag} (instances, area, pruned) {mapped:?} 8 UNSAT");
         match tag {
             "redundant" => assert!(ss.after.ands < l.after.ands),
             "chain" => assert!(ss.after.depth < l.after.depth),

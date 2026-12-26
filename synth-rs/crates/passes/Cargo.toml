@@ -9,6 +9,7 @@ path = "src/lib.rs"
 
 [dependencies]
 ir = { path = "../ir" }
+techlib = { path = "../techlib" }
 
 [dev-dependencies]
 elaborate = { path = "../elaborate" }

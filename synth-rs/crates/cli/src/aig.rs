@@ -53,6 +53,7 @@ pub(super) fn command(verb: &str, args: &[&str], design: &mut Design) -> Result<
         let (graph, s) = AigPass
             .run_with_limits(&bits.net, limits)
             .map_err(|e| e.to_string())?;
+        bits.mapped = None;
         bits.aig = Some(Active {
             graph,
             history: vec![Step {
@@ -65,6 +66,11 @@ pub(super) fn command(verb: &str, args: &[&str], design: &mut Design) -> Result<
             }],
         });
         return Ok(());
+    }
+    if bits.mapped.is_some() {
+        return Err(format!(
+            "E_CLI: {verb} requires AIG mode, use aig to restart"
+        ));
     }
     let active = bits
         .aig

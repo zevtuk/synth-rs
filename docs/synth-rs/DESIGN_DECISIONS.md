@@ -1,4 +1,4 @@
-# Design decisions through M5.10
+# Design decisions through M6.10
 
 [Resume guide](RESUME.md) · [M3 completion](M3_REMAINING.md) · [Curriculum](CURRICULUM.md) · [IR contract](IR_SPEC.md)
 
@@ -22,7 +22,7 @@ need to write the implementation by hand.
 strict correctness boundaries. A successful simulation does not qualify
 a design for tape-out. Keep physical design, signoff, DFT, CDC, power
 intent and production release outside the current claims. No process node,
-PDK, Liberty file, target frequency or area goal has been selected.
+PDK, production Liberty file, target frequency or area goal has been selected.
 The tool survey motivated the project. Yosys/RTLIL, ABC, CIRCT, modern
 SV frontends and OpenROAD are comparison points for architecture and later
 research. The current compiler runs its own Rust passes. Icarus is the
@@ -51,7 +51,7 @@ leaves a combinational DAG. Register D and control inputs remain observable.
 | Word netlist | What hardware does that syntax describe? | Flat typed buses, explicit conversions, operators, muxes and DFFs. |
 | Bit netlist | Which one-bit operations implement it? | Primitive gates, explicit constant drivers, grouped ports and individual DFFs. |
 | AIG, M5 | How can Boolean structure be rewritten? | Two-input AND nodes and complemented edges. |
-| Mapped netlist, planned M6 | Which library cells implement the function? | Named cell instances, pins and library models. |
+| Mapped netlist, M6 | Which library cells implement the function? | Named cell instances, pins and library models. |
 
 **Why retain both word and bit views?** A multiplier carries useful information
 about operands, widths and arithmetic intent. Lowering immediately to gates
@@ -74,12 +74,12 @@ Paths below start in [the workspace's crates directory](../../synth-rs/crates).
 | Crate | Implementation and boundary |
 |---|---|
 | `sv-frontend` | `src/{span,diagnostic,token,lexer,ast}.rs`, `src/parser/`. Syntax and subset diagnostics only. |
-| `ir` | `word.rs`, `builder.rs`, `validate.rs`, `bit.rs`, `bit_builder.rs`, `bit_validate.rs`, `aig.rs`, `aig_builder.rs`, `aig_validate.rs`, `diagnostic.rs`, `topology.rs` under `src/`. Shared types and validators independent of the parser. |
+| `ir` | `word.rs`, `builder.rs`, `validate.rs`, `bit.rs`, `bit_builder.rs`, `bit_validate.rs`, `aig.rs`, `aig_builder.rs`, `aig_validate.rs`, `mapped.rs`, `diagnostic.rs`, `topology.rs` under `src/`. Shared types and validators independent of the parser. |
 | `elaborate` | `src/{scope,constant,width,expr,lower,comb,sequential,hierarchy}.rs`. Connects AST to word IR. Uses `num-bigint` and `num-traits`. |
-| `passes` | `src/bitblast/`, `src/aig/`, `src/equiv/`, `const_prop.rs`, `dce.rs`, `hashing.rs`, `stats.rs` under `src/`. Production dependency is `ir`. Frontend and elaboration are test dependencies. |
-| `emit` | `src/lib.rs`, `src/bit.rs` and `src/aig.rs` convert validated IR to deterministic text. Production dependency is `ir`. |
-| `cli` | Cargo package `synth-rs-cli`, binary `synth-rs`, script and file orchestration in `src/main.rs`. |
-| `techlib` | Placeholder for future Liberty and technology models. Mapped types and several pass markers are also placeholders. |
+| `passes` | `src/bitblast/`, `src/aig/`, `src/equiv/`, `const_prop.rs`, `dce.rs`, `hashing.rs`, `stats.rs`, `techmap.rs`, `techmap/` under `src/`. Production dependencies are `ir` and `techlib`. Frontend and elaboration are test dependencies. |
+| `emit` | `src/lib.rs`, `src/bit.rs`, `src/aig.rs` and `src/mapped.rs` render validated IR. Mapped rendering also uses `techlib`. |
+| `cli` | Cargo package `synth-rs-cli`, binary `synth-rs`, script and file orchestration in `src/main.rs`, `src/aig.rs` and `src/mapped.rs`. |
+| `techlib` | Validated cell models and strict area-only Liberty reader. Validates mapped connectivity against the actual library. |
 
 The original brainstorming mentioned arena libraries, clap, serde, mutable
 passes and external SAT engines. Those were options. Current code uses typed
@@ -587,7 +587,104 @@ release build because of the arithmetic proof cost. The combined
 benchmark exhausts eleven inputs. Separate Rust benchmarks report
 structural effects for each type of cone.
 
-## 8. Rules for extensions
+## 8. M6.1–2 · Technology library and Liberty subset
+
+The [library model](../../synth-rs/crates/techlib/src/lib.rs) uses the shared
+IR diagnostic and register enums. The dependency runs from techlib to ir.
+Validation applies equally to programmatic cells and parsed input.
+The [reader](../../synth-rs/crates/techlib/README.md) normalizes output
+expressions to explicit LSB-first tables. Twelve inputs bound table growth.
+Single-bit FF controls follow structural patterns with explicit operand
+roles so the mapper can compare edge, enable and reset semantics directly.
+Unsupported constructs, including timing, produce `E_LIB`.
+
+The 24 educational cells include ties, basic gates, compound gates, a mux,
+a half adder and nine FF variants. Illustrative areas let later mapping
+tests compare covers without choosing a process. The independent Verilog
+models check truth tables and FF transitions including off-edge reset.
+No mapped design or transformation is produced by library import.
+
+### M6.3–4 · Mapped connectivity and cut matching
+
+[Mapped IR](../../synth-rs/crates/ir/src/mapped.rs) reuses bit identity,
+LSB-first port groups and source locations. Named instance connections
+exclude supplies. [Validation](../../synth-rs/crates/techlib/src/mapped.rs)
+lives with the library to keep ir independent of techlib. It derives area
+and orders combinational output bits by functional dependence. FF Qs
+break feedback, including on cells that also have combinational outputs.
+
+[Cut matching](../../synth-rs/crates/passes/src/techmap.rs) indexes all
+permutations and input/output polarities of combinational outputs up to
+four inputs. This fits the existing AIG cut truth representation.
+Keep symmetric bindings because a later cover may need a particular
+polarity or shared signal. Inversions are explicit obligations. Local
+matches leave cell selection, sharing, state correspondence and the
+whole-design SAT proof to subsequent steps.
+
+### M6.5–6 · Area-based DAG covering
+
+The [cover search](../../synth-rs/crates/passes/src/techmap/cover.rs)
+uses a reverse dynamic program keyed by outstanding literals. Each
+consumer requests a phase. Identical requests share a driver and opposite
+phases can share a direct driver followed by a paid inverter. Direct
+ties are required for each used constant. Tree estimates guide pruning
+only. A bounded search keeps larger designs practical and reports
+whether pruning occurred. Small root sets are compared with exhaustive
+gate subsets. The [pass guide](../../synth-rs/crates/passes/README.md#combinational-covering-m65m66)
+documents the bounds and limits of the area objective.
+
+[Materialization](../../synth-rs/crates/passes/src/techmap/materialize.rs)
+wires all outputs and coalesces identical cell/input combinations, then
+derives area from the validated instances. The slice exposes graph sources
+and roots as packed ports. Reconstructing the functions from named pins
+and library tables permits an independent SAT check against the AIG.
+The slice proof uses the original graph's register metadata.
+
+### M6.7–8 · Register selection and mapped equivalence
+
+[Register selection](../../synth-rs/crates/passes/src/techmap/sequential.rs)
+binds one cell per DFF. Preserve the numeric DFF ID as its instance ID
+so proof and emission can recover state identity after reordering.
+Clocks and asynchronous resets remain direct port signals. Reset metadata
+must match exactly. A low-active enable requests the complement of the
+graph's active-high enable function. Candidate ranking includes estimated
+enable drive cost. Covering accounts for the requested phase and sharing.
+
+[Mapped verification](../../synth-rs/crates/passes/src/techmap/verify.rs)
+starts over from the validated mapped document and library. Expand
+combinational outputs in dependency order, recover the actual state
+controls and restore effective enable polarity. Compare against the bit
+netlist with the M4 miter. Replay witnesses with direct table lookup.
+Neither SAT nor UNKNOWN returns a transformed document. This is a
+one-step proof for arbitrary Qs with fixed correspondence. Simulation
+of emitted mapped Verilog remains a separate M6 acceptance check.
+
+### M6.9–10 · CLI, structural output and acceptance
+
+The [mapped session](../../synth-rs/crates/cli/src/mapped.rs) loads an
+explicit library and maps the retained AIG. Repeat `techmap [k]` to try a
+different cut size. The mapper first proves against the active bit layout.
+The CLI's `equiv` checks the completed mapped document against the original
+bitblast. The selected library cannot change under a mapped result.
+Restarts and failed commands preserve the existing atomic session rules.
+
+The [structural emitter](../../synth-rs/crates/emit/src/mapped.rs) validates
+again before rendering. Order wires and instances by ID and pins by name.
+Choose the input or first output spelling for a port net. Wire-only
+assignments connect other output loads to that same driver. This handles
+shared or passthrough ports without adding logic or changing reported area.
+Generated names avoid collisions with public identifiers. Cell and pin
+names use the same Verilog escaping rules as ports.
+
+The [differential harness](../../synth-rs/scripts/diff_test.sh) adds the
+mapped form with independent behavioral models on six fixtures. The bank
+continues to exercise the earlier stages and tests an incompatible library
+in Rust. The [benchmark](../../synth-rs/crates/passes/tests/benchmarks.rs)
+measures mapped area after each AIG stage. Balancing the AND chain lowers
+graph depth but increases mapped area. No timing cost or production PDK
+is assumed.
+
+## 9. Rules for extensions
 
 Use the [IR contract](IR_SPEC.md) for invariants and versioning.
 The document version is `0.1.0-draft` and the IR version is `0.1`.

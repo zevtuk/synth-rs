@@ -13,3 +13,4 @@ passes = { path = "../passes" }
 emit = { path = "../emit" }
 sv-frontend = { path = "../sv-frontend" }
 elaborate = { path = "../elaborate" }
+techlib = { path = "../techlib" }

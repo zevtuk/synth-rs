@@ -1,16 +1,15 @@
-use crate::CellId;
 use std::collections::{BTreeMap, BTreeSet};
 
-// Kahn's algorithm with ID-ordered ready cells. Keep only combinational edges.
-// A repeated pin such as a & a creates one dependency, not two.
-// Supply only combinational cells and combinational predecessors.
-// On failure the returned ID belongs to a cycle.
-pub(crate) fn order<I: Iterator<Item = CellId>>(
-    graph: impl Iterator<Item = (CellId, I)>,
-) -> Result<Vec<CellId>, CellId> {
+/// Kahn's algorithm with ID-ordered ready cells. Keep only combinational edges.
+/// A repeated pin such as a & a creates one dependency, not two.
+/// Supply only combinational cells and combinational predecessors.
+/// On failure the returned ID belongs to a cycle.
+pub fn order<Id: Copy + Ord, I: Iterator<Item = Id>>(
+    graph: impl Iterator<Item = (Id, I)>,
+) -> Result<Vec<Id>, Id> {
     let mut pending = BTreeMap::new();
     let mut ready = BTreeSet::new();
-    let mut loads: BTreeMap<CellId, Vec<CellId>> = BTreeMap::new();
+    let mut loads: BTreeMap<Id, Vec<Id>> = BTreeMap::new();
     for (id, predecessors) in graph {
         let deps: BTreeSet<_> = predecessors.collect();
         for &d in &deps {

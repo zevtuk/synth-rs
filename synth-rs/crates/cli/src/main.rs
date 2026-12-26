@@ -1,5 +1,6 @@
-//! Script interface to the word, bit and AIG synthesis pipeline.
+//! Script interface to the word, bit, AIG and mapped synthesis pipeline.
 mod aig;
+mod mapped;
 use passes::equiv::sat::Limits;
 use std::env;
 use std::fs;
@@ -9,7 +10,7 @@ use std::process;
 use std::sync::Arc;
 
 const USAGE: &str = "\
-synth-rs - Rust RTL synthesis tool (word, bit and AIG simulation)
+synth-rs - Rust RTL synthesis tool (word, bit, AIG and standard-cell mapping)
 
 USAGE:
     synth-rs -h | --help
@@ -33,13 +34,15 @@ COMMANDS:
     rewrite               Replace profitable four-leaf cuts
     sweep                 Merge SAT-proven equivalent nodes
     cuts [k]              Count AIG cuts by size (1 to 4, default 4)
+    read_liberty <file>   Load a validated area-only cell library
+    techmap [k]           Map the retained AIG with 1 to 4 leaves (default 4)
     equiv                 Check the active design against the original bitblast result
     sat_limits <decisions> <conflicts> <learned_literals>
                           Set per-query budgets for subsequent checks
-    stat                  Report source, word, bit, AIG and SAT proof statistics
-    write_verilog <file>  Write simulation Verilog for the active design
+    stat                  Report source, word, bit, AIG, mapped area and proof statistics
+    write_verilog <file>  Write structural mapped or unmapped simulation Verilog
 
-Bit and AIG transformations require UNSAT before updating the design.
+Bit, AIG and mapped transformations require UNSAT before updating the design.
 Use bitblast to restart in bit mode after aig.
 Scripts are split on ';'. Empty statements are ignored. Quoting, escapes,
 comments, and variable expansion are unsupported. Exit codes: 0
@@ -52,6 +55,7 @@ struct Design {
     filename: Option<String>,
     net: Option<ir::WordNetlist>,
     bits: Option<BitDesign>,
+    library: Option<techlib::TechLibrary>,
     limits: Limits,
 }
 
@@ -61,6 +65,7 @@ struct BitDesign {
     lowering: passes::BitLowerStats,
     history: Vec<passes::PassStats>,
     aig: Option<aig::Active>,
+    mapped: Option<mapped::Active>,
 }
 
 fn main() {
@@ -135,6 +140,8 @@ fn execute_command(line: &str, design: &mut Design) -> Result<(), String> {
 
     match verb {
         "read_verilog" => cmd_read_verilog(&args, design),
+        "read_liberty" => mapped::load(&args, design),
+        "techmap" => mapped::map(&args, design),
         "synth" => cmd_synth(&args, design),
         "bitblast" | "const_prop" | "dce" | "hashing" => cmd_bit(verb, &args, design),
         "aig" | "balance" | "rewrite" | "sweep" | "cuts" => aig::command(verb, &args, design),
@@ -204,6 +211,7 @@ fn cmd_bit(verb: &str, args: &[&str], design: &mut Design) -> Result<(), String>
                 lowering,
                 history: Vec::new(),
                 aig: None,
+                mapped: None,
             });
             return Ok(());
         }
@@ -251,12 +259,21 @@ fn cmd_equiv(args: &[&str], design: &Design) -> Result<(), String> {
         .bits
         .as_ref()
         .ok_or("E_CLI: equiv requires bitblast")?;
-    let (target, result) = match &bits.aig {
-        Some(active) => (
+    let (target, result) = match (&bits.mapped, &bits.aig) {
+        (Some(mapped), _) => (
+            "active mapped",
+            passes::techmap::require_mapped_equivalent(
+                &bits.original,
+                &mapped.net,
+                design.library.as_ref().expect("mapped library"),
+                design.limits,
+            ),
+        ),
+        (_, Some(active)) => (
             "active AIG",
             passes::aig::require_aig_equivalent(&bits.original, &active.graph, design.limits),
         ),
-        None => (
+        (_, None) => (
             "active",
             passes::require_equivalent(&bits.original, &bits.net, design.limits),
         ),
@@ -322,6 +339,9 @@ fn cmd_stat(args: &[&str], design: &Design) -> Result<(), String> {
         if let Some(active) = &bits.aig {
             active.print_stats();
         }
+        if let Some(mapped) = &bits.mapped {
+            mapped.print_stats();
+        }
     }
     let stats = ir::source_stats(source);
     println!(
@@ -340,9 +360,13 @@ fn cmd_write_verilog(args: &[&str], design: &Design) -> Result<(), String> {
         .as_ref()
         .ok_or("E_CLI: write_verilog requires a successful synth")?;
     let output = match &design.bits {
-        Some(bits) => match &bits.aig {
-            Some(active) => emit::emit_aig_verilog(&bits.net, &active.graph),
-            None => emit::emit_bit_verilog(&bits.net),
+        Some(bits) => match (&bits.mapped, &bits.aig) {
+            (Some(mapped), _) => emit::emit_mapped_verilog(
+                &mapped.net,
+                design.library.as_ref().expect("mapped library"),
+            ),
+            (_, Some(active)) => emit::emit_aig_verilog(&bits.net, &active.graph),
+            (_, None) => emit::emit_bit_verilog(&bits.net),
         },
         None => emit::emit_verilog(net),
     }

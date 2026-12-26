@@ -47,7 +47,7 @@ impl fmt::Display for IrError {
 }
 impl std::error::Error for IrError {}
 
-pub(crate) fn check_span(layer: &'static str, span: Option<&SourceSpan>) -> Result<(), IrError> {
+pub fn check_span(layer: &'static str, span: Option<&SourceSpan>) -> Result<(), IrError> {
     if let Some(s) = span {
         if s.end < s.start || s.line == 0 || s.column == 0 {
             return Err(IrError::new(

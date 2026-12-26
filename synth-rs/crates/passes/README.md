@@ -395,3 +395,132 @@ successes. A timeout or unknown cannot authorize a merge.
 Run `cargo test --release --locked -p passes --test rewrite_sweep --test aig -- --nocapture`
 for local cases and the full fixture pipeline. The release build speeds
 up the multiplier proofs substantially. See the [measured results](../../../docs/synth-rs/RESUME.md).
+
+## Cut matching (M6.4)
+
+Build `passes::techmap::CutMatcher::new(&library)` once. For each
+`passes::aig::Cut` from `enumerate_cuts`, call `matcher.match_cut(cut)`.
+Each match gives the cell, selected output name, required output inversion,
+and named input literals in pin order. A negative literal requests the
+complemented leaf. The cover must account for every polarity and connect
+every output of a multi-output cell. Skip a node's own unit cut when
+considering covers of that node.
+
+The index uses (input count, truth bits) as key. For each combinational
+output with n ≤ 4 inputs it tries n! pin permutations, 2ⁿ input polarities
+and two output polarities. Each entry is computed over every row, with
+leaf zero changing fastest. Zero-input ties work with empty cuts.
+Sequential cells and cells wider than the cut limit are excluded. Pin
+bindings are bijective. Tied or repeated inputs are outside this matcher.
+A legal cut with no match yields an empty vector, allowing another cut at
+the same node to succeed. Malformed cuts produce `E_MAP`.
+
+For example, the positive AIG root in the [mux test](tests/techmap.rs)
+computes the complement of `s ? y : !x`. One match binds MUX2 pins A to
+`!x`, B to `y`, S to `s`, and requests output inversion. The test also
+queries all 65,814 truth tables of arity zero through four and replays
+the 1,292 distinct bindings for the educational cells plus a four-input
+test cell. Run `cargo test --locked -p passes --test techmap`.
+
+## Combinational covering (M6.5–M6.6)
+
+Call `passes::techmap::cover_aig(&graph, &library, k)` with k from 1 to 4.
+The returned `CombinationalCover` contains a structurally validated mapped
+slice, materialized literal-to-bit bindings, area, a pruning flag and
+UNSAT proof statistics. Its packed `sources` port follows graph input order,
+including Qs. Its `roots` port follows `Aig::roots()` order, including D,
+enable and reset. Empty groups are omitted. Only selected nodes need wires.
+Register cells, clock-only inputs and original port groups belong to the
+next stage. The CLI does not expose the slice as a mapped design.
+
+### How the search charges shared logic
+
+1. Walk the AIG forwards. Skip self cuts. For each polarity, keep the
+   cheapest direct cell per set of required leaf literals. A complemented
+   match supplies the negative phase directly. A real unary inverter can
+   supply the other phase. An intermediate without a feasible match can
+   disappear inside a larger cut.
+2. Start with the set of demanded root literals. Visit nodes backwards,
+   replacing each demand with the chosen gate's inputs. Two consumers
+   requesting the same literal add a single demand. When both phases are
+   needed, compare two direct gates with one direct gate plus one inverter.
+   Positive inputs are free. Node zero uses one actual zero-input tie per
+   requested value. Missing required cells produce `E_MAP`.
+3. Merge identical remaining demand sets by lowest area, then instance
+   count. For example, with AND2 area 1.25 and AND3 area 2, separate
+   covers of abc and abd cost 4. A shared ab and two AND2s cost 3.75.
+   The [oracle test](tests/cover.rs) enumerates all subsets of five
+   possible gates for seven root combinations and six area choices.
+4. To bound search, retain up to 256 states per step on graphs with at
+   most 16 nodes including inputs and constant, and eight otherwise.
+   Rank by accumulated area plus estimated remaining tree area. Shared
+   dependencies can make this estimate too high. `pruned` records whether
+   any states were discarded. Large covers have no optimality guarantee.
+5. Follow backpointers to build named instances in producer order. Wire
+   every output. Identical cells with identical input bindings share one
+   instance, even across different output pins. This final reuse is
+   opportunistic. The search prices each selected output separately.
+   Report area from the validated physical instance list.
+
+The proof expands each actual cell table through its named pins into AIG
+multiplexers, then compares the reconstructed roots with the input graph
+using the M5 SAT miter. A wrong connection can pass structural checks
+and still produce a counterexample. `cover_aig_with_limits` accepts SAT
+budgets. Both SAT and UNKNOWN fail without returning a cover. This check
+preserves the existing FF boundary. The full mapping pass independently verifies the
+completed design including the selected register models against the bit IR.
+
+```sh
+cargo test --release --locked -p passes --test cover -- --nocapture
+cargo test --locked -p passes --lib techmap
+```
+
+## Register mapping and mapped SAT (M6.7–M6.8)
+
+`passes::techmap(&bits, &graph, &library)` returns a `MappedNetlist` and
+`TechMapStats` only after both the cover and final mapped proof succeed.
+The default cut size is four. Use `TechMapPass { k }.run_with_limits(...)`
+to specify the cut size and per-query solver budgets. Inputs are immutable.
+Supply the validated bit design that owns the graph's port and DFF identities.
+The graph may have undergone balancing, rewriting and sweeping.
+
+### Register selection
+
+The [mapper](src/techmap/sequential.rs) requires identical edge, enable
+presence, and reset presence, kind, polarity and value. It estimates each
+feasible option's cost as FF area plus the tree cost of its enable pin.
+Ties prefer lower FF area, then library order. This local estimate may
+miss sharing across FFs. Reported area sums actual instances after covering.
+
+The bit enable function is active high. A low-active library pin needs
+the complement of that function. For example, `controls` loads on `!hold`,
+so the low-active H pin connects directly to `hold`. If an inversion
+is needed, covering must find a real implementation. An incompatible
+library returns `E_MAP`. The educational library deliberately serves as a
+negative case for the enabled active-low asynchronous resets in `bank`.
+
+Each FF instance reserves its bit DFF's numeric cell ID. Combinational
+instances use the remaining IDs. Port declaration order, names, direction
+and LSB-first grouping come from the bit layout. The mapper restores
+clock-only ports and uses a single net for any clock also used as data.
+Multiple outputs can load the same driver.
+
+### Independent comparison
+
+Call `passes::techmap::require_mapped_equivalent(&bits, &mapped, &library, limits)`
+to rerun the [proof](src/techmap/verify.rs). It requires no source AIG or
+cover history. It validates connectivity, reconstructs functions in output
+dependency order, and binds state by FF instance ID. The M4 boundary
+checks clock identity, edge and control metadata. The SAT miter compares
+every external output and each D, effective enable and reset signal for
+arbitrary input and current-state values. This proves one-step equivalence
+with fixed state correspondence. No initial-state assumption is required.
+
+SAT witnesses are also replayed by indexing library truth tables directly.
+A mismatch returns `E_EQUIV`. Budget exhaustion returns `E_LIMIT`.
+The proof ends at the mapped IR. Structural Verilog emission and its
+independent behavioral simulation are later steps.
+
+```sh
+cargo test --release --locked -p passes --test mapped -- --nocapture
+```

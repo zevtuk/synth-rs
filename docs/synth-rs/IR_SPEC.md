@@ -892,6 +892,8 @@ section.
 ### 7.1 Technology library model (`techlib`)
 
 The library model is a separate schema produced by parsing a Liberty subset.
+The [M6 reader](../../synth-rs/crates/techlib/README.md) documents the accepted
+grammar, area-only cost and 12-input bound.
 It is loaded alongside a mapped document for validation, LEC, emission, and
 STA. Every model field used by mapping or timing MUST be validated; unsupported
 Liberty attributes MUST be rejected or explicitly marked unsupported for the
@@ -942,8 +944,9 @@ FfModel {
   no `function` field (its value is modeled by `FfModel`, not as a
   combinational truth table); `clock_pin` and `data_pin` are input pins;
   optional enable/reset pins have the stated active level, kind, and reset
-  value on the state output. The next state is: reset overrides clock, enable
-  low holds, otherwise load `data_pin`; clock edge is as declared. Cells with
+  value on the state output. An active asynchronous reset acts immediately. At the declared
+  edge, active reset takes priority, an inactive enable holds state, and
+  otherwise the FF loads `data_pin`. Cells with
   multiple independent state bits, both set and reset, or scan/test pins are
   outside the baseline model and MUST be rejected for mapping. Any additional
   output pin that is a pure combinational function of the logic inputs MUST
@@ -1427,6 +1430,24 @@ original bitblast result under the matched DFF boundary. `write_verilog`
 renders the active graph as unmapped simulation Verilog using the file
 guarantees of §9.4. Bit optimizations in graph mode are errors. A new
 `bitblast` returns to bit mode and `synth` returns to word mode.
+
+### 9.8 M6 mapped flow
+
+`read_liberty <file>` validates one technology library (§7.1). The loaded
+library survives design restarts. `techmap [k]` requires a library and the
+retained AIG. It selects a cover with 1–4 leaves per cut (default 4),
+restores the bit interface, and binds each register by its source DFF ID.
+Repeated mapping starts from the retained graph. Only successful structural
+validation and UNSAT results for the cover and mapped design publish a result.
+`stat` includes library, area, counts, pruning and both proof reports.
+`equiv` checks the mapped design against the original bitblast.
+
+In mapped mode `write_verilog` uses §8.4 structural output and §9.4 file
+guarantees. Each output load connects to a driver net. Direct wire aliases
+implement shared output positions and input passthroughs. They contain no
+logic or constants. A new `aig`, `bitblast` or `synth` exits mapped mode.
+Replacing the library or running earlier-stage optimizations while mapped
+is a command error.
 
 ---
 

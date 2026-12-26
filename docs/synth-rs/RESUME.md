@@ -1,25 +1,63 @@
 # Start here after clearing the chat
 
-**2026-12-25 · M5.1–M5.10 complete.** Run Git at the root and Cargo in
-`synth-rs/`. Use `git log -1 --oneline --grep="^Complete M5"` to find
-the milestone commit.
+**2026-12-26 · M6.1–M6.10 complete.** Run Git at the root and Cargo in
+`synth-rs/`. Find the milestone commit with `git log -1 --oneline --grep="^Complete M6"`.
 
-M6 is next. See [the curriculum](CURRICULUM.md#m6---asic-technology-mapping)
-and [IR §7](IR_SPEC.md#7-layer-5-mapped-netlist-technology-library-and-timing-targets)
-for Liberty models, standard-cell mapping and mapped verification.
-The proposed first pair covers the validated library model and a strict
-Liberty subset parser with small test libraries. No target PDK or library
-has been selected. Wait for direction before starting M6.
+The [technology library](../../synth-rs/crates/techlib/README.md) now validates
+area-only models and reads a strict Liberty subset. Yosys imported all 24
+educational cells. Icarus matched their combinational tables and FF behavior.
+No production library has been selected. The [CLI](../../synth-rs/README.md#standard-cell-mapping) now maps and emits structural Verilog.
 
-All bit and AIG transformations require UNSAT. The CLI `equiv` command
-compares the original bitblast directly with the active bit or AIG design.
+[Mapped validation](../../synth-rs/crates/techlib/src/mapped.rs) derives
+area and combinational order from named connections. The
+[matcher](../../synth-rs/crates/passes/README.md#cut-matching-m64) indexes
+exact cell bindings including permutations and both input and output
+polarity. Tests replayed 1,292 bindings across all truth tables through
+four inputs with an extra four-input fixture.
+
+[Combinational covering](../../synth-rs/crates/passes/README.md#combinational-covering-m65m66)
+builds a validated slice with explicit polarity costs, sharing and ties.
+The SAT proof compares its actual library instances against the AIG.
+All 42 small area comparisons matched the independent exhaustive oracle.
+At k=4 on freshly lifted examples, both searches pruned alternatives.
+Areas use educational units and exclude registers.
+
+| Fixture | AIG ANDs | Cells | Area | Observables proved |
+|---|---:|---:|---:|---:|
+| controls | 7 | 5 | 6 | 23 |
+| aig_bench | 74 | 31 | 54.25 | 10 |
+
+[Full mapping](../../synth-rs/crates/passes/README.md#register-mapping-and-mapped-sat-m67m68)
+restores grouped ports, maps each DFF by ID and requires a separate
+UNSAT result against the pre-map bits. The following totals include
+registers. The selected low-active enable on `controls` uses `hold`
+directly, removing one inverter from the earlier slice.
+
+| Fixture | AIG stage | Instances | FFs | Area | Observables proved |
+|---|---|---:|---:|---:|---:|
+| controls | Lift | 11 | 7 | 38.75 | 23 |
+| aig_bench | Sweep after balance and rewrite | 44 | 0 | 59 | 10 |
+
+Both searches pruned alternatives. AIG simplification can increase
+mapped area. The educational library lacks some register types required
+by `bank`, which is a tested `E_MAP` case. The proof uses actual library
+functions and FF controls. It ends at the mapped IR.
+
+M6 acceptance results appear below. The next milestone is
+[M7, sequential logic and memories](CURRICULUM.md#m7---sequential-logic-and-memories).
+Wait for direction before beginning M7. Its first step is a scoped
+proposal. IR 0.1 reserves the memory opcodes. Confirm the missing FSM and
+memory semantics before coding and version any schema extensions.
+
+All bit, AIG and mapped transformations require UNSAT. The CLI `equiv`
+command compares the original bitblast directly with the active design.
 The [word reference](../../synth-rs/crates/passes/src/equiv/word.rs)
 checks lowering independently. The [AIG session](../../synth-rs/crates/cli/src/aig.rs)
 retains the bit layout for port grouping and clock identity.
 
 Read [design decisions](DESIGN_DECISIONS.md), [M3 acceptance criteria](M3_REMAINING.md),
 the milestone in [the curriculum](CURRICULUM.md) and [IR contracts](IR_SPEC.md)
-§§2, 5–8 and 9.4–7. Review the working tree and rerun the checks below.
+§§2, 5–8 and 9.4–8. Review the working tree and rerun the checks below.
 
 ## Confirm you have the right files
 
@@ -33,7 +71,8 @@ git remote -v
 ls synth-rs/crates/ir/src/{bit,aig}*.rs synth-rs/crates/ir/tests/aig.rs
 ls synth-rs/crates/passes/src/{bitblast/mod,const_prop,dce,hashing,stats}.rs
 ls synth-rs/crates/passes/src/aig/*.rs synth-rs/crates/passes/tests/{aig,balance,rewrite_sweep,benchmarks}.rs
-ls synth-rs/crates/{cli,emit}/src/aig.rs synth-rs/examples/*aig*.sv
+ls synth-rs/crates/{cli,emit}/src/{aig,mapped}.rs synth-rs/examples/*aig*.sv
+ls synth-rs/crates/{techlib/src,passes/src/techmap}/*.rs synth-rs/examples/techlib/*
 ls synth-rs/crates/passes/src/equiv/{,sat/}*.rs
 ls synth-rs/crates/passes/tests/{bitblast,cnf,equiv,optimize,support/mod}.rs
 ```
@@ -47,6 +86,7 @@ ls synth-rs/crates/passes/tests/{bitblast,cnf,equiv,optimize,support/mod}.rs
 | `e6d2cac` | M3.1–M3.8 bit IR, lowering, constant propagation, DCE and tests |
 | `e740f6c` | M3.9–M3.10 structural hashing, bit commands and simulation regressions |
 | `ae46a49` | M4 miter, CNF, CDCL, replay and mandatory pass verification |
+| `78ea650` | M5 SAT-verified AIG optimization and simulation |
 
 ### Optional local recovery copy
 
@@ -57,8 +97,9 @@ in this guide. The archive covers only M3.1–M3.8.
 
 ## What actually runs
 
-The CLI reads one file and elaborates one top. Each transformation is
-explicit. `write_verilog` emits simulation Verilog for the active stage.
+The CLI reads one RTL source and elaborates one top. Each transformation is
+explicit. `write_verilog` emits structural Verilog when mapped and simulation
+Verilog at the word, bit and AIG stages.
 Repeating `aig` restarts from the retained bits and `bitblast` restarts
 from the retained words. `cuts [k]` analyzes without modifying the graph.
 
@@ -68,6 +109,8 @@ SystemVerilog → AST → WordNetlist
                       BitNetlist → const_prop → dce → hashing
                           ↓ aig (from the active bit result)
                          AIG → balance → rewrite → sweep
+                          ↓ techmap (after read_liberty)
+                    MappedNetlist → structural Verilog
 ```
 
 The educational target is a SystemVerilog-to-ASIC standard-cell synthesizer
@@ -119,6 +162,9 @@ target/debug/synth-rs -p "read_verilog crates/elaborate/tests/fixtures/bank.sv; 
 target/debug/synth-rs -p "read_verilog examples/datapath.sv; synth; bitblast; const_prop; dce; hashing; stat; equiv; write_verilog build/datapath-opt.v"
 cargo build --release --locked -p synth-rs-cli
 target/release/synth-rs -p "read_verilog examples/aig_bench.sv; synth; bitblast; const_prop; dce; hashing; aig; balance; cuts; rewrite; sweep; stat; equiv; write_verilog build/aig.v"
+target/release/synth-rs -p "read_liberty examples/techlib/educational.lib; read_verilog examples/controls.sv; synth; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap; stat; equiv; write_verilog build/controls.v"
+iverilog -g2012 -gstrict-expr-width -s tb_controls -o build/controls.vvp build/controls.v examples/techlib/educational.v examples/tb_controls.sv
+vvp -N build/controls.vvp
 cargo test --release --locked -p passes --test benchmarks -- --nocapture
 cargo test --locked -p ir --test aig
 cargo test --locked -p ir -- --include-ignored --nocapture
@@ -126,11 +172,16 @@ cargo test --locked -p passes --lib equiv::sat -- --nocapture
 cargo test --locked -p passes --test cnf --test equiv -- --nocapture
 cargo test --release --locked -p passes --test balance --test rewrite_sweep --test aig -- --nocapture
 cargo test --release --locked -p passes -- --include-ignored --nocapture
+cargo test --locked -p techlib -- --include-ignored
+cargo test --locked -p passes --test techmap
+cargo test --release --locked -p passes --test cover -- --nocapture
+cargo test --locked -p passes --lib techmap
+cargo test --release --locked -p passes --test mapped -- --nocapture
 cargo test --release --workspace --locked -- --include-ignored --nocapture
 crates/sv-frontend/tests/regress.sh
 scripts/diff_test.sh
-cargo fmt -p ir -p passes -p sv-frontend -p elaborate -p emit -p synth-rs-cli -- --check
-cargo clippy --locked -p ir -p passes -p sv-frontend -p elaborate -p emit -p synth-rs-cli --all-targets -- -D warnings
+cargo fmt --all -- --check
+cargo clippy --locked --workspace --all-targets -- -D warnings
 git diff --check
 ```
 
@@ -138,7 +189,9 @@ The simulator-backed tests are ignored by plain `cargo test`. Use
 `--include-ignored` as above. The frontend script checks Icarus syntax
 acceptance and exact negative diagnostics. The CLI script runs each
 self-checking bench on RTL, word, two bit and four AIG forms, requires
-PASS and compares logs. Its optional arguments are source, bench and top.
+PASS and compares logs. The default suite also simulates mapped Verilog
+with educational cell models on six fixtures. The optional source, bench
+and top arguments select a custom eight-form run.
 `SYNTH_RS` overrides the binary. Generated artifacts belong under the
 workspace's ignored `build/` and `target/` directories.
 
@@ -146,7 +199,7 @@ workspace's ignored `build/` and `target/` directories.
 
 The build, listed formatting and Clippy checks, shell regressions and
 `git diff --check` passed. The full release workspace run including
-simulator tests summed to **195 passed, 0 failed, 0 ignored**. Selected output follows.
+simulator tests summed to **232 passed, 0 failed, 0 ignored**. Selected output follows.
 
 ```text
 PASS: 6 files accepted by both parsers, 14 expected frontend failures
@@ -376,12 +429,49 @@ live ANDs / depth. Counts describe graph structure only.
 | Redundant logic | 5 / 3 | 5 / 3 | 3 / 3 | 3 / 3 |
 | Eight-input AND chain | 7 / 7 | 7 / 3 | 7 / 3 | 7 / 3 |
 
+### M6.9–10 evidence
+
+The default differential harness logged 88 UNSAT reports and 62 passing
+simulations. Six fixtures ran nine forms each. The bank ran eight forms.
+For each mapped fixture the CLI lifted the optimized bits and ran balance,
+rewrite, sweep and four-leaf mapping. The table includes registers.
+Yosys independently read the educational Liberty file and all six emitted
+modules. For each top, `hierarchy -check` and `check -assert` found zero
+problems, and `stat` agreed on instance count.
+
+| Fixture | Instances | Area | Icarus comparison |
+|---|---:|---:|---|
+| and_gate | 1 | 1.25 | AND truth table |
+| controls | 11 | 38.75 | Clock, enable and reset trace |
+| aig_bench | 44 | 59 | 2,048 vectors |
+| datapath | 446 | 668 | 1,024 vectors |
+| comb | 107 | 177 | 1,024 vectors |
+| mapped_ports | 3 | 2.75 | 8 vectors with ties and shared drivers |
+
+An optional structural re-read after the controls command above uses
+
+```sh
+yosys -Q -p 'read_liberty -lib examples/techlib/educational.lib; read_verilog build/controls.v; hierarchy -check -top controls; check -assert; stat'
+```
+
+The Rust benchmark also maps all four graph stages of each M5 cone,
+requiring both cover and full proofs in each case. Entries are instances
+/ educational area. The first three rows used pruning.
+
+| Design | Lift | Balance | Rewrite | Sweep |
+|---|---:|---:|---:|---:|
+| Adder | 14 / 22.5 | 14 / 22.5 | 14 / 22.5 | 14 / 22.5 |
+| Comparator | 8 / 14.25 | 8 / 14.25 | 12 / 13.5 | 12 / 13.5 |
+| Mux tree | 3 / 6.75 | 3 / 6.75 | 3 / 6.75 | 3 / 6.75 |
+| Redundant logic | 3 / 3.5 | 3 / 3.5 | 3 / 3.25 | 3 / 3.25 |
+| AND chain | 4 / 5.75 | 5 / 6.75 | 5 / 6.75 | 5 / 6.75 |
+
 ## Reading order
 
-1. [Design decisions and implementation map](DESIGN_DECISIONS.md) records the outcomes and rationale through M5.10.
+1. [Design decisions and implementation map](DESIGN_DECISIONS.md) records the outcomes and rationale through M6.10.
 2. [M3 completion notes](M3_REMAINING.md) retain the original acceptance criteria.
 3. [Curriculum](CURRICULUM.md) §§1–5, 7–10 give the learning plan, research topics, milestone briefs, reading list and non-goals.
-4. [IR specification](IR_SPEC.md) §§1–6, 8 and 9.4–7 define the contracts. Its M0 status paragraphs are historical.
+4. [IR specification](IR_SPEC.md) §§1–8 and 9.4–8 define the contracts. Its M0 status paragraphs are historical.
 5. [Workspace usage](../../synth-rs/README.md), [frontend grammar](../../synth-rs/crates/sv-frontend/SUBSET.md), [elaboration](../../synth-rs/crates/elaborate/README.md) and [passes](../../synth-rs/crates/passes/README.md) give the implementation details.
 
 Refresh this checkpoint when milestone status, test counts, commits or

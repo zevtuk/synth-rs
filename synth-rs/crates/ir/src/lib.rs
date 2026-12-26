@@ -7,6 +7,7 @@ mod bit_builder;
 mod bit_validate;
 mod builder;
 mod diagnostic;
+pub mod mapped;
 mod topology;
 mod validate;
 pub mod word;
@@ -18,20 +19,12 @@ pub use bit::*;
 pub use bit_builder::BitBuilder;
 pub use bit_validate::validate_bit;
 pub use builder::WordBuilder;
-pub use diagnostic::{AigError, BitError, WordError};
+pub use diagnostic::{check_span, AigError, BitError, IrError, WordError};
 pub use validate::validate;
 pub use word::*;
 
-/// Technology-mapped netlist placeholder.
-///
-/// See `docs/synth-rs/IR_SPEC.md` for the mapped netlist contract.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct MappedNetlist {
-    /// Design or module name.
-    pub name: String,
-    /// Number of mapped cells (placeholder count).
-    pub cell_count: usize,
-}
+pub use mapped::*;
+pub use topology::order as combinational_order;
 
 /// Basic source text statistics.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -57,7 +50,7 @@ mod tests {
     #[test]
     fn netlists_default_to_empty() {
         assert_eq!(Aig::default().and_nodes.len(), 0);
-        assert_eq!(MappedNetlist::default().cell_count, 0);
+        assert_eq!(MappedNetlist::default().module.instances.len(), 0);
     }
 
     #[test]

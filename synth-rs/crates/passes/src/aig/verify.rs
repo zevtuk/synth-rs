@@ -135,6 +135,12 @@ fn verify(
     )
 }
 
+/// Build the bit miter operand for a reconstructed graph. The caller has
+/// already bound its port inputs to the supplied layout by position.
+pub(crate) fn verification_view(layout: &[BitPort], g: &Aig) -> Result<BitNetlist, AigError> {
+    Ok(View::new(layout, g)?.net)
+}
+
 struct View {
     net: BitNetlist,
     inputs: Vec<BitId>,

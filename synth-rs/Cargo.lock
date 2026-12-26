@@ -24,6 +24,7 @@ name = "emit"
 version = "0.1.0"
 dependencies = [
  "ir",
+ "techlib",
 ]
 
 [[package]]
@@ -65,6 +66,7 @@ dependencies = [
  "elaborate",
  "ir",
  "sv-frontend",
+ "techlib",
 ]
 
 [[package]]
@@ -80,8 +82,12 @@ dependencies = [
  "ir",
  "passes",
  "sv-frontend",
+ "techlib",
 ]
 
 [[package]]
 name = "techlib"
 version = "0.1.0"
+dependencies = [
+ "ir",
+]

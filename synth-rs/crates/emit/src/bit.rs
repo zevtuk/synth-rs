@@ -12,12 +12,25 @@ pub(super) struct Header<'a> {
 
 pub(super) fn header<'a>(net: &'a BitNetlist, layer: &'static str) -> Result<Header<'a>, BitError> {
     let m = &net.module;
-    let mut out = format!("// synth-rs: {layer}-level simulation netlist (unmapped)\n");
-    writeln!(out, "module {}(", identifier(layer, &m.name, None)?).unwrap();
-    let reserved: BTreeSet<_> = m.ports.iter().map(|p| p.name.as_str()).collect();
+    ports(
+        &m.name,
+        &m.ports,
+        layer,
+        format!("// synth-rs: {layer}-level simulation netlist (unmapped)\n"),
+    )
+}
+
+pub(super) fn ports<'a>(
+    module: &str,
+    ports: &'a [ir::BitPort],
+    layer: &'static str,
+    mut out: String,
+) -> Result<Header<'a>, BitError> {
+    writeln!(out, "module {}(", identifier(layer, module, None)?).unwrap();
+    let reserved: BTreeSet<_> = ports.iter().map(|p| p.name.as_str()).collect();
     let mut names = BTreeMap::new();
     let mut outputs = Vec::new();
-    for (i, p) in m.ports.iter().enumerate() {
+    for (i, p) in ports.iter().enumerate() {
         let name = identifier(layer, &p.name, None)?;
         let width = p.bits.len();
         let dir = if p.direction == Input {
@@ -30,7 +43,7 @@ pub(super) fn header<'a>(net: &'a BitNetlist, layer: &'static str) -> Result<Hea
         } else {
             format!(" [{}:0]", width - 1)
         };
-        let comma = if i + 1 == m.ports.len() { "" } else { "," };
+        let comma = if i + 1 == ports.len() { "" } else { "," };
         writeln!(out, "  {dir} wire{range} {name}{comma}").unwrap();
         for (index, &id) in p.bits.iter().enumerate() {
             let pin = if width == 1 {

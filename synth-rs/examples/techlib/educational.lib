@@ -1,0 +1,191 @@
+/* Illustrative area units. No timing or process characterization. */
+library (educational) {
+  revision : "1";
+
+  cell (TIE0) {
+    area : 0.25;
+    pin (Y) { direction : output; function : "0"; }
+  }
+
+  cell (TIE1) {
+    area : 0.25;
+    pin (Y) { direction : output; function : "1"; }
+  }
+
+  cell (BUF) {
+    area : 0.75;
+    pin (A) { direction : input; }
+    pin (Y) { direction : output; function : "A"; }
+  }
+
+  cell (INV) {
+    area : 0.5;
+    pg_pin (VDD) { pg_type : primary_power; }
+    pg_pin (VSS) { pg_type : primary_ground; }
+    pin (A) { direction : input; }
+    pin (Y) { direction : output; function : "!A"; }
+  }
+
+  cell (AND2) {
+    area : 1.25;
+    pin (A) { direction : input; }
+    pin (B) { direction : input; }
+    pin (Y) { direction : output; function : "A & B"; }
+  }
+
+  cell (NAND2) {
+    area : 1;
+    pin (A) { direction : input; }
+    pin (B) { direction : input; }
+    pin (Y) { direction : output; function : "!(A * B)"; }
+  }
+
+  cell (OR2) {
+    area : 1.25;
+    pin (A) { direction : input; }
+    pin (B) { direction : input; }
+    pin (Y) { direction : output; function : "A + B"; }
+  }
+
+  cell (NOR2) {
+    area : 1;
+    pin (A) { direction : input; }
+    pin (B) { direction : input; }
+    pin (Y) { direction : output; function : "!(A | B)"; }
+  }
+
+  cell (XOR2) {
+    area : 2;
+    pin (A) { direction : input; }
+    pin (B) { direction : input; }
+    pin (Y) { direction : output; function : "A ^ B"; }
+  }
+
+  cell (XNOR2) {
+    area : 2;
+    pin (A) { direction : input; }
+    pin (B) { direction : input; }
+    pin (Y) { direction : output; function : "(A ^ B)'"; }
+  }
+
+  cell (AND3) {
+    area : 1.5;
+    pin (A) { direction : input; }
+    pin (B) { direction : input; }
+    pin (C) { direction : input; }
+    pin (Y) { direction : output; function : "A & B & C"; }
+  }
+
+  cell (AOI21) {
+    area : 1.5;
+    pin (A) { direction : input; }
+    pin (B) { direction : input; }
+    pin (C) { direction : input; }
+    pin (Y) { direction : output; function : "!((A & B) | C)"; }
+  }
+
+  cell (OAI21) {
+    area : 1.5;
+    pin (A) { direction : input; }
+    pin (B) { direction : input; }
+    pin (C) { direction : input; }
+    pin (Y) { direction : output; function : "!((A | B) & C)"; }
+  }
+
+  cell (MUX2) {
+    area : 2.25;
+    pin (A) { direction : input; }
+    pin (B) { direction : input; }
+    pin (S) { direction : input; }
+    pin (Y) { direction : output; function : "(!S & A) | (S & B)"; }
+  }
+
+  cell (HA) {
+    area : 2.75;
+    pin (A) { direction : input; }
+    pin (B) { direction : input; }
+    pin (S) { direction : output; function : "A ^ B"; }
+    pin (CO) { direction : output; function : "A & B"; }
+  }
+
+  cell (DFF) {
+    area : 4;
+    ff (IQ, IQN) { clocked_on : "CK"; next_state : "D";  }
+    pin (CK) { direction : input; clock : true; }
+    pin (D) { direction : input; }
+    pin (Q) { direction : output; function : "IQ"; }
+  }
+
+  cell (DFFN) {
+    area : 4;
+    ff (IQ, IQN) { clocked_on : "!CK"; next_state : "D";  }
+    pin (CK) { direction : input; clock : true; }
+    pin (D) { direction : input; }
+    pin (Q) { direction : output; function : "IQ"; }
+  }
+
+  cell (DFFE) {
+    area : 4.5;
+    ff (IQ, IQN) { clocked_on : "CK"; next_state : "(EN & D) | (!EN & IQ)";  }
+    pin (CK) { direction : input; clock : true; }
+    pin (D) { direction : input; }
+    pin (EN) { direction : input; }
+    pin (Q) { direction : output; function : "IQ"; }
+  }
+
+  cell (DFFRN) {
+    area : 4.5;
+    ff (IQ, IQN) { clocked_on : "CK"; next_state : "D"; clear : "!RN"; }
+    pin (CK) { direction : input; clock : true; }
+    pin (D) { direction : input; }
+    pin (RN) { direction : input; }
+    pin (Q) { direction : output; function : "IQ"; }
+  }
+
+  cell (DFFRH) {
+    area : 4.5;
+    ff (IQ, IQN) { clocked_on : "CK"; next_state : "D"; clear : "R"; }
+    pin (CK) { direction : input; clock : true; }
+    pin (D) { direction : input; }
+    pin (R) { direction : input; }
+    pin (Q) { direction : output; function : "IQ"; }
+  }
+
+  cell (DFFEH_CLR) {
+    area : 5;
+    ff (IQ, IQN) { clocked_on : "CK"; next_state : "(!H & D) | (H & IQ)"; clear : "R"; }
+    pin (CK) { direction : input; clock : true; }
+    pin (D) { direction : input; }
+    pin (H) { direction : input; }
+    pin (R) { direction : input; }
+    pin (Q) { direction : output; function : "IQ"; }
+  }
+
+  cell (DFFEH_SET) {
+    area : 5;
+    ff (IQ, IQN) { clocked_on : "CK"; next_state : "(!H & D) | (H & IQ)"; preset : "R"; }
+    pin (CK) { direction : input; clock : true; }
+    pin (D) { direction : input; }
+    pin (H) { direction : input; }
+    pin (R) { direction : input; }
+    pin (Q) { direction : output; function : "IQ"; }
+  }
+
+  cell (SDFFRN) {
+    area : 4.75;
+    ff (IQ, IQN) { clocked_on : "CK"; next_state : "RN & D";  }
+    pin (CK) { direction : input; clock : true; }
+    pin (D) { direction : input; }
+    pin (RN) { direction : input; }
+    pin (Q) { direction : output; function : "IQ"; }
+  }
+
+  cell (SDFFSN) {
+    area : 4.75;
+    ff (IQ, IQN) { clocked_on : "CK"; next_state : "!SN | D";  }
+    pin (CK) { direction : input; clock : true; }
+    pin (D) { direction : input; }
+    pin (SN) { direction : input; }
+    pin (Q) { direction : output; function : "IQ"; }
+  }
+}
