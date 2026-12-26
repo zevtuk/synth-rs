@@ -1,0 +1,229 @@
+{
+  "manifest_sha256": "4d8d981991e894108869085e05eb833cb8bbae69a83511bd51d55949c5b6ebf1",
+  "iverilog": "Icarus Verilog version 14.0 (devel) (s20260301-1388-g904417064-dirty)",
+  "timeout_s": 60,
+  "cases": {
+    "cc_binary_to_gray": {
+      "command": [
+        "iverilog",
+        "-g2012",
+        "-gstrict-expr-width",
+        "-tnull",
+        "-s",
+        "cc_binary_to_gray",
+        "src/cc_binary_to_gray.sv"
+      ],
+      "exit_code": 0,
+      "diagnostics": ""
+    },
+    "cc_gray_to_binary": {
+      "command": [
+        "iverilog",
+        "-g2012",
+        "-gstrict-expr-width",
+        "-tnull",
+        "-s",
+        "cc_gray_to_binary",
+        "src/cc_gray_to_binary.sv"
+      ],
+      "exit_code": 0,
+      "diagnostics": ""
+    },
+    "cc_stream_filter": {
+      "command": [
+        "iverilog",
+        "-g2012",
+        "-gstrict-expr-width",
+        "-tnull",
+        "-s",
+        "cc_stream_filter",
+        "src/cc_stream_filter.sv"
+      ],
+      "exit_code": 0,
+      "diagnostics": ""
+    },
+    "cc_onehot": {
+      "command": [
+        "iverilog",
+        "-g2012",
+        "-gstrict-expr-width",
+        "-tnull",
+        "-s",
+        "cc_onehot",
+        "src/cc_onehot.sv"
+      ],
+      "exit_code": 0,
+      "diagnostics": ""
+    },
+    "cc_popcount": {
+      "command": [
+        "iverilog",
+        "-g2012",
+        "-gstrict-expr-width",
+        "-tnull",
+        "-s",
+        "cc_popcount",
+        "src/cc_popcount.sv"
+      ],
+      "exit_code": 0,
+      "diagnostics": ""
+    },
+    "cc_edge_propagator_tx": {
+      "command": [
+        "iverilog",
+        "-g2012",
+        "-gstrict-expr-width",
+        "-tnull",
+        "-s",
+        "cc_edge_propagator_tx",
+        "src/cc_edge_propagator_tx.sv"
+      ],
+      "exit_code": 0,
+      "diagnostics": ""
+    },
+    "lfsr": {
+      "command": [
+        "iverilog",
+        "-g2012",
+        "-gstrict-expr-width",
+        "-tnull",
+        "-s",
+        "lfsr",
+        "lib/maths/lfsr.sv"
+      ],
+      "exit_code": 0,
+      "diagnostics": ""
+    },
+    "sqrt_int": {
+      "command": [
+        "iverilog",
+        "-g2012",
+        "-gstrict-expr-width",
+        "-tnull",
+        "-s",
+        "sqrt_int",
+        "lib/maths/sqrt_int.sv"
+      ],
+      "exit_code": 0,
+      "diagnostics": "lib/maths/sqrt_int.sv:28: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in 'test_res[9:0]').\nlib/maths/sqrt_int.sv:29: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in 'test_res[9:0]').\nlib/maths/sqrt_int.sv:30: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in 'q[7:0]').\nlib/maths/sqrt_int.sv:32: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in 'ac[9:0]').\n"
+    },
+    "bitmap_addr": {
+      "command": [
+        "iverilog",
+        "-g2012",
+        "-gstrict-expr-width",
+        "-tnull",
+        "-s",
+        "bitmap_addr",
+        "lib/display/bitmap_addr.sv"
+      ],
+      "exit_code": 0,
+      "diagnostics": ""
+    },
+    "uart_baud": {
+      "command": [
+        "iverilog",
+        "-g2012",
+        "-gstrict-expr-width",
+        "-tnull",
+        "-s",
+        "uart_baud",
+        "lib/uart/uart_baud.sv"
+      ],
+      "exit_code": 0,
+      "diagnostics": ""
+    },
+    "display_480p": {
+      "command": [
+        "iverilog",
+        "-g2012",
+        "-gstrict-expr-width",
+        "-tnull",
+        "-s",
+        "display_480p",
+        "lib/display/display_480p.sv"
+      ],
+      "exit_code": 0,
+      "diagnostics": ""
+    },
+    "priority_encoder": {
+      "command": [
+        "iverilog",
+        "-g2012",
+        "-gstrict-expr-width",
+        "-tnull",
+        "-s",
+        "priority_encoder",
+        "rtl/priority_encoder.v"
+      ],
+      "exit_code": 0,
+      "diagnostics": ""
+    },
+    "arbiter": {
+      "command": [
+        "iverilog",
+        "-g2012",
+        "-gstrict-expr-width",
+        "-tnull",
+        "-s",
+        "arbiter",
+        "rtl/priority_encoder.v",
+        "rtl/arbiter.v"
+      ],
+      "exit_code": 0,
+      "diagnostics": ""
+    },
+    "axis_register": {
+      "command": [
+        "iverilog",
+        "-g2012",
+        "-gstrict-expr-width",
+        "-tnull",
+        "-s",
+        "axis_register",
+        "rtl/axis_register.v"
+      ],
+      "exit_code": 0,
+      "diagnostics": ""
+    },
+    "axis_srl_fifo": {
+      "command": [
+        "iverilog",
+        "-g2012",
+        "-gstrict-expr-width",
+        "-tnull",
+        "-s",
+        "axis_srl_fifo",
+        "rtl/axis_srl_fifo.v"
+      ],
+      "exit_code": 0,
+      "diagnostics": ""
+    },
+    "uart_tx": {
+      "command": [
+        "iverilog",
+        "-g2012",
+        "-gstrict-expr-width",
+        "-tnull",
+        "-s",
+        "uart_tx",
+        "rtl/uart_tx.v"
+      ],
+      "exit_code": 0,
+      "diagnostics": ""
+    },
+    "picorv32": {
+      "command": [
+        "iverilog",
+        "-g2012",
+        "-gstrict-expr-width",
+        "-tnull",
+        "-s",
+        "picorv32",
+        "picorv32.v"
+      ],
+      "exit_code": 0,
+      "diagnostics": ""
+    }
+  }
+}

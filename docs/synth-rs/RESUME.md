@@ -1,7 +1,50 @@
 # Start here after clearing the chat
 
-**2026-12-26 · M11.1–M11.10 complete.** Run Git
-at the root and Cargo in `synth-rs/`. M11 builds on M10 at `5cd4712`.
+**2026-12-26 · M12 complete.** Run Git
+at the root and Cargo in `synth-rs/`. The M12 measurements use the M11
+base `37ae713` plus the compiler changes in this milestone.
+
+[M12](M12.md) freezes 17 unmodified external tops from five upstream
+projects. The [manifest](../../synth-rs/benchmarks/external/manifest.json)
+pins the revisions, file lists and hashes. All 17 passed [reference
+elaboration](m12/reference.json) with four sensitivity diagnostics
+on sqrt_int. Run `python3 -B benchmarks/corpus.py --reference` to
+materialize the exact files offline and repeat the Icarus checks.
+All 35 Python tests and the M10, M11 and M12 audits passed.
+
+[M12.3](m12/native.json) measured 3/17 native mappings with all
+33 stage proofs and exhaustive binary simulation. Only cc_stream_filter
+counts toward the six-design goal. Two one-bit Gray converters are
+smoke tests. Thirteen cases stopped in the lexer and the arbiter
+stopped on the second file read. [M12.4](m12/gaps.json) isolated
+12 constructs and ran 26 diagnostic variants. Five edited designs
+reached word validation. These are separate from native results.
+
+[M12.5–6](M12.md#m125--directives-and-multiple-files) implemented
+ordered source loading, file directives, `wire logic` and replication.
+The [M12.6 matrix](m12/m126.json) had six mappings. The bitmap
+multiplier exhausted the learned-literal budget at bitblast.
+
+[M12.7](m12/m127.json) added edge-triggered `always`, reset-first
+event lists and constant `$clog2`. [M12.8](m12/m128.json) enabled
+simulation-guided SAT decisions for multiplication and recovered
+bitmap_addr with the original query and limits. Nine native designs
+map with 99 successful stage proofs. All 16 M11 mapped digests match.
+The [eight remaining blockers](m12/m128-gaps.json) are language gaps.
+
+[M12.9](m12/m129.json) passed all nine independent RTL and mapped
+simulations plus three combinational and six bounded sequential
+Yosys checks. Seven designs qualify after excluding the smoke tests.
+See the [formal assumptions](M12.md#independent-formal-boundary).
+[M12.10](M12.md#m1210--regression-and-handoff) archived 96 M11
+regression trials. Run `python3 -B benchmarks/audit_m12.py` offline.
+Fresh compatibility runs also require Yosys on PATH.
+
+The curriculum currently ends at M12.
+Keep the 17 original tops, eight recorded language gaps, educational
+library and proof budgets as the comparison baseline.
+
+## M11 handoff baseline
 
 [M11](M11.md) isolates the first tag comparison proof. The
 [CLI replay](m11/baseline.json) matched M10 on all four searches.
@@ -41,10 +84,6 @@ the two new results from historical timing and RSS. The final
 paired stream_stage_512 median was 0.6% above M10 after restricting
 watch cache lookups to learned clauses. The [archive](m11/regression.tar.gz)
 contains both comparisons and full suite evidence.
-
-No M12 scope has been agreed.
-Preserve the original limit archives and use all 16 workloads for
-future regression checks.
 
 ## M10 handoff baseline
 
@@ -332,7 +371,7 @@ For the [current tag proofs](M11.md#m118--production-tag-proofs), run
 `cargo test --release --locked -p passes --lib tag_tests -- --nocapture --test-threads=1`.
 Run `python3 -B benchmarks/tag_search.py` for the M11.3–4 release
 study including the expensive structural baselines. The Python suite
-now has 21 tests. See [M11.5](M11.md#m115--long-clause-propagation)
+now has 29 tests. See [M11.5](M11.md#m115--long-clause-propagation)
 for the learning comparison and counter replay.
 
 ## Verification baseline at handoff
@@ -611,7 +650,7 @@ requiring both cover and full proofs in each case. Entries are instances
 
 ## Reading order
 
-1. [Design decisions and implementation map](DESIGN_DECISIONS.md) records the outcomes and rationale through M11.10.
+1. [Design decisions and implementation map](DESIGN_DECISIONS.md) records the outcomes and rationale through M12.
 2. [M3 completion notes](M3_REMAINING.md) retain the original acceptance criteria.
 3. [Curriculum](CURRICULUM.md) §§1–5, 7–10 give the learning plan, research topics, milestone briefs, reading list and non-goals.
 4. [IR specification](IR_SPEC.md) §§1–8 and 9.4–11 define the contracts. Its M0 status paragraphs are historical.

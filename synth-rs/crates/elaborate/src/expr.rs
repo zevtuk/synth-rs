@@ -110,7 +110,9 @@ impl Lower {
                     None => *v,
                 }
             }
-            E::Literal(_) => return Err(Error::at("E_INTERNAL", s, "unresolved literal")),
+            E::Literal(_) | E::Clog2(_) => {
+                return Err(Error::at("E_INTERNAL", s, "unresolved literal"))
+            }
             E::Paren(_) => self.expression(&args[0], env)?,
             E::Unary { op, .. } => {
                 let a = self.expression(&args[0], env)?.id;
@@ -140,6 +142,11 @@ impl Lower {
                 let f = self.expression(&args[2], env)?;
                 self.mux(sel, t, f, s)?
             }
+            E::Replicate { .. } => {
+                let part = self.expression(&args[0], env)?;
+                let parts = vec![part.id; node.repetitions() as usize];
+                self.emit(ty, s, |y| Cell::Concat { parts, y })?
+            }
             E::Concat(_) => {
                 let parts = args
                     .iter()
@@ -149,56 +156,62 @@ impl Lower {
             }
             E::Select { .. } => {
                 let input = self.expression(&args[0], env)?;
-                match node
-                    .selection
-                    .ok_or_else(|| Error::at("E_INTERNAL", s, "unresolved select"))?
-                {
-                    Selection::Static { lsb } => self.slice(input, lsb, ty.width, s)?,
-                    Selection::Dynamic {
-                        range,
-                        stride,
-                        ascending,
-                    } => {
-                        let index = self.expression(&args[1], env)?;
-                        let count = ty.width / stride;
-                        let low = range.left.min(range.right);
-                        let high = range.left.max(range.right);
-                        // Reject any possible out-of-range access: SV would
-                        // produce X, which the two-state IR cannot represent.
-                        let bad = || {
-                            Error::at(
-                                "E_WIDTH",
-                                s,
-                                "dynamic select may read outside the declared range",
-                            )
-                        };
-                        let (min, max) = index_bounds(&args[1]).ok_or_else(bad)?;
-                        let delta = i128::from(count - 1);
-                        let (first, last) = if ascending {
-                            (min, max + delta)
-                        } else {
-                            (min - delta, max)
-                        };
-                        if first < i128::from(low) || last > i128::from(high) {
-                            return Err(bad());
-                        }
-                        // Map the least significant selected element to a bit
-                        // offset from the declaration's right bound.
-                        let descending = range.left >= range.right;
-                        let adjust = if ascending == descending { 0 } else { delta };
-                        let origin =
-                            i128::from(range.right) + if descending { adjust } else { -adjust };
-                        let amount = self.offset(index, origin, descending, stride, s)?;
-                        let shifted = self.binary(B::Shr, input, amount, input.ty, s)?;
-                        self.slice(shifted, 0, ty.width, s)?
-                    }
-                }
+                self.select_value(input, node, env)?
             }
         };
         for &step in &node.conversions {
             value = self.convert(value, step, s)?;
         }
         Ok(value)
+    }
+
+    fn select_value(&mut self, input: Value, node: &TypedExpr<'_>, env: &Env) -> Result<Value> {
+        let args = &node.operands;
+        let s = &node.expr.span;
+        let ty = node.operation;
+        match node
+            .selection
+            .ok_or_else(|| Error::at("E_INTERNAL", s, "unresolved select"))?
+        {
+            Selection::Static { lsb } => self.slice(input, lsb, ty.width, s),
+            Selection::Dynamic {
+                range,
+                stride,
+                ascending,
+            } => {
+                let index = self.expression(&args[1], env)?;
+                let count = ty.width / stride;
+                let low = range.left.min(range.right);
+                let high = range.left.max(range.right);
+                // Reject any possible out-of-range access: SV would
+                // produce X, which the two-state IR cannot represent.
+                let bad = || {
+                    Error::at(
+                        "E_WIDTH",
+                        s,
+                        "dynamic select may read outside the declared range",
+                    )
+                };
+                let (min, max) = index_bounds(&args[1]).ok_or_else(bad)?;
+                let delta = i128::from(count - 1);
+                let (first, last) = if ascending {
+                    (min, max + delta)
+                } else {
+                    (min - delta, max)
+                };
+                if first < i128::from(low) || last > i128::from(high) {
+                    return Err(bad());
+                }
+                // Map the least significant selected element to a bit
+                // offset from the declaration's right bound.
+                let descending = range.left >= range.right;
+                let adjust = if ascending == descending { 0 } else { delta };
+                let origin = i128::from(range.right) + if descending { adjust } else { -adjust };
+                let amount = self.offset(index, origin, descending, stride, s)?;
+                let shifted = self.binary(B::Shr, input, amount, input.ty, s)?;
+                self.slice(shifted, 0, ty.width, s)
+            }
+        }
     }
 
     fn offset(

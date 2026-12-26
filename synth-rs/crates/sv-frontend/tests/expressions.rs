@@ -207,7 +207,7 @@ fn syntax_errors_point_at_unexpected_token_or_eof() {
 #[test]
 fn unsupported_expressions_report_diagnostics() {
     for src in [
-        "a / b", "a ** b", "a % b", "a === b", "4'b10xz", "f(a)", "top.a", "{2{a}}",
+        "a / b", "a ** b", "a % b", "a === b", "4'b10xz", "f(a)", "top.a",
     ] {
         assert_eq!(
             parse_expr("bad.sv", src).unwrap_err().code,
@@ -222,4 +222,12 @@ fn valid_corpus() {
     for src in include_str!("expressions.txt").lines() {
         parse(src);
     }
+}
+
+#[test]
+fn replication_requires_one_count_and_a_nonempty_body() {
+    for src in ["{2{}}", "{a,2{b}}", "{2{b},a}", "{2{a,}}", "{2{3{a}}}"] {
+        assert!(parse_expr("expr.sv", src).is_err(), "{src}");
+    }
+    assert!(sv_frontend::parse("module m(); assign {2{a}}=b; endmodule").is_err());
 }

@@ -41,6 +41,17 @@ fn compare_typed_parameter_values() {
         "1'b1 ? 4'shf : 8'sd1",
         "1'b0 ? 8'd0 : 4'shf",
         "{4'shf,4'd2}",
+        "$clog2(0)",
+        "$clog2(1)",
+        "$clog2(8)",
+        "$clog2(9)",
+        "$clog2(-1)",
+        "$clog2(4'shf)",
+        "$clog2(4'hf+4'd1)",
+        "$clog2(9)-5",
+        "$clog2($clog2(33))",
+        "{3{2'sb10,1'b1}}",
+        "{2{{2{1'b1}},1'b0}}",
         "-1",
         "'sd42",
         "'d42",
@@ -359,4 +370,58 @@ fn compare_flattened_register_bank() {
     tb.push_str(r#"$display("PASS"); end endmodule"#);
     compare_simulations("bank", rtl, &net, &tb);
     println!("{} sequential samples matched Icarus", events.len() - 3);
+}
+
+#[test]
+#[ignore = "requires iverilog and vvp"]
+fn compare_replication() {
+    let src =
+        "module m #(parameter N=2)(input wire logic signed [1:0] a,output wire logic [10:0] y);
+        assign y={N+1{a,~a[0]}}; endmodule";
+    let file = parse_file("rep.sv", src).unwrap();
+    let net = elaborate::elaborate(&file).unwrap();
+    compare_simulations(
+        "rep",
+        src,
+        &net,
+        r#"module tb;
+        reg [1:0] a; wire [10:0] y; integer i;
+        m dut(.a(a),.y(y));
+        initial begin
+            for(i=0;i<4;i=i+1) begin
+                a=i; #1;
+                if(y !== {2'b00,a,~a[0],a,~a[0],a,~a[0]}) $fatal;
+            end
+            $display("PASS");
+        end
+    endmodule"#,
+    );
+}
+
+#[test]
+#[ignore = "requires iverilog and vvp"]
+fn reset_first_legacy_process() {
+    let src = "module m(input clk,rst_n,d,output reg q);
+        always @(negedge rst_n or posedge clk)
+            if (!rst_n) q<=1'b0; else q<=d;
+        endmodule";
+    let net = elaborate::elaborate(&parse_file("legacy.sv", src).unwrap()).unwrap();
+    compare_simulations(
+        "legacy",
+        src,
+        &net,
+        r#"module tb;
+        reg clk=0,rst_n=1,d=1; wire q;
+        m dut(.clk(clk),.rst_n(rst_n),.d(d),.q(q));
+        initial begin
+            #1 rst_n=0; #1 if(q!==0) $fatal;
+            clk=1; #1 if(q!==0) $fatal;
+            rst_n=1; #1 if(q!==0) $fatal;
+            clk=0; #1 if(q!==0) $fatal;
+            clk=1; #1 if(q!==1) $fatal;
+            rst_n=0; #1 if(q!==0) $fatal;
+            $display("PASS");
+        end
+    endmodule"#,
+    );
 }

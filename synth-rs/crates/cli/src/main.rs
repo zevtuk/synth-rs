@@ -27,7 +27,7 @@ OPTIONS:
     -p <script>      Execute semicolon-separated commands
 
 COMMANDS:
-    read_verilog <file>   Read a SystemVerilog file into the design state
+    read_verilog <file>   Append a SystemVerilog file before synthesis
     synth [-top <name>]   Elaborate and validate one top (required for multiple modules)
     bitblast              Start or restart bit lowering from the word netlist
     normalize_ff          Prove and extract enables from feedback muxes
@@ -64,8 +64,7 @@ success, 1 command error, 2 usage error.";
 /// In-memory script session.
 #[derive(Default)]
 struct Design {
-    source: Option<String>,
-    filename: Option<String>,
+    sources: Vec<(String, String)>,
     net: Option<ir::WordNetlist>,
     bits: Option<BitDesign>,
     library: Option<techlib::TechLibrary>,
@@ -181,15 +180,14 @@ fn cmd_read_verilog(args: &[&str], design: &mut Design) -> Result<(), String> {
     if args.len() != 1 {
         return Err("E_CLI: usage: read_verilog <file>".to_string());
     }
-    if design.source.is_some() {
-        return Err("E_CLI: only one read_verilog is allowed per session".to_string());
+    if design.net.is_some() {
+        return Err("E_CLI: read_verilog must precede synthesis".to_string());
     }
     let path = args[0];
     let source = fs::read_to_string(path)
         .map_err(|err| format!("E_IO: read_verilog: cannot read '{}': {}", path, err))?;
     let bytes = source.len();
-    design.source = Some(source);
-    design.filename = Some(path.to_string());
+    design.sources.push((path.to_string(), source));
     println!("read_verilog: loaded '{}' ({} bytes)", path, bytes);
     Ok(())
 }
@@ -200,10 +198,17 @@ fn cmd_synth(args: &[&str], design: &mut Design) -> Result<(), String> {
         ["-top", name] => Some(*name),
         _ => return Err("E_CLI: usage: synth [-top <name>]".into()),
     };
-    let (Some(source), Some(path)) = (&design.source, &design.filename) else {
+    let mut files = design.sources.iter();
+    let Some((path, source)) = files.next() else {
         return Err("E_CLI: synth requires a loaded source (run read_verilog first)".into());
     };
-    let ast = sv_frontend::parse_file(path, source).map_err(|e| e.to_string())?;
+    // Parse to EOF independently so tokens and incomplete modules cannot
+    // cross a file boundary. The first file anchors unit-level diagnostics.
+    let mut ast = sv_frontend::parse_file(path, source).map_err(|e| e.to_string())?;
+    for (path, source) in files {
+        let next = sv_frontend::parse_file(path, source).map_err(|e| e.to_string())?;
+        ast.items.extend(next.items);
+    }
     let net = match top {
         Some(name) => elaborate::elaborate_top(&ast, name),
         None => elaborate::elaborate(&ast),
@@ -347,7 +352,7 @@ fn cmd_stat(args: &[&str], design: &Design) -> Result<(), String> {
     if !args.is_empty() {
         return Err("E_CLI: usage: stat".to_string());
     }
-    let (Some(name), Some(source)) = (&design.filename, &design.source) else {
+    if design.sources.is_empty() {
         return Err("E_CLI: stat requires a loaded source (run read_verilog first)".to_string());
     };
     if let Some(net) = &design.net {
@@ -388,11 +393,13 @@ fn cmd_stat(args: &[&str], design: &Design) -> Result<(), String> {
             mapped.print_stats();
         }
     }
-    let stats = ir::source_stats(source);
-    println!(
-        "source: {} ({} bytes, {} lines)",
-        name, stats.bytes, stats.lines
-    );
+    for (name, source) in &design.sources {
+        let stats = ir::source_stats(source);
+        println!(
+            "source: {} ({} bytes, {} lines)",
+            name, stats.bytes, stats.lines
+        );
+    }
     Ok(())
 }
 
@@ -480,8 +487,10 @@ mod tests {
     #[test]
     fn failed_checks_preserve_session() {
         let mut design = Design {
-            filename: Some("test.sv".into()),
-            source: Some("module m(input a,b,output y); assign y=a&b; endmodule".into()),
+            sources: vec![(
+                "test.sv".into(),
+                "module m(input a,b,output y); assign y=a&b; endmodule".into(),
+            )],
             ..Design::default()
         };
         for cmd in ["synth", "bitblast", "const_prop", "sat_limits 0 100 100"] {
@@ -509,8 +518,10 @@ mod tests {
     #[test]
     fn aig_queries_and_failures_preserve_graph_and_history() {
         let mut d = Design {
-            filename: Some("m.sv".into()),
-            source: Some("module m(input a,b,output y); assign y=a&b; endmodule".into()),
+            sources: vec![(
+                "m.sv".into(),
+                "module m(input a,b,output y); assign y=a&b; endmodule".into(),
+            )],
             ..Design::default()
         };
         for cmd in [

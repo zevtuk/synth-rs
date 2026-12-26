@@ -111,8 +111,19 @@ impl<'a> Lexer<'a> {
         }
         if first == b'`' {
             self.take(1);
-            if self.run(ident_byte) != "timescale" {
-                return Err((Unsupported, "unsupported directive or macro"));
+            match self.run(ident_byte) {
+                "timescale" => {}
+                "resetall" => return Ok(Some(TokenKind::ResetAll)),
+                "default_nettype" => {
+                    self.run(|b| matches!(b, b' ' | b'\t'));
+                    return match self.run(ident_byte) {
+                        "none" => Ok(Some(TokenKind::DefaultNettypeNone)),
+                        "wire" => Ok(Some(TokenKind::DefaultNettypeWire)),
+                        "" => Err((Syntax, "expected default net type")),
+                        _ => Err((Unsupported, "unsupported default net type")),
+                    };
+                }
+                _ => return Err((Unsupported, "unsupported directive or macro")),
             }
             self.time_value()?;
             self.run(|b| matches!(b, b' ' | b'\t'));
@@ -122,6 +133,12 @@ impl<'a> Lexer<'a> {
             self.take(1);
             self.time_value()?;
             return Ok(Some(TokenKind::Timescale));
+        }
+        if first == b'$' {
+            return match self.run(ident_byte) {
+                "$clog2" => Ok(Some(TokenKind::Keyword)),
+                _ => Err((Unsupported, "unsupported system task or function")),
+            };
         }
         if first.is_ascii_alphabetic() || first == b'_' {
             let word = self.run(ident_byte);
@@ -249,14 +266,12 @@ fn classify_word(word: &str) -> Result<TokenKind<'_>, Failure> {
     match word {
         "or" | "module" | "endmodule" | "input" | "output" | "wire" | "reg" | "logic"
         | "signed" | "unsigned" | "parameter" | "localparam" | "integer" | "int" | "generate"
-        | "endgenerate" | "genvar" | "for" | "assign" | "always_ff" | "always_comb" | "posedge"
-        | "negedge" | "begin" | "end" | "if" | "else" | "case" | "endcase" | "default" => {
-            Ok(TokenKind::Keyword)
-        }
-        "accept_on" | "alias" | "always" | "always_latch" | "and" | "assert" | "assume"
-        | "automatic" | "before" | "bind" | "bins" | "binsof" | "bit" | "break" | "buf"
-        | "bufif0" | "bufif1" | "byte" | "casex" | "casez" | "cell" | "chandle" | "checker"
-        | "class" => reserved,
+        | "endgenerate" | "genvar" | "for" | "assign" | "always" | "always_ff" | "always_comb"
+        | "posedge" | "negedge" | "begin" | "end" | "if" | "else" | "case" | "endcase"
+        | "default" => Ok(TokenKind::Keyword),
+        "accept_on" | "alias" | "always_latch" | "and" | "assert" | "assume" | "automatic"
+        | "before" | "bind" | "bins" | "binsof" | "bit" | "break" | "buf" | "bufif0" | "bufif1"
+        | "byte" | "casex" | "casez" | "cell" | "chandle" | "checker" | "class" => reserved,
         "clocking" | "cmos" | "config" | "const" | "constraint" | "context" | "continue"
         | "cover" | "covergroup" | "coverpoint" | "cross" | "deassign" | "defparam" | "design"
         | "disable" | "dist" | "do" | "edge" | "endchecker" | "endclass" | "endclocking"

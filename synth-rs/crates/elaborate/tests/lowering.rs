@@ -189,3 +189,20 @@ fn implicit_nets_and_full_width_writes() {
     assert_eq!(elaborate(&bad).unwrap_err().code, "E_STATE");
     lower("module m(input [3:0] a, output logic signed [3:0] y);always_comb y[3:0]=a; endmodule");
 }
+
+#[test]
+fn wire_logic_keeps_net_rules_and_replication_shares_the_body() {
+    let net = lower(
+        "module m(input wire logic signed [1:0] x, output wire logic [8:0] y);
+        wire logic signed [1:0] a; assign a=x; assign y={3{a,~a[0]}}; endmodule",
+    );
+    assert!(net.module.cells.iter().any(|cell| matches!(&cell.kind,
+        Cell::Concat { parts, .. } if parts.len()==3 && parts[0]==parts[1] && parts[1]==parts[2])));
+    for source in [
+        "module m(input a,output wire logic y); always_comb y=a; endmodule",
+        "module m(input a,output y); wire logic b; always_comb b=a; assign y=b; endmodule",
+    ] {
+        let file = parse_file("wire.sv", source).unwrap();
+        assert_eq!(elaborate(&file).unwrap_err().code, "E_STATE");
+    }
+}

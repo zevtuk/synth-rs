@@ -10,6 +10,9 @@ impl<'a> Parser<'a> {
             _ => return None,
         };
         self.bump();
+        if kind == NetKind::Wire {
+            self.eat("logic");
+        }
         Some(kind)
     }
 

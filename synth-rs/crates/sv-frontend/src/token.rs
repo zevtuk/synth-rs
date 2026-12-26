@@ -28,6 +28,9 @@ pub enum TokenKind<'a> {
     Number(Literal<'a>),
     Symbol,
     Timescale,
+    DefaultNettypeNone,
+    DefaultNettypeWire,
+    ResetAll,
     Eof,
 }
 

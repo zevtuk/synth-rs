@@ -297,3 +297,39 @@ python3 -B benchmarks/run.py --extended --profile
 Each extended run writes a new `build/m11.*` directory. Without
 `--extended` the default remains the nine initial cases. Use
 `--case tag_match_64` to select a single additional case.
+
+## M12 external RTL
+
+The [compatibility contract](../docs/synth-rs/M12.md) covers 17 upstream
+tops. The [manifest](benchmarks/external/manifest.json) pins their
+sources, file order, license texts and author notices. Use the bundled
+archive for offline checks. Icarus reference elaboration records the
+exact commands and diagnostics in a new `build/corpus.*` directory.
+
+```sh
+python3 -B benchmarks/corpus.py
+python3 -B benchmarks/corpus.py --reference
+```
+
+Add `--fetch` to reacquire the pinned Git blobs into a fresh directory
+without replacing the checked-in corpus. Run `python3 -B benchmarks/compat.py` for the
+[native assessment](../docs/synth-rs/M12.md#m123--native-compatibility-baseline).
+Pass the resulting native.json path to `python3 -B benchmarks/gaps.py`
+to run the reduced cases and diagnostic variants separately. The
+compiler and corpus must match the supplied native report.
+
+Repeat `read_verilog` before `synth -top NAME` to load multiple files
+into a shared compilation unit. Each file must parse independently.
+A successful synthesis closes the source list for that session.
+
+Edge-triggered `always` accepts the same register subset as `always_ff`,
+including reset-first sensitivity lists. `$clog2` requires a constant.
+
+The [M12 handoff](../docs/synth-rs/M12.md#m1210--regression-and-handoff)
+covers nine mappings with 99 stage proofs. Fresh compatibility runs
+require Icarus and Yosys. All nine designs passed self-checking
+simulations and independent Yosys checks. Six sequential checks are
+[bounded](../docs/synth-rs/M12.md#independent-formal-boundary).
+Eight tops still stop at unsupported constructs. Run
+`python3 -B benchmarks/audit_m12.py` to check the archived evidence
+and all 96 M11 regression trials offline.

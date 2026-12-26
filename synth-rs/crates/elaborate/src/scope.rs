@@ -85,7 +85,11 @@ impl Scope {
                     }
                 }
                 FileItemKind::Parameter(p) => globals.push(p),
-                FileItemKind::Timescale(_) => {}
+                // Timing is absent and the subset always requires declared nets.
+                FileItemKind::Timescale(_)
+                | FileItemKind::DefaultNettypeNone
+                | FileItemKind::DefaultNettypeWire
+                | FileItemKind::ResetAll => {}
             }
         }
         let m = modules.get(top).ok_or_else(|| {
@@ -422,8 +426,14 @@ fn references(e: &Expr<'_>, visit: &mut impl FnMut(&str, &SourceSpan) -> Result<
     match &e.kind {
         E::Ident(name) => visit(name, &e.span)?,
         E::Literal(_) => {}
-        E::Unary { operand, .. } | E::Paren(operand) => references(operand, visit)?,
-        E::Binary { lhs, rhs, .. } => {
+        E::Unary { operand, .. } | E::Paren(operand) | E::Clog2(operand) => {
+            references(operand, visit)?
+        }
+        E::Binary { lhs, rhs, .. }
+        | E::Replicate {
+            count: lhs,
+            body: rhs,
+        } => {
             references(lhs, visit)?;
             references(rhs, visit)?;
         }

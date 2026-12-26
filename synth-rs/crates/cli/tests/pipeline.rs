@@ -459,3 +459,37 @@ fn profiling_preserves_results_and_stops_on_limit() {
     assert!(records.contains(" error\nM10_SAT 4 1 E_LIMIT "));
     assert!(records.contains("error: ") && !records.contains("M10_PASS 5"));
 }
+
+#[test]
+fn multiple_sources_share_declarations_but_keep_file_boundaries() {
+    let dir = std::env::temp_dir().join(format!("synth-files-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let read = "read_verilog child.sv; read_verilog top.sv; synth -top top";
+    fs::write(dir.join("child.sv"), "`default_nettype none\nmodule child(input a,output y); assign y=~a; endmodule // no newline").unwrap();
+    fs::write(
+        dir.join("top.sv"),
+        "`resetall\nmodule top(input a,output y); child u(.a(a),.y(y)); endmodule",
+    )
+    .unwrap();
+    let output = script(&dir, &format!("{read}; bitblast; equiv; stat"));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stats = String::from_utf8(output.stdout).unwrap();
+    assert!(stats.find("source: child.sv").unwrap() < stats.find("source: top.sv").unwrap());
+    reject(&dir, &format!("{read}; read_verilog top.sv"), "E_CLI");
+    fs::write(dir.join("top.sv"), "\nmodule child(); endmodule").unwrap();
+    reject(&dir, read, "top.sv:2:8: E_HIER");
+    fs::write(
+        dir.join("top.sv"),
+        "`default_nettype wire\nmodule top(); assign missing=1'b0; endmodule",
+    )
+    .unwrap();
+    reject(&dir, read, "E_UNDRIVEN");
+    fs::write(dir.join("child.sv"), "module top();").unwrap();
+    fs::write(dir.join("top.sv"), "endmodule").unwrap();
+    reject(&dir, read, "child.sv:1:");
+    fs::remove_dir_all(dir).unwrap();
+}

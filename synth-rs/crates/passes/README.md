@@ -245,6 +245,14 @@ Qs correspond by word signal and position. The ordinary port and DFF
 checks also apply. The reference shares bit primitives and the checker
 with production, so independent simulation remains valuable.
 
+For word designs containing multiplication, bitblast also uses the
+existing deterministic simulation signatures to suggest SAT decisions
+after structural probes. The reference sums full-width rows while
+the lowerer commits low bits early. These different structures can
+obscure corresponding internal gates. No signature match is assumed
+equal. The full disagreement CNF, per-query limits and counterexample
+replay still apply. See the [M12 comparison](../../../docs/synth-rs/M12.md#m128--native-mapping).
+
 `const_prop`, `dce` and `hashing` check the candidate against the pass
 input. Internal wires may disappear during optimization. The observable
 outputs, register functions and metadata must still agree. Even an unchanged

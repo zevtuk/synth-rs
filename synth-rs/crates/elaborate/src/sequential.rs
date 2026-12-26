@@ -86,7 +86,9 @@ impl Lower {
                 "derived clocks are unsupported",
             ));
         };
-        let clk = self.control(name, &sensitivity.span, "E_CLOCK")?;
+        // For a two-edge list the outer guard identifies the reset.
+        // Keep each name, edge and source location together when reversed.
+        let mut clock = (name, &sensitivity.span, edge.kind);
         let mut body = p.body.as_ref();
         while let S::Block(stmts) = &body.kind {
             if stmts.len() != 1 {
@@ -113,20 +115,29 @@ impl Lower {
                         "asynchronous reset needs constant nonblocking assignments",
                     ));
                 }
-                let expected = if event.edge.kind == Edge::Posedge {
+                let mut reset_event = (event.signal.kind, &event.signal.span, event.edge.kind);
+                if matches!(test.kind, E::Ident(n) if n == clock.0) {
+                    std::mem::swap(&mut clock, &mut reset_event);
+                }
+                let (reset_name, reset_span, reset_edge) = reset_event;
+                let expected = if reset_edge == Edge::Posedge {
                     Polarity::High
                 } else {
                     Polarity::Low
                 };
-                if !matches!(test.kind,E::Ident(n) if n==event.signal.kind) || active != expected {
+                if !matches!(test.kind,E::Ident(n) if n==reset_name) || active != expected {
                     return Err(Error::at(
                         "E_RESET",
                         &condition.span,
                         "reset guard must match the asynchronous event and polarity",
                     ));
                 }
-                let rst = self.control(event.signal.kind, &event.signal.span, "E_RESET")?;
-                if rst.id == clk.id {
+                let rst = self.control(reset_name, reset_span, "E_RESET")?;
+                if self
+                    .signals
+                    .get(clock.0)
+                    .is_some_and(|clk| clk.id == rst.id)
+                {
                     return Err(Error::at(
                         "E_RESET",
                         &event.span,
@@ -172,6 +183,8 @@ impl Lower {
                 "missing asynchronous reset guard",
             ));
         }
+        let (clock_name, clock_span, clock_edge) = clock;
+        let clk = self.control(clock_name, clock_span, "E_CLOCK")?;
         let mut updates = Updates::new();
         if let Some(stmt) = normal {
             self.schedule(stmt, &mut updates)?;
@@ -208,7 +221,7 @@ impl Lower {
                 d: update.data.id,
                 q,
                 clk: clk.id,
-                clk_edge: match edge.kind {
+                clk_edge: match clock_edge {
                     Edge::Posedge => ir::Edge::Posedge,
                     Edge::Negedge => ir::Edge::Negedge,
                 },
@@ -282,7 +295,7 @@ impl Lower {
                     return Err(Error::at(
                         "E_STATE",
                         &stmt.span,
-                        "always_ff requires nonblocking assignments",
+                        "clocked processes require nonblocking assignments",
                     ));
                 }
                 for (target, data) in self.assign(lhs, rhs, &Env::new(), true)? {

@@ -1,0 +1,238 @@
+{
+  "schema": 1,
+  "smoke_tops": ["cc_binary_to_gray", "cc_gray_to_binary"],
+  "projects": {
+    "pulp": {
+      "repository": "pulp-platform/common_cells",
+      "revision": "1adcbe9310df0486372aece00843cb9bb19e2278",
+      "license": "SHL-0.51",
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": {
+        "LICENSE": "6527a46225891b976fa94f634f6ee0cd22e1c7129d6f11c5c98c997627625fc7",
+        "src/cc_binary_to_gray.sv": "1194d14306408bc594cafb3a0c2f5af557644465b661ce3b6738d9f35923d79c",
+        "src/cc_edge_propagator_tx.sv": "d7322999d9e68f4c6decbf65f644895281b016f11c21864e71ba8b8e178f0409",
+        "src/cc_gray_to_binary.sv": "af6ea8c7bccc71783330e3f251f91bffb00ce8ec17e7546c9e7b5cbb7535674d",
+        "src/cc_onehot.sv": "e68efe28e677819cd434a32700733b11cb192c935094750a906ceec2041cf19c",
+        "src/cc_popcount.sv": "144a713362cfdbc56600b4144612ada00df921dec832e20a68061543f7954f54",
+        "src/cc_stream_filter.sv": "e62bd1c2445db65fa870b2ce59bb3982b9b621a0490b54366bfa131355512f1b"
+      }
+    },
+    "projectf": {
+      "repository": "projf/projf-explore",
+      "revision": "dd212c2e5e0e0d8bdcf93ba077630dbfd49ae708",
+      "license": "MIT",
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": {
+        "LICENSE": "1868eca3c32690b3abb79311a30c5158afa1c9c5560972baf9315f62d805152c",
+        "lib/display/bitmap_addr.sv": "ec532fb52de2bfd43b884a75fc4462a41bcc2a21a657e2a83beffcca652f550f",
+        "lib/display/display_480p.sv": "729b2a634735651925e37b02e3e51db035d149d035340c1c237c87e27ad68e50",
+        "lib/maths/lfsr.sv": "743197214faf97143fd1cfeda8d5e5a2254d2d8e5b960d41ea00b7376d4a7af4",
+        "lib/maths/sqrt_int.sv": "bac64cf240a148d08cbe58182c13d8eeeafddb31a08e7a8fd320ecd3385ce802",
+        "lib/uart/uart_baud.sv": "a7be1787a0cb578e8b863c2826246b0e9ad5aa84e93a10a8a771d41a318bf222"
+      }
+    },
+    "axis": {
+      "repository": "alexforencich/verilog-axis",
+      "revision": "48ff7a7e2ef782cf778d47910cf85835c64b1bce",
+      "license": "MIT",
+      "notices": [
+        "COPYING",
+        "AUTHORS"
+      ],
+      "sha256": {
+        "AUTHORS": "4dd65870e0e53e3911e3d08050c87adc6ccef2e9ee3887d53eeb5726c2c34f79",
+        "COPYING": "8ea57f95365e9b16a5b516f422b71269183a1ae53bab5878ae6d69039e58fe77",
+        "rtl/arbiter.v": "d54d337db4812f927b2e9b5788dfa39f9bd578ad01b7846c5fa7f2610b0923fa",
+        "rtl/axis_register.v": "599fde2d6c2d806643bbffb7c444297e69a71871f962d4b741ec1914342e0d39",
+        "rtl/axis_srl_fifo.v": "b657b6592e9a31a5f88289cfd34b1504b2114443a1c4df0ba89d10b4235a3104",
+        "rtl/priority_encoder.v": "df28220d95b47df349a72803a9751aad331eb8e1435416e8686d00572a974dd5"
+      }
+    },
+    "uart": {
+      "repository": "alexforencich/verilog-uart",
+      "revision": "1b867e53af738e4a8bc7c839ca2f1c07f40382dc",
+      "license": "MIT",
+      "notices": [
+        "COPYING",
+        "AUTHORS"
+      ],
+      "sha256": {
+        "AUTHORS": "4dd65870e0e53e3911e3d08050c87adc6ccef2e9ee3887d53eeb5726c2c34f79",
+        "COPYING": "e976f1560229f2e4259c993745637435e2d8f969c91bf73651443aea4438d142",
+        "rtl/uart_tx.v": "e9559ddebf124f8fbface06bf7091296baa78c7acab95a36b40a919663349d34"
+      }
+    },
+    "pico": {
+      "repository": "YosysHQ/picorv32",
+      "revision": "ef203c2b0a3fb793280f5114941416c425c5b461",
+      "license": "ISC",
+      "notices": [
+        "COPYING"
+      ],
+      "sha256": {
+        "COPYING": "041ebc727233e5bf096dd41260cbb81014d3d29ca007a15f3b1807d4e9ff288e",
+        "picorv32.v": "0836050971b3c6cdd28ac3b1e5719a67fb645161912bef1e472e63995ceb0622"
+      }
+    }
+  },
+  "cases": [
+    {
+      "top": "cc_binary_to_gray",
+      "project": "pulp",
+      "kind": "comb",
+      "exercise": "Concatenation and slicing, one-bit smoke test",
+      "sources": [
+        "src/cc_binary_to_gray.sv"
+      ]
+    },
+    {
+      "top": "cc_gray_to_binary",
+      "project": "pulp",
+      "kind": "comb",
+      "exercise": "Generated reduction XOR, one-bit smoke test",
+      "sources": [
+        "src/cc_gray_to_binary.sv"
+      ]
+    },
+    {
+      "top": "cc_stream_filter",
+      "project": "pulp",
+      "kind": "comb",
+      "exercise": "Ready/valid gating with a drop input",
+      "sources": [
+        "src/cc_stream_filter.sv"
+      ]
+    },
+    {
+      "top": "cc_onehot",
+      "project": "pulp",
+      "kind": "comb",
+      "exercise": "Nested generate loops and packed arrays",
+      "sources": [
+        "src/cc_onehot.sv"
+      ]
+    },
+    {
+      "top": "cc_popcount",
+      "project": "pulp",
+      "kind": "comb",
+      "exercise": "Procedural accumulation over 256 bits",
+      "sources": [
+        "src/cc_popcount.sv"
+      ]
+    },
+    {
+      "top": "cc_edge_propagator_tx",
+      "project": "pulp",
+      "kind": "seq",
+      "exercise": "Asynchronous reset and acknowledgement sampling",
+      "sources": [
+        "src/cc_edge_propagator_tx.sv"
+      ]
+    },
+    {
+      "top": "lfsr",
+      "project": "projectf",
+      "kind": "seq",
+      "exercise": "Shift register, feedback and priority of reset over enable",
+      "sources": [
+        "lib/maths/lfsr.sv"
+      ]
+    },
+    {
+      "top": "sqrt_int",
+      "project": "projectf",
+      "kind": "seq",
+      "exercise": "Iterative integer square root with start and completion",
+      "sources": [
+        "lib/maths/sqrt_int.sv"
+      ]
+    },
+    {
+      "top": "bitmap_addr",
+      "project": "projectf",
+      "kind": "seq",
+      "exercise": "Signed multiply and pipelined clipping",
+      "sources": [
+        "lib/display/bitmap_addr.sv"
+      ]
+    },
+    {
+      "top": "uart_baud",
+      "project": "projectf",
+      "kind": "seq",
+      "exercise": "Phase accumulators and concatenated register writes",
+      "sources": [
+        "lib/uart/uart_baud.sv"
+      ]
+    },
+    {
+      "top": "display_480p",
+      "project": "projectf",
+      "kind": "seq",
+      "exercise": "Signed display counters, timing pulses and blanking",
+      "sources": [
+        "lib/display/display_480p.sv"
+      ]
+    },
+    {
+      "top": "priority_encoder",
+      "project": "axis",
+      "kind": "comb",
+      "exercise": "Parameterized tree and encoded priority output",
+      "sources": [
+        "rtl/priority_encoder.v"
+      ]
+    },
+    {
+      "top": "arbiter",
+      "project": "axis",
+      "kind": "seq",
+      "exercise": "Fixed priority at defaults, two priority encoder instances",
+      "sources": [
+        "rtl/priority_encoder.v",
+        "rtl/arbiter.v"
+      ]
+    },
+    {
+      "top": "axis_register",
+      "project": "axis",
+      "kind": "seq",
+      "exercise": "AXI Stream skid buffer with backpressure",
+      "sources": [
+        "rtl/axis_register.v"
+      ]
+    },
+    {
+      "top": "axis_srl_fifo",
+      "project": "axis",
+      "kind": "seq",
+      "exercise": "Synchronous shift register FIFO with sidebands",
+      "sources": [
+        "rtl/axis_srl_fifo.v"
+      ]
+    },
+    {
+      "top": "uart_tx",
+      "project": "uart",
+      "kind": "seq",
+      "exercise": "AXI Stream to serial framing and prescale control",
+      "sources": [
+        "rtl/uart_tx.v"
+      ]
+    },
+    {
+      "top": "picorv32",
+      "project": "pico",
+      "kind": "seq",
+      "exercise": "Processor integration, multiple modules and conditional compilation",
+      "sources": [
+        "picorv32.v"
+      ]
+    }
+  ]
+}

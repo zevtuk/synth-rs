@@ -1,0 +1,710 @@
+{
+  "revision": "37ae7139c955ded780273ec5dd3e096dc6de7733",
+  "compiler_changes": "M crates/cli/src/main.rs\n M crates/cli/src/mapped.rs\n M crates/cli/src/sequential.rs\n M crates/cli/tests/pipeline.rs\n M crates/elaborate/src/constant.rs\n M crates/elaborate/src/expr.rs\n M crates/elaborate/src/scope.rs\n M crates/elaborate/src/width.rs\n M crates/elaborate/tests/analysis.rs\n M crates/elaborate/tests/icarus.rs\n M crates/elaborate/tests/lowering.rs\n M crates/sv-frontend/src/ast.rs\n M crates/sv-frontend/src/lexer.rs\n M crates/sv-frontend/src/parser/decl.rs\n M crates/sv-frontend/src/parser/expr.rs\n M crates/sv-frontend/src/parser/module.rs\n M crates/sv-frontend/src/token.rs\n M crates/sv-frontend/tests/expressions.rs\n M crates/sv-frontend/tests/expressions.txt\n M crates/sv-frontend/tests/modules.rs",
+  "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+  "iverilog": "Icarus Verilog version 14.0 (devel) (s20260301-1388-g904417064-dirty)",
+  "vvp": "Icarus Verilog runtime version 14.0 (devel) (s20260301-1388-g904417064-dirty)",
+  "cli_sha256": "6f9b2fa21de5f948c931f8d168b94f464c2b02246145dbe3011d0edae49e514d",
+  "manifest_sha256": "4d8d981991e894108869085e05eb833cb8bbae69a83511bd51d55949c5b6ebf1",
+  "runner_sha256": "a5ed62cede3f9e87289cbe68831b575fe987b882810797d7742a58c6a082eaa4",
+  "library_sha256": "d66eb10be6f626d93bbd0f010c40225dbe5816b48e23ff9f84b69d1b669461c1",
+  "models_sha256": "001f1e2368522c2fac4a8fcf026e8e5808a8c545e1a50102a229fb2885bb9de0",
+  "timeout_s": 60,
+  "cases": {
+    "cc_binary_to_gray": {
+      "inputs": {
+        "src/cc_binary_to_gray.sv": "1194d14306408bc594cafb3a0c2f5af557644465b661ce3b6738d9f35923d79c"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog src/cc_binary_to_gray.sv; synth -top cc_binary_to_gray; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 0,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'src/cc_binary_to_gray.sv' (1003 bytes)\nsynth: validated word netlist for 'cc_binary_to_gray'\ntop: cc_binary_to_gray  ports: 2  signals: 7  word cells: 6  dffs: 0\nbitblast: word cells 6 bits 9 -> bit cells 8 bits 9 registers 0 depth 5 max_bits 1000000 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 10 variables 31 clauses 89\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 49 watch_visits 145 watch_moves 36\nconst_prop: cells 8 -> 8 bits 9 -> 9 registers 0 -> 0 depth 5 -> 1 changes 6 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 18 clauses 34\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 26 watch_visits 40 watch_moves 2\ndce: cells 8 -> 1 bits 9 -> 2 registers 0 -> 0 depth 1 -> 1 changes 7 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 11 clauses 19\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 16 watch_visits 20 watch_moves 0\nhashing: cells 1 -> 1 bits 2 -> 2 registers 0 -> 0 depth 1 -> 1 changes 0 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 9\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 6 watch_visits 8 watch_moves 0\naig: inputs 1 outputs 1 registers 0 ANDs 0 literals 1 complemented 0 depth 0 from 1 bit cells proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 8\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 5 watch_visits 4 watch_moves 0\nbalance: inputs 1 outputs 1 registers 0 ANDs 0 -> 0 literals 1 -> 1 complemented 0 -> 0 depth 0 -> 0 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 5\n  search: decisions 0/1000000 conflicts 1/100000 learned_literals 0/4000000 learned_clauses 0 nonchronological_jumps 0\n  propagation: implications 4 watch_visits 2 watch_moves 0\nrewrite: inputs 1 outputs 1 registers 0 ANDs 0 -> 0 literals 1 -> 1 complemented 0 -> 0 depth 0 -> 0 replacements 0 local decisions 0 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 5\n  search: decisions 0/1000000 conflicts 1/100000 learned_literals 0/4000000 learned_clauses 0 nonchronological_jumps 0\n  propagation: implications 4 watch_visits 2 watch_moves 0\nsweep: inputs 1 outputs 1 registers 0 ANDs 0 -> 0 literals 1 -> 1 complemented 0 -> 0 depth 0 -> 0 candidates 0 merges 0 rejected 0 local decisions 0 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 5\n  search: decisions 0/1000000 conflicts 1/100000 learned_literals 0/4000000 learned_clauses 0 nonchronological_jumps 0\n  propagation: implications 4 watch_visits 2 watch_moves 0\ncover: AIG nodes 2 k 4 pruned false proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 5\n  search: decisions 0/1000000 conflicts 1/100000 learned_literals 0/4000000 learned_clauses 0 nonchronological_jumps 0\n  propagation: implications 4 watch_visits 2 watch_moves 0\ntechmap: library educational instances 0 bits 1 registers 0 area 0 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 8\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 5 watch_visits 4 watch_moves 0\nsource: src/cc_binary_to_gray.sv (1003 bytes, 25 lines)\nequiv: bitblast -> active mapped proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 11 clauses 23\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 15 watch_visits 24 watch_moves 4\nwrite_verilog: wrote 'mapped.v' (166 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 283500 ok\nM10_PASS 2 read_verilog 25100 ok\nM10_PASS 3 synth 157700 ok\nM10_PASS 4 bitblast 182100 ok\nM10_SAT 4 1 UNSAT 19000 31 89 1 2 49 145 36 1 1 0 1000000 100000 4000000\nM10_PROP 4 1 3900 3 27 0 11 0 36 36 33 2 0 0 0 0\nM10_PASS 5 const_prop 57900 ok\nM10_SAT 5 1 UNSAT 7300 18 34 1 2 26 40 2 1 1 0 1000000 100000 4000000\nM10_PROP 5 1 1700 3 13 0 17 0 4 2 2 2 0 0 0 0\nM10_PASS 6 dce 33200 ok\nM10_SAT 6 1 UNSAT 5200 11 19 1 2 16 20 0 1 1 0 1000000 100000 4000000\nM10_PROP 6 1 800 3 8 0 10 0 0 0 0 2 0 0 0 0\nM10_PASS 7 hashing 19500 ok\nM10_SAT 7 1 UNSAT 2800 4 9 1 2 6 8 0 1 1 0 1000000 100000 4000000\nM10_PROP 7 1 300 3 2 0 4 0 0 0 0 2 0 0 0 0\nM10_PASS 8 aig 25800 ok\nM10_SAT 8 1 UNSAT 2700 4 8 1 2 5 4 0 1 1 0 1000000 100000 4000000\nM10_PROP 8 1 100 3 0 0 2 0 0 0 0 2 0 0 0 0\nM10_PASS 9 balance 39400 ok\nM10_SAT 9 1 UNSAT 1700 4 5 0 1 4 2 0 0 0 0 1000000 100000 4000000\nM10_PROP 9 1 200 1 0 0 1 1 0 0 0 0 0 0 0 0\nM10_PASS 10 rewrite 22500 ok\nM10_SAT 10 1 UNSAT 1800 4 5 0 1 4 2 0 0 0 0 1000000 100000 4000000\nM10_PROP 10 1 100 1 0 0 1 1 0 0 0 0 0 0 0 0\nM10_PASS 11 sweep 22700 ok\nM10_SAT 11 1 UNSAT 1800 4 5 0 1 4 2 0 0 0 0 1000000 100000 4000000\nM10_PROP 11 1 100 1 0 0 1 1 0 0 0 0 0 0 0 0\nM10_PASS 12 techmap 279500 ok\nM10_SAT 12 1 UNSAT 2100 4 5 0 1 4 2 0 0 0 0 1000000 100000 4000000\nM10_PROP 12 1 200 1 0 0 1 1 0 0 0 0 0 0 0 0\nM10_SAT 12 2 UNSAT 3200 4 8 1 2 5 4 0 1 1 0 1000000 100000 4000000\nM10_PROP 12 2 100 3 0 0 2 0 0 0 0 2 0 0 0 0\nM10_PASS 13 stat 63100 ok\nM10_PASS 14 equiv 105100 ok\nM10_SAT 14 1 UNSAT 6100 11 23 1 2 15 24 4 1 1 0 1000000 100000 4000000\nM10_PROP 14 1 1300 3 5 0 7 2 2 4 4 0 0 0 0 0\nM10_PASS 15 write_verilog 4796900 ok\n"
+      },
+      "last_completed": "write_verilog mapped.v",
+      "first_failure": null,
+      "diagnostic": null,
+      "status": "mapped",
+      "metrics": {
+        "word_cells": 6,
+        "bit_cells": 8,
+        "aig_ands": 0,
+        "aig_depth": 0,
+        "instances": 0,
+        "registers": 0,
+        "area": 0.0,
+        "proofs": 11,
+        "stage_decisions": 7,
+        "local_decisions": 0,
+        "stage_conflicts": 18
+      },
+      "mapped_sha256": "6a950b5ea01a7736e74445ea3d925f0c21b51b88b82ef390b30c18af6b27605e",
+      "mapped_verilog": "// synth-rs: mapped structural netlist (library educational)\nmodule \\cc_binary_to_gray (\n  input wire \\a_i ,\n  output wire \\z_o \n);\n  assign \\z_o  = \\a_i ;\nendmodule\n",
+      "simulation": {
+        "bench": "tb_gray.sv",
+        "sha256": "347aae5f36a18d90188c4f81ea713fa94e58b3cbc2d1bac7313427578d839b80",
+        "calls": [
+          {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-s",
+              "tb",
+              "-o",
+              "rtl.sim",
+              "src/cc_binary_to_gray.sv",
+              "tb_gray.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "command": [
+              "vvp",
+              "-N",
+              "rtl.sim"
+            ],
+            "exit_code": 0,
+            "stdout": "PASS 2\n",
+            "stderr": ""
+          },
+          {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-s",
+              "tb",
+              "-o",
+              "mapped.sim",
+              "mapped.v",
+              "../educational.v",
+              "tb_gray.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "command": [
+              "vvp",
+              "-N",
+              "mapped.sim"
+            ],
+            "exit_code": 0,
+            "stdout": "PASS 2\n",
+            "stderr": ""
+          }
+        ],
+        "passed": true
+      }
+    },
+    "cc_gray_to_binary": {
+      "inputs": {
+        "src/cc_gray_to_binary.sv": "af6ea8c7bccc71783330e3f251f91bffb00ce8ec17e7546c9e7b5cbb7535674d"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog src/cc_gray_to_binary.sv; synth -top cc_gray_to_binary; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 0,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'src/cc_gray_to_binary.sv' (982 bytes)\nsynth: validated word netlist for 'cc_gray_to_binary'\ntop: cc_gray_to_binary  ports: 2  signals: 5  word cells: 4  dffs: 0\nbitblast: word cells 4 bits 5 -> bit cells 4 bits 5 registers 0 depth 4 max_bits 1000000 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 6 variables 18 clauses 48\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 32 watch_visits 91 watch_moves 25\nconst_prop: cells 4 -> 4 bits 5 -> 5 registers 0 -> 0 depth 4 -> 1 changes 3 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 10 clauses 21\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 18 watch_visits 32 watch_moves 2\ndce: cells 4 -> 1 bits 5 -> 2 registers 0 -> 0 depth 1 -> 1 changes 3 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 7 clauses 15\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 12 watch_visits 20 watch_moves 0\nhashing: cells 1 -> 1 bits 2 -> 2 registers 0 -> 0 depth 1 -> 1 changes 0 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 9\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 6 watch_visits 8 watch_moves 0\naig: inputs 1 outputs 1 registers 0 ANDs 0 literals 1 complemented 0 depth 0 from 1 bit cells proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 8\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 5 watch_visits 4 watch_moves 0\nbalance: inputs 1 outputs 1 registers 0 ANDs 0 -> 0 literals 1 -> 1 complemented 0 -> 0 depth 0 -> 0 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 5\n  search: decisions 0/1000000 conflicts 1/100000 learned_literals 0/4000000 learned_clauses 0 nonchronological_jumps 0\n  propagation: implications 4 watch_visits 2 watch_moves 0\nrewrite: inputs 1 outputs 1 registers 0 ANDs 0 -> 0 literals 1 -> 1 complemented 0 -> 0 depth 0 -> 0 replacements 0 local decisions 0 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 5\n  search: decisions 0/1000000 conflicts 1/100000 learned_literals 0/4000000 learned_clauses 0 nonchronological_jumps 0\n  propagation: implications 4 watch_visits 2 watch_moves 0\nsweep: inputs 1 outputs 1 registers 0 ANDs 0 -> 0 literals 1 -> 1 complemented 0 -> 0 depth 0 -> 0 candidates 0 merges 0 rejected 0 local decisions 0 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 5\n  search: decisions 0/1000000 conflicts 1/100000 learned_literals 0/4000000 learned_clauses 0 nonchronological_jumps 0\n  propagation: implications 4 watch_visits 2 watch_moves 0\ncover: AIG nodes 2 k 4 pruned false proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 5\n  search: decisions 0/1000000 conflicts 1/100000 learned_literals 0/4000000 learned_clauses 0 nonchronological_jumps 0\n  propagation: implications 4 watch_visits 2 watch_moves 0\ntechmap: library educational instances 0 bits 1 registers 0 area 0 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 8\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 5 watch_visits 4 watch_moves 0\nsource: src/cc_gray_to_binary.sv (982 bytes, 23 lines)\nequiv: bitblast -> active mapped proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 7 clauses 14\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 11 watch_visits 20 watch_moves 2\nwrite_verilog: wrote 'mapped.v' (166 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 250200 ok\nM10_PASS 2 read_verilog 21000 ok\nM10_PASS 3 synth 150800 ok\nM10_PASS 4 bitblast 122500 ok\nM10_SAT 4 1 UNSAT 15400 18 48 1 2 32 91 25 1 1 0 1000000 100000 4000000\nM10_PROP 4 1 2900 3 16 0 10 0 20 25 18 2 0 0 0 0\nM10_PASS 5 const_prop 42500 ok\nM10_SAT 5 1 UNSAT 4400 10 21 1 2 18 32 2 1 1 0 1000000 100000 4000000\nM10_PROP 5 1 1200 3 12 0 14 2 0 2 2 0 0 0 0 0\nM10_PASS 6 dce 16400 ok\nM10_SAT 6 1 UNSAT 2100 7 15 1 2 12 20 0 1 1 0 1000000 100000 4000000\nM10_PROP 6 1 500 3 8 0 10 0 0 0 0 2 0 0 0 0\nM10_PASS 7 hashing 17100 ok\nM10_SAT 7 1 UNSAT 2500 4 9 1 2 6 8 0 1 1 0 1000000 100000 4000000\nM10_PROP 7 1 400 3 2 0 4 0 0 0 0 2 0 0 0 0\nM10_PASS 8 aig 21600 ok\nM10_SAT 8 1 UNSAT 2000 4 8 1 2 5 4 0 1 1 0 1000000 100000 4000000\nM10_PROP 8 1 300 3 0 0 2 0 0 0 0 2 0 0 0 0\nM10_PASS 9 balance 20900 ok\nM10_SAT 9 1 UNSAT 1700 4 5 0 1 4 2 0 0 0 0 1000000 100000 4000000\nM10_PROP 9 1 100 1 0 0 1 1 0 0 0 0 0 0 0 0\nM10_PASS 10 rewrite 20000 ok\nM10_SAT 10 1 UNSAT 1600 4 5 0 1 4 2 0 0 0 0 1000000 100000 4000000\nM10_PROP 10 1 100 1 0 0 1 1 0 0 0 0 0 0 0 0\nM10_PASS 11 sweep 19400 ok\nM10_SAT 11 1 UNSAT 1600 4 5 0 1 4 2 0 0 0 0 1000000 100000 4000000\nM10_PROP 11 1 100 1 0 0 1 1 0 0 0 0 0 0 0 0\nM10_PASS 12 techmap 151100 ok\nM10_SAT 12 1 UNSAT 1600 4 5 0 1 4 2 0 0 0 0 1000000 100000 4000000\nM10_PROP 12 1 100 1 0 0 1 1 0 0 0 0 0 0 0 0\nM10_SAT 12 2 UNSAT 1800 4 8 1 2 5 4 0 1 1 0 1000000 100000 4000000\nM10_PROP 12 2 200 3 0 0 2 0 0 0 0 2 0 0 0 0\nM10_PASS 13 stat 46500 ok\nM10_PASS 14 equiv 50000 ok\nM10_SAT 14 1 UNSAT 14000 7 14 1 2 11 20 2 1 1 0 1000000 100000 4000000\nM10_PROP 14 1 900 3 4 0 6 2 4 2 2 0 0 0 0 0\nM10_PASS 15 write_verilog 4890500 ok\n"
+      },
+      "last_completed": "write_verilog mapped.v",
+      "first_failure": null,
+      "diagnostic": null,
+      "status": "mapped",
+      "metrics": {
+        "word_cells": 4,
+        "bit_cells": 4,
+        "aig_ands": 0,
+        "aig_depth": 0,
+        "instances": 0,
+        "registers": 0,
+        "area": 0.0,
+        "proofs": 11,
+        "stage_decisions": 7,
+        "local_decisions": 0,
+        "stage_conflicts": 18
+      },
+      "mapped_sha256": "f0c48c5f19d5584f511f3cfb8ad3c8bd37fe5113511f324e8420b75359fcde97",
+      "mapped_verilog": "// synth-rs: mapped structural netlist (library educational)\nmodule \\cc_gray_to_binary (\n  input wire \\a_i ,\n  output wire \\z_o \n);\n  assign \\z_o  = \\a_i ;\nendmodule\n",
+      "simulation": {
+        "bench": "tb_gray.sv",
+        "sha256": "cbadcf36c6ca0abbf8beafe26183c109ecf7cf960daa45333b4ceb3b5b068de6",
+        "calls": [
+          {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-s",
+              "tb",
+              "-o",
+              "rtl.sim",
+              "src/cc_gray_to_binary.sv",
+              "tb_gray.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "command": [
+              "vvp",
+              "-N",
+              "rtl.sim"
+            ],
+            "exit_code": 0,
+            "stdout": "PASS 2\n",
+            "stderr": ""
+          },
+          {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-s",
+              "tb",
+              "-o",
+              "mapped.sim",
+              "mapped.v",
+              "../educational.v",
+              "tb_gray.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "command": [
+              "vvp",
+              "-N",
+              "mapped.sim"
+            ],
+            "exit_code": 0,
+            "stdout": "PASS 2\n",
+            "stderr": ""
+          }
+        ],
+        "passed": true
+      }
+    },
+    "cc_stream_filter": {
+      "inputs": {
+        "src/cc_stream_filter.sv": "e62bd1c2445db65fa870b2ce59bb3982b9b621a0490b54366bfa131355512f1b"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog src/cc_stream_filter.sv; synth -top cc_stream_filter; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 0,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'src/cc_stream_filter.sv' (1117 bytes)\nsynth: validated word netlist for 'cc_stream_filter'\ntop: cc_stream_filter  ports: 5  signals: 9  word cells: 6  dffs: 0\nbitblast: word cells 6 bits 9 -> bit cells 6 bits 9 registers 0 depth 2 max_bits 1000000 proof Equivalent (UNSAT)\n  SAT: sources 3 observables 11 variables 34 clauses 93\n  search: decisions 24/1000000 conflicts 17/100000 learned_literals 23/4000000 learned_clauses 16 nonchronological_jumps 0\n  propagation: implications 163 watch_visits 456 watch_moves 154\nconst_prop: cells 6 -> 6 bits 9 -> 9 registers 0 -> 0 depth 2 -> 2 changes 1 proof Equivalent (UNSAT)\n  SAT: sources 3 observables 2 variables 18 clauses 39\n  search: decisions 17/1000000 conflicts 6/100000 learned_literals 8/4000000 learned_clauses 5 nonchronological_jumps 0\n  propagation: implications 96 watch_visits 253 watch_moves 74\ndce: cells 6 -> 5 bits 9 -> 8 registers 0 -> 0 depth 2 -> 2 changes 1 proof Equivalent (UNSAT)\n  SAT: sources 3 observables 2 variables 17 clauses 37\n  search: decisions 17/1000000 conflicts 6/100000 learned_literals 8/4000000 learned_clauses 5 nonchronological_jumps 0\n  propagation: implications 95 watch_visits 251 watch_moves 72\nhashing: cells 5 -> 5 bits 8 -> 8 registers 0 -> 0 depth 2 -> 2 changes 0 proof Equivalent (UNSAT)\n  SAT: sources 3 observables 2 variables 16 clauses 36\n  search: decisions 17/1000000 conflicts 6/100000 learned_literals 8/4000000 learned_clauses 5 nonchronological_jumps 0\n  propagation: implications 94 watch_visits 251 watch_moves 72\naig: inputs 3 outputs 2 registers 0 ANDs 2 literals 6 complemented 4 depth 1 from 5 bit cells proof Equivalent (UNSAT)\n  SAT: sources 3 observables 2 variables 17 clauses 37\n  search: decisions 21/1000000 conflicts 5/100000 learned_literals 5/4000000 learned_clauses 4 nonchronological_jumps 0\n  propagation: implications 124 watch_visits 329 watch_moves 72\nbalance: inputs 3 outputs 2 registers 0 ANDs 2 -> 2 literals 6 -> 6 complemented 4 -> 4 depth 1 -> 1 proof Equivalent (UNSAT)\n  SAT: sources 3 observables 2 variables 18 clauses 38\n  search: decisions 13/1000000 conflicts 5/100000 learned_literals 5/4000000 learned_clauses 4 nonchronological_jumps 0\n  propagation: implications 94 watch_visits 234 watch_moves 40\nrewrite: inputs 3 outputs 2 registers 0 ANDs 2 -> 2 literals 6 -> 6 complemented 4 -> 4 depth 1 -> 1 replacements 0 local decisions 0 proof Equivalent (UNSAT)\n  SAT: sources 3 observables 2 variables 18 clauses 38\n  search: decisions 13/1000000 conflicts 5/100000 learned_literals 5/4000000 learned_clauses 4 nonchronological_jumps 0\n  propagation: implications 94 watch_visits 234 watch_moves 40\nsweep: inputs 3 outputs 2 registers 0 ANDs 2 -> 2 literals 6 -> 6 complemented 4 -> 4 depth 1 -> 1 candidates 0 merges 0 rejected 0 local decisions 0 proof Equivalent (UNSAT)\n  SAT: sources 3 observables 2 variables 18 clauses 38\n  search: decisions 13/1000000 conflicts 5/100000 learned_literals 5/4000000 learned_clauses 4 nonchronological_jumps 0\n  propagation: implications 94 watch_visits 234 watch_moves 40\ncover: AIG nodes 6 k 4 pruned false proof Equivalent (UNSAT)\n  SAT: sources 3 observables 2 variables 20 clauses 43\n  search: decisions 9/1000000 conflicts 5/100000 learned_literals 5/4000000 learned_clauses 4 nonchronological_jumps 0\n  propagation: implications 70 watch_visits 173 watch_moves 34\ntechmap: library educational instances 3 bits 6 registers 0 area 2.75 proof Equivalent (UNSAT)\n  SAT: sources 3 observables 2 variables 19 clauses 42\n  search: decisions 21/1000000 conflicts 5/100000 learned_literals 5/4000000 learned_clauses 4 nonchronological_jumps 0\n  propagation: implications 140 watch_visits 363 watch_moves 73\nsource: src/cc_stream_filter.sv (1117 bytes, 26 lines)\nequiv: bitblast -> active mapped proof Equivalent (UNSAT)\n  SAT: sources 3 observables 2 variables 20 clauses 44\n  search: decisions 21/1000000 conflicts 5/100000 learned_literals 5/4000000 learned_clauses 4 nonchronological_jumps 0\n  propagation: implications 141 watch_visits 366 watch_moves 75\nwrite_verilog: wrote 'mapped.v' (395 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 245500 ok\nM10_PASS 2 read_verilog 36100 ok\nM10_PASS 3 synth 115000 ok\nM10_PASS 4 bitblast 204200 ok\nM10_SAT 4 1 UNSAT 51000 34 93 24 17 163 456 154 16 23 0 1000000 100000 4000000\nM10_PROP 4 1 12100 41 58 0 49 7 85 154 93 10 0 0 0 0\nM10_PASS 5 const_prop 65200 ok\nM10_SAT 5 1 UNSAT 20400 18 39 17 6 96 253 74 5 8 0 1000000 100000 4000000\nM10_PROP 5 1 5700 23 48 0 36 2 39 74 50 4 0 0 0 0\nM10_PASS 6 dce 59100 ok\nM10_SAT 6 1 UNSAT 18600 17 37 17 6 95 251 72 5 8 0 1000000 100000 4000000\nM10_PROP 6 1 5200 23 48 0 44 2 39 72 42 4 0 0 0 0\nM10_PASS 7 hashing 62200 ok\nM10_SAT 7 1 UNSAT 17500 16 36 17 6 94 251 72 5 8 0 1000000 100000 4000000\nM10_PROP 7 1 4500 23 48 0 44 2 39 72 42 4 0 0 0 0\nM10_PASS 8 aig 96700 ok\nM10_SAT 8 1 UNSAT 37700 17 37 21 5 124 329 72 4 5 0 1000000 100000 4000000\nM10_PROP 8 1 6600 26 86 0 65 2 49 72 52 3 0 0 0 0\nM10_PASS 9 balance 84100 ok\nM10_SAT 9 1 UNSAT 29300 18 38 13 5 94 234 40 4 5 0 1000000 100000 4000000\nM10_PROP 9 1 14900 18 69 0 53 3 33 40 34 2 0 0 0 0\nM10_PASS 10 rewrite 90100 ok\nM10_SAT 10 1 UNSAT 15900 18 38 13 5 94 234 40 4 5 0 1000000 100000 4000000\nM10_PROP 10 1 3800 18 69 0 53 3 33 40 34 2 0 0 0 0\nM10_PASS 11 sweep 62800 ok\nM10_SAT 11 1 UNSAT 14900 18 38 13 5 94 234 40 4 5 0 1000000 100000 4000000\nM10_PROP 11 1 3600 18 69 0 53 3 33 40 34 2 0 0 0 0\nM10_PASS 12 techmap 327700 ok\nM10_SAT 12 1 UNSAT 20100 20 43 9 5 70 173 34 4 5 0 1000000 100000 4000000\nM10_PROP 12 1 3800 14 47 0 41 2 24 34 22 3 0 0 0 0\nM10_SAT 12 2 UNSAT 36100 19 42 21 5 140 363 73 4 5 0 1000000 100000 4000000\nM10_PROP 12 2 7500 26 95 0 79 3 57 73 54 2 0 0 0 0\nM10_PASS 13 stat 62100 ok\nM10_PASS 14 equiv 123500 ok\nM10_SAT 14 1 UNSAT 36600 20 44 21 5 141 366 75 4 5 0 1000000 100000 4000000\nM10_PROP 14 1 6900 26 87 0 70 3 66 75 63 2 0 0 0 0\nM10_PASS 15 write_verilog 2974300 ok\n"
+      },
+      "last_completed": "write_verilog mapped.v",
+      "first_failure": null,
+      "diagnostic": null,
+      "status": "mapped",
+      "metrics": {
+        "word_cells": 6,
+        "bit_cells": 6,
+        "aig_ands": 2,
+        "aig_depth": 1,
+        "instances": 3,
+        "registers": 0,
+        "area": 2.75,
+        "proofs": 11,
+        "stage_decisions": 186,
+        "local_decisions": 0,
+        "stage_conflicts": 70
+      },
+      "mapped_sha256": "f9ae568667a0729badd438005097ab3aa2868693edc6d66c81c22326a3b8cc57",
+      "mapped_verilog": "// synth-rs: mapped structural netlist (library educational)\nmodule \\cc_stream_filter (\n  input wire \\valid_i ,\n  output wire \\ready_o ,\n  input wire \\drop_i ,\n  output wire \\valid_o ,\n  input wire \\ready_i \n);\n  wire _n3;\n  \\INV _u0 (.\\A (\\valid_i ), .\\Y (_n3));\n  \\NOR2 _u1 (.\\A (_n3), .\\B (\\drop_i ), .\\Y (\\valid_o ));\n  \\OR2 _u2 (.\\A (\\drop_i ), .\\B (\\ready_i ), .\\Y (\\ready_o ));\nendmodule\n",
+      "simulation": {
+        "bench": "tb_filter.sv",
+        "sha256": "3b85548b17383cdc900896ae42e0737d0b49b8a255ce9e904ec49325f3f7d566",
+        "calls": [
+          {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-s",
+              "tb",
+              "-o",
+              "rtl.sim",
+              "src/cc_stream_filter.sv",
+              "tb_filter.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "command": [
+              "vvp",
+              "-N",
+              "rtl.sim"
+            ],
+            "exit_code": 0,
+            "stdout": "PASS 8\n",
+            "stderr": ""
+          },
+          {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-s",
+              "tb",
+              "-o",
+              "mapped.sim",
+              "mapped.v",
+              "../educational.v",
+              "tb_filter.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "command": [
+              "vvp",
+              "-N",
+              "mapped.sim"
+            ],
+            "exit_code": 0,
+            "stdout": "PASS 8\n",
+            "stderr": ""
+          }
+        ],
+        "passed": true
+      }
+    },
+    "cc_onehot": {
+      "inputs": {
+        "src/cc_onehot.sv": "e68efe28e677819cd434a32700733b11cb192c935094750a906ceec2041cf19c"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog src/cc_onehot.sv; synth -top cc_onehot; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'src/cc_onehot.sv' (1943 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 242600 ok\nM10_PASS 2 read_verilog 38100 ok\nM10_PASS 3 synth 25400 error\nerror: src/cc_onehot.sv:28:36: E_UNSUPPORTED: character outside the synthesis subset, found \"$\"\n"
+      },
+      "last_completed": "read_verilog src/cc_onehot.sv",
+      "first_failure": "synth -top cc_onehot",
+      "diagnostic": {
+        "code": "E_UNSUPPORTED",
+        "location": {
+          "path": "src/cc_onehot.sv",
+          "line": 28,
+          "column": 36
+        },
+        "message": "character outside the synthesis subset, found \"$\""
+      },
+      "status": "unsupported"
+    },
+    "cc_popcount": {
+      "inputs": {
+        "src/cc_popcount.sv": "144a713362cfdbc56600b4144612ada00df921dec832e20a68061543f7954f54"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog src/cc_popcount.sv; synth -top cc_popcount; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'src/cc_popcount.sv' (1656 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 222600 ok\nM10_PASS 2 read_verilog 20300 ok\nM10_PASS 3 synth 15400 error\nerror: src/cc_popcount.sv:24:45: E_UNSUPPORTED: character outside the synthesis subset, found \"$\"\n"
+      },
+      "last_completed": "read_verilog src/cc_popcount.sv",
+      "first_failure": "synth -top cc_popcount",
+      "diagnostic": {
+        "code": "E_UNSUPPORTED",
+        "location": {
+          "path": "src/cc_popcount.sv",
+          "line": 24,
+          "column": 45
+        },
+        "message": "character outside the synthesis subset, found \"$\""
+      },
+      "status": "unsupported"
+    },
+    "cc_edge_propagator_tx": {
+      "inputs": {
+        "src/cc_edge_propagator_tx.sv": "d7322999d9e68f4c6decbf65f644895281b016f11c21864e71ba8b8e178f0409"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog src/cc_edge_propagator_tx.sv; synth -top cc_edge_propagator_tx; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'src/cc_edge_propagator_tx.sv' (1344 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 202400 ok\nM10_PASS 2 read_verilog 19300 ok\nM10_PASS 3 synth 17900 error\nerror: src/cc_edge_propagator_tx.sv:28:5: E_UNSUPPORTED: keyword outside the synthesis subset, found \"always\"\n"
+      },
+      "last_completed": "read_verilog src/cc_edge_propagator_tx.sv",
+      "first_failure": "synth -top cc_edge_propagator_tx",
+      "diagnostic": {
+        "code": "E_UNSUPPORTED",
+        "location": {
+          "path": "src/cc_edge_propagator_tx.sv",
+          "line": 28,
+          "column": 5
+        },
+        "message": "keyword outside the synthesis subset, found \"always\""
+      },
+      "status": "unsupported"
+    },
+    "lfsr": {
+      "inputs": {
+        "lib/maths/lfsr.sv": "743197214faf97143fd1cfeda8d5e5a2254d2d8e5b960d41ea00b7376d4a7af4"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog lib/maths/lfsr.sv; synth -top lfsr; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 0,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'lib/maths/lfsr.sv' (901 bytes)\nsynth: validated word netlist for 'lfsr'\ntop: lfsr  ports: 5  signals: 21  word cells: 17  dffs: 1\nbitblast: word cells 17 bits 159 -> bit cells 210 bits 221 registers 8 depth 9 max_bits 1000000 proof Equivalent (UNSAT)\n  SAT: sources 19 observables 183 variables 685 clauses 2017\n  search: decisions 410/1000000 conflicts 233/100000 learned_literals 382/4000000 learned_clauses 232 nonchronological_jumps 0\n  propagation: implications 6170 watch_visits 17447 watch_moves 3561\nconst_prop: cells 210 -> 210 bits 221 -> 221 registers 8 -> 8 depth 9 -> 5 changes 98 proof Equivalent (UNSAT)\n  SAT: sources 19 observables 24 variables 470 clauses 950\n  search: decisions 325/1000000 conflicts 104/100000 learned_literals 200/4000000 learned_clauses 103 nonchronological_jumps 0\n  propagation: implications 3669 watch_visits 8732 watch_moves 1775\ndce: cells 210 -> 43 bits 221 -> 54 registers 8 -> 8 depth 5 -> 5 changes 167 proof Equivalent (UNSAT)\n  SAT: sources 19 observables 24 variables 303 clauses 575\n  search: decisions 237/1000000 conflicts 100/100000 learned_literals 196/4000000 learned_clauses 99 nonchronological_jumps 0\n  propagation: implications 1850 watch_visits 4303 watch_moves 1263\nhashing: cells 43 -> 36 bits 54 -> 47 registers 8 -> 8 depth 5 -> 5 changes 7 proof Equivalent (UNSAT)\n  SAT: sources 19 observables 24 variables 129 clauses 359\n  search: decisions 153/1000000 conflicts 100/100000 learned_literals 196/4000000 learned_clauses 99 nonchronological_jumps 0\n  propagation: implications 946 watch_visits 2582 watch_moves 940\naig: inputs 18 outputs 8 registers 8 ANDs 57 literals 138 complemented 97 depth 7 from 36 bit cells proof Equivalent (UNSAT)\n  SAT: sources 19 observables 24 variables 217 clauses 553\n  search: decisions 329/1000000 conflicts 114/100000 learned_literals 253/4000000 learned_clauses 113 nonchronological_jumps 0\n  propagation: implications 3785 watch_visits 10141 watch_moves 2919\nbalance: inputs 18 outputs 8 registers 8 ANDs 57 -> 57 literals 138 -> 138 complemented 97 -> 97 depth 7 -> 7 proof Equivalent (UNSAT)\n  SAT: sources 19 observables 24 variables 312 clauses 754\n  search: decisions 351/1000000 conflicts 108/100000 learned_literals 190/4000000 learned_clauses 107 nonchronological_jumps 0\n  propagation: implications 6905 watch_visits 16155 watch_moves 3772\nrewrite: inputs 18 outputs 8 registers 8 ANDs 57 -> 49 literals 138 -> 122 complemented 97 -> 80 depth 7 -> 6 replacements 8 local decisions 122 proof Equivalent (UNSAT)\n  SAT: sources 19 observables 24 variables 287 clauses 696\n  search: decisions 543/1000000 conflicts 100/100000 learned_literals 180/4000000 learned_clauses 99 nonchronological_jumps 0\n  propagation: implications 9070 watch_visits 23411 watch_moves 5813\nsweep: inputs 18 outputs 8 registers 8 ANDs 49 -> 49 literals 122 -> 122 complemented 80 -> 80 depth 6 -> 6 candidates 9 merges 0 rejected 9 local decisions 8 proof Equivalent (UNSAT)\n  SAT: sources 19 observables 24 variables 262 clauses 638\n  search: decisions 293/1000000 conflicts 100/100000 learned_literals 174/4000000 learned_clauses 99 nonchronological_jumps 0\n  propagation: implications 5507 watch_visits 13320 watch_moves 3592\ncover: AIG nodes 68 k 4 pruned true proof Equivalent (UNSAT)\n  SAT: sources 19 observables 24 variables 289 clauses 704\n  search: decisions 547/1000000 conflicts 114/100000 learned_literals 240/4000000 learned_clauses 113 nonchronological_jumps 0\n  propagation: implications 9507 watch_visits 23843 watch_moves 6288\ntechmap: library educational instances 37 bits 48 registers 8 area 78 proof Equivalent (UNSAT)\n  SAT: sources 19 observables 24 variables 219 clauses 561\n  search: decisions 325/1000000 conflicts 114/100000 learned_literals 253/4000000 learned_clauses 113 nonchronological_jumps 0\n  propagation: implications 3891 watch_visits 10254 watch_moves 3273\nsource: lib/maths/lfsr.sv (901 bytes, 25 lines)\nequiv: bitblast -> active mapped proof Equivalent (UNSAT)\n  SAT: sources 19 observables 24 variables 393 clauses 943\n  search: decisions 497/1000000 conflicts 118/100000 learned_literals 258/4000000 learned_clauses 117 nonchronological_jumps 0\n  propagation: implications 6415 watch_visits 17011 watch_moves 4382\nwrite_verilog: wrote 'mapped.v' (2876 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 204500 ok\nM10_PASS 2 read_verilog 19000 ok\nM10_PASS 3 synth 193900 ok\nM10_PASS 4 bitblast 3184200 ok\nM10_SAT 4 1 UNSAT 848300 685 2017 410 233 6170 17447 3561 232 382 0 1000000 100000 4000000\nM10_PROP 4 1 352700 643 2573 0 2389 82 5227 3561 3464 151 0 0 0 0\nM10_PASS 5 const_prop 1698900 ok\nM10_SAT 5 1 UNSAT 411000 470 950 325 104 3669 8732 1775 103 200 0 1000000 100000 4000000\nM10_PROP 5 1 134000 429 1504 0 2201 49 1999 1775 1149 55 0 0 0 0\nM10_PASS 6 dce 961900 ok\nM10_SAT 6 1 UNSAT 236100 303 575 237 100 1850 4303 1263 99 196 0 1000000 100000 4000000\nM10_PROP 6 1 70900 337 656 0 1124 22 675 1263 485 78 0 0 0 0\nM10_PASS 7 hashing 533300 ok\nM10_SAT 7 1 UNSAT 156300 129 359 153 100 946 2582 940 99 196 0 1000000 100000 4000000\nM10_PROP 7 1 50700 253 182 0 434 22 523 940 403 78 0 0 0 0\nM10_PASS 8 aig 1411900 ok\nM10_SAT 8 1 UNSAT 604800 217 553 329 114 3785 10141 2919 113 253 0 1000000 100000 4000000\nM10_PROP 8 1 171700 443 1824 0 2961 68 1615 2919 708 46 0 0 0 0\nM10_PASS 9 balance 1568800 ok\nM10_SAT 9 1 UNSAT 488200 312 754 351 108 6905 16155 3772 107 190 0 1000000 100000 4000000\nM10_PROP 9 1 230400 459 4044 0 6089 73 1436 3772 706 35 0 0 0 0\nM10_PASS 10 rewrite 4136800 ok\nM10_SAT 10 1 UNSAT 30200 28 58 13 5 116 256 45 4 4 0 1000000 100000 4000000\nM10_PROP 10 1 5700 18 75 0 95 3 22 45 14 2 0 0 0 0\nM10_SAT 10 2 UNSAT 28400 28 58 13 5 116 256 45 4 4 0 1000000 100000 4000000\nM10_PROP 10 2 5100 18 75 0 95 3 22 45 14 2 0 0 0 0\nM10_SAT 10 3 UNSAT 62500 29 60 19 4 152 339 60 3 3 0 1000000 100000 4000000\nM10_PROP 10 3 6500 23 99 0 131 2 30 60 15 2 0 0 0 0\nM10_SAT 10 4 UNSAT 34600 29 60 19 4 152 339 60 3 3 0 1000000 100000 4000000\nM10_PROP 10 4 6300 23 99 0 131 2 30 60 15 2 0 0 0 0\nM10_SAT 10 5 UNSAT 29800 29 60 19 4 152 339 60 3 3 0 1000000 100000 4000000\nM10_PROP 10 5 5600 23 99 0 131 2 30 60 15 2 0 0 0 0\nM10_SAT 10 6 UNSAT 36900 28 58 13 5 116 256 45 4 4 0 1000000 100000 4000000\nM10_PROP 10 6 5300 18 75 0 95 3 22 45 14 2 0 0 0 0\nM10_SAT 10 7 UNSAT 24200 28 58 13 5 116 256 45 4 4 0 1000000 100000 4000000\nM10_PROP 10 7 4200 18 75 0 95 3 22 45 14 2 0 0 0 0\nM10_SAT 10 8 UNSAT 20900 28 58 13 5 116 256 45 4 4 0 1000000 100000 4000000\nM10_PROP 10 8 4000 18 75 0 95 3 22 45 14 2 0 0 0 0\nM10_SAT 10 9 UNSAT 1015900 287 696 543 100 9070 23411 5813 99 180 0 1000000 100000 4000000\nM10_PROP 10 9 363000 643 6040 0 8322 57 2490 5813 646 43 0 0 0 0\nM10_PASS 11 sweep 2094200 ok\nM10_SAT 11 1 SAT 5400 26 44 0 0 26 48 8 0 0 0 1000000 100000 4000000\nM10_PROP 11 1 1400 1 8 0 22 0 9 8 1 0 0 0 0 0\nM10_SAT 11 2 SAT 11600 29 51 1 0 28 55 9 0 0 0 1000000 100000 4000000\nM10_PROP 11 2 1600 2 12 0 23 0 9 9 2 0 0 0 0 0\nM10_SAT 11 3 SAT 11700 29 51 1 0 28 55 9 0 0 0 1000000 100000 4000000\nM10_PROP 11 3 1700 2 12 0 23 0 9 9 2 0 0 0 0 0\nM10_SAT 11 4 SAT 9400 29 51 1 0 28 55 9 0 0 0 1000000 100000 4000000\nM10_PROP 11 4 1500 2 12 0 23 0 9 9 2 0 0 0 0 0\nM10_SAT 11 5 SAT 8600 29 51 1 0 28 55 9 0 0 0 1000000 100000 4000000\nM10_PROP 11 5 1300 2 12 0 23 0 9 9 2 0 0 0 0 0\nM10_SAT 11 6 SAT 10200 29 51 1 0 28 55 9 0 0 0 1000000 100000 4000000\nM10_PROP 11 6 1400 2 12 0 23 0 9 9 2 0 0 0 0 0\nM10_SAT 11 7 SAT 7800 29 51 1 0 28 55 9 0 0 0 1000000 100000 4000000\nM10_PROP 11 7 1000 2 12 0 23 0 9 9 2 0 0 0 0 0\nM10_SAT 11 8 SAT 7800 29 51 1 0 28 55 9 0 0 0 1000000 100000 4000000\nM10_PROP 11 8 1200 2 12 0 23 0 9 9 2 0 0 0 0 0\nM10_SAT 11 9 SAT 7600 29 51 1 0 28 55 9 0 0 0 1000000 100000 4000000\nM10_PROP 11 9 1100 2 12 0 23 0 9 9 2 0 0 0 0 0\nM10_SAT 11 10 UNSAT 422200 262 638 293 100 5507 13320 3592 99 174 0 1000000 100000 4000000\nM10_PROP 11 10 206500 393 3128 0 4775 59 1095 3592 630 41 0 0 0 0\nM10_SWEEP 11 bit_replay 9 30400\nM10_SWEEP 11 boundary 9 78500\nM10_SWEEP 11 cnf 9 110100\nM10_SWEEP 11 cone_replay 9 26400\nM10_SWEEP 11 cones 9 35700\nM10_SWEEP 11 miter 9 125400\nM10_SWEEP 11 probe_setup 9 7300\nM10_SWEEP 11 refine 9 14100\nM10_SWEEP 11 views 9 141200\nM10_PASS 12 techmap 5508100 ok\nM10_SAT 12 1 UNSAT 1068800 289 704 547 114 9507 23843 6288 113 240 0 1000000 100000 4000000\nM10_PROP 12 1 419400 661 5925 0 8736 67 2125 6288 655 47 0 0 0 0\nM10_SAT 12 2 UNSAT 619800 219 561 325 114 3891 10254 3273 113 253 0 1000000 100000 4000000\nM10_PROP 12 2 197400 439 1806 0 3182 68 1286 3273 593 46 0 0 0 0\nM10_PASS 13 stat 46200 ok\nM10_PASS 14 equiv 2476900 ok\nM10_SAT 14 1 UNSAT 1061500 393 943 497 118 6415 17011 4382 117 258 0 1000000 100000 4000000\nM10_PROP 14 1 305100 615 3153 0 4851 57 3144 4382 1363 61 0 0 0 0\nM10_PASS 15 write_verilog 4758000 ok\n"
+      },
+      "last_completed": "write_verilog mapped.v",
+      "first_failure": null,
+      "diagnostic": null,
+      "status": "mapped",
+      "metrics": {
+        "word_cells": 17,
+        "bit_cells": 210,
+        "aig_ands": 49,
+        "aig_depth": 6,
+        "instances": 37,
+        "registers": 8,
+        "area": 78.0,
+        "proofs": 11,
+        "stage_decisions": 4010,
+        "local_decisions": 130,
+        "stage_conflicts": 1305
+      },
+      "mapped_sha256": "0604829abfc6fb3ba8f9ce0abda4a443d3b208f0bc0d160d2e5fe4767b7ac817",
+      "mapped_verilog": "// synth-rs: mapped structural netlist (library educational)\nmodule \\lfsr (\n  input wire \\clk ,\n  input wire \\rst ,\n  input wire \\en ,\n  input wire [7:0] \\seed ,\n  output wire [7:0] \\sreg \n);\n  wire _n18;\n  wire _n19;\n  wire _n20;\n  wire _n21;\n  wire _n22;\n  wire _n23;\n  wire _n24;\n  wire _n25;\n  wire _n26;\n  wire _n27;\n  wire _n28;\n  wire _n29;\n  wire _n30;\n  wire _n31;\n  wire _n32;\n  wire _n33;\n  wire _n34;\n  wire _n35;\n  wire _n36;\n  wire _n37;\n  wire _n38;\n  wire _n39;\n  wire _n40;\n  wire _n41;\n  wire _n42;\n  wire _n43;\n  wire _n44;\n  wire _n45;\n  wire _n46;\n  \\INV _u0 (.\\A (\\sreg [0]), .\\Y (_n18));\n  \\INV _u1 (.\\A (\\sreg [1]), .\\Y (_n19));\n  \\INV _u2 (.\\A (\\sreg [2]), .\\Y (_n20));\n  \\XOR2 _u3 (.\\A (\\sreg [0]), .\\B (\\sreg [4]), .\\Y (_n21));\n  \\XOR2 _u4 (.\\A (\\sreg [0]), .\\B (\\sreg [5]), .\\Y (_n22));\n  \\XOR2 _u5 (.\\A (\\sreg [0]), .\\B (\\sreg [6]), .\\Y (_n23));\n  \\NOR2 _u6 (.\\A (\\seed [0]), .\\B (\\seed [1]), .\\Y (_n24));\n  \\NOR2 _u7 (.\\A (\\seed [2]), .\\B (\\seed [3]), .\\Y (_n25));\n  \\NOR2 _u8 (.\\A (\\seed [4]), .\\B (\\seed [5]), .\\Y (_n26));\n  \\NOR2 _u9 (.\\A (\\seed [6]), .\\B (\\seed [7]), .\\Y (_n27));\n  \\AND2 _u10 (.\\A (_n26), .\\B (_n27), .\\Y (_n28));\n  \\AND3 _u11 (.\\A (_n24), .\\B (_n25), .\\C (_n28), .\\Y (_n29));\n  \\OAI21 _u12 (.\\A (\\seed [0]), .\\B (_n29), .\\C (\\rst ), .\\Y (_n30));\n  \\OAI21 _u13 (.\\A (\\rst ), .\\B (_n19), .\\C (_n30), .\\Y (_n31));\n  \\OAI21 _u14 (.\\A (\\seed [1]), .\\B (_n29), .\\C (\\rst ), .\\Y (_n32));\n  \\OAI21 _u15 (.\\A (\\rst ), .\\B (_n20), .\\C (_n32), .\\Y (_n33));\n  \\OR2 _u16 (.\\A (\\seed [2]), .\\B (_n29), .\\Y (_n34));\n  \\MUX2 _u17 (.\\A (\\sreg [3]), .\\B (_n34), .\\S (\\rst ), .\\Y (_n35));\n  \\OR2 _u18 (.\\A (\\seed [3]), .\\B (_n29), .\\Y (_n36));\n  \\MUX2 _u19 (.\\A (_n21), .\\B (_n36), .\\S (\\rst ), .\\Y (_n37));\n  \\OR2 _u20 (.\\A (\\seed [4]), .\\B (_n29), .\\Y (_n38));\n  \\MUX2 _u21 (.\\A (_n22), .\\B (_n38), .\\S (\\rst ), .\\Y (_n39));\n  \\OR2 _u22 (.\\A (\\seed [5]), .\\B (_n29), .\\Y (_n40));\n  \\MUX2 _u23 (.\\A (_n23), .\\B (_n40), .\\S (\\rst ), .\\Y (_n41));\n  \\OR2 _u24 (.\\A (\\seed [6]), .\\B (_n29), .\\Y (_n42));\n  \\MUX2 _u25 (.\\A (\\sreg [7]), .\\B (_n42), .\\S (\\rst ), .\\Y (_n43));\n  \\OAI21 _u26 (.\\A (\\seed [7]), .\\B (_n29), .\\C (\\rst ), .\\Y (_n44));\n  \\OAI21 _u27 (.\\A (\\rst ), .\\B (_n18), .\\C (_n44), .\\Y (_n45));\n  \\OR2 _u28 (.\\A (\\rst ), .\\B (\\en ), .\\Y (_n46));\n  \\DFFE _u202 (.\\CK (\\clk ), .\\D (_n31), .\\EN (_n46), .\\Q (\\sreg [0]));\n  \\DFFE _u203 (.\\CK (\\clk ), .\\D (_n33), .\\EN (_n46), .\\Q (\\sreg [1]));\n  \\DFFE _u204 (.\\CK (\\clk ), .\\D (_n35), .\\EN (_n46), .\\Q (\\sreg [2]));\n  \\DFFE _u205 (.\\CK (\\clk ), .\\D (_n37), .\\EN (_n46), .\\Q (\\sreg [3]));\n  \\DFFE _u206 (.\\CK (\\clk ), .\\D (_n39), .\\EN (_n46), .\\Q (\\sreg [4]));\n  \\DFFE _u207 (.\\CK (\\clk ), .\\D (_n41), .\\EN (_n46), .\\Q (\\sreg [5]));\n  \\DFFE _u208 (.\\CK (\\clk ), .\\D (_n43), .\\EN (_n46), .\\Q (\\sreg [6]));\n  \\DFFE _u209 (.\\CK (\\clk ), .\\D (_n45), .\\EN (_n46), .\\Q (\\sreg [7]));\nendmodule\n"
+    },
+    "sqrt_int": {
+      "inputs": {
+        "lib/maths/sqrt_int.sv": "bac64cf240a148d08cbe58182c13d8eeeafddb31a08e7a8fd320ecd3385ce802"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog lib/maths/sqrt_int.sv; synth -top sqrt_int; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'lib/maths/sqrt_int.sv' (2044 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 240400 ok\nM10_PASS 2 read_verilog 22000 ok\nM10_PASS 3 synth 31600 error\nerror: lib/maths/sqrt_int.sv:24:12: E_UNSUPPORTED: character outside the synthesis subset, found \"$\"\n"
+      },
+      "last_completed": "read_verilog lib/maths/sqrt_int.sv",
+      "first_failure": "synth -top sqrt_int",
+      "diagnostic": {
+        "code": "E_UNSUPPORTED",
+        "location": {
+          "path": "lib/maths/sqrt_int.sv",
+          "line": 24,
+          "column": 12
+        },
+        "message": "character outside the synthesis subset, found \"$\""
+      },
+      "status": "unsupported"
+    },
+    "bitmap_addr": {
+      "inputs": {
+        "lib/display/bitmap_addr.sv": "ec532fb52de2bfd43b884a75fc4462a41bcc2a21a657e2a83beffcca652f550f"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog lib/display/bitmap_addr.sv; synth -top bitmap_addr; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'lib/display/bitmap_addr.sv' (1736 bytes)\nsynth: validated word netlist for 'bitmap_addr'\n",
+        "stderr": "M10_PASS 1 read_liberty 195400 ok\nM10_PASS 2 read_verilog 18700 ok\nM10_PASS 3 synth 231900 ok\nM10_PASS 4 bitblast 3416408899 error\nM10_SAT 4 1 E_LIMIT 3365099399 8871 28438 58504 48223 22418459 416953092 8055065 48222 3999931 82 1000000 100000 4000000\nM10_PROP 4 1 2931351499 106727 26830799 0 8428885 1598 59115185 7444311 13220655 46607 300533728 610754 720552 18\nerror: E_LIMIT: bitblast verification: SAT unknown: max_learned_literals exhausted; Limits { max_decisions: 1000000, max_conflicts: 100000, max_learned_literals: 4000000 }, Stats { decisions: 58504, implications: 22418459, watch_visits: 416953092, watch_moves: 8055065, conflicts: 48223, learned_clauses: 48222, learned_literals: 3999931, nonchronological_jumps: 82 }\n"
+      },
+      "last_completed": "synth -top bitmap_addr",
+      "first_failure": "bitblast",
+      "diagnostic": {
+        "code": "E_LIMIT",
+        "location": null,
+        "message": "bitblast verification: SAT unknown: max_learned_literals exhausted; Limits { max_decisions: 1000000, max_conflicts: 100000, max_learned_literals: 4000000 }, Stats { decisions: 58504, implications: 22418459, watch_visits: 416953092, watch_moves: 8055065, conflicts: 48223, learned_clauses: 48222, learned_literals: 3999931, nonchronological_jumps: 82 }"
+      },
+      "status": "limit"
+    },
+    "uart_baud": {
+      "inputs": {
+        "lib/uart/uart_baud.sv": "a7be1787a0cb578e8b863c2826246b0e9ad5aa84e93a10a8a771d41a318bf222"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog lib/uart/uart_baud.sv; synth -top uart_baud; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 0,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'lib/uart/uart_baud.sv' (1079 bytes)\nsynth: validated word netlist for 'uart_baud'\ntop: uart_baud  ports: 4  signals: 24  word cells: 22  dffs: 4\nbitblast: word cells 22 bits 380 -> bit cells 582 bits 584 registers 54 depth 59 max_bits 1000000 proof Equivalent (UNSAT)\n  SAT: sources 56 observables 436 variables 1775 clauses 5466\n  search: decisions 1843/1000000 conflicts 900/100000 learned_literals 1568/4000000 learned_clauses 899 nonchronological_jumps 0\n  propagation: implications 30902 watch_visits 83591 watch_moves 13302\nconst_prop: cells 582 -> 582 bits 584 -> 584 registers 54 -> 54 depth 59 -> 33 changes 314 proof Equivalent (UNSAT)\n  SAT: sources 56 observables 56 variables 1223 clauses 2972\n  search: decisions 1567/1000000 conflicts 416/100000 learned_literals 870/4000000 learned_clauses 415 nonchronological_jumps 0\n  propagation: implications 22824 watch_visits 56297 watch_moves 8553\ndce: cells 582 -> 284 bits 584 -> 286 registers 54 -> 54 depth 33 -> 33 changes 298 proof Equivalent (UNSAT)\n  SAT: sources 56 observables 56 variables 925 clauses 2224\n  search: decisions 1167/1000000 conflicts 416/100000 learned_literals 870/4000000 learned_clauses 415 nonchronological_jumps 0\n  propagation: implications 12186 watch_visits 28631 watch_moves 6471\nhashing: cells 284 -> 231 bits 286 -> 233 registers 54 -> 54 depth 33 -> 33 changes 53 proof Equivalent (UNSAT)\n  SAT: sources 56 observables 56 variables 574 clauses 1673\n  search: decisions 767/1000000 conflicts 416/100000 learned_literals 870/4000000 learned_clauses 415 nonchronological_jumps 0\n  propagation: implications 5569 watch_visits 14711 watch_moves 4259\naig: inputs 55 outputs 2 registers 54 ANDs 258 literals 572 complemented 344 depth 34 from 231 bit cells proof Equivalent (UNSAT)\n  SAT: sources 56 observables 56 variables 856 clauses 2284\n  search: decisions 1341/1000000 conflicts 372/100000 learned_literals 778/4000000 learned_clauses 371 nonchronological_jumps 0\n  propagation: implications 27360 watch_visits 63547 watch_moves 8303\nbalance: inputs 55 outputs 2 registers 54 ANDs 258 -> 258 literals 572 -> 572 complemented 344 -> 344 depth 34 -> 34 proof Equivalent (UNSAT)\n  SAT: sources 56 observables 56 variables 1191 clauses 2948\n  search: decisions 3058/1000000 conflicts 426/100000 learned_literals 793/4000000 learned_clauses 425 nonchronological_jumps 0\n  propagation: implications 102930 watch_visits 241189 watch_moves 20218\nrewrite: inputs 55 outputs 2 registers 54 ANDs 258 -> 234 literals 572 -> 524 complemented 344 -> 306 depth 34 -> 28 replacements 12 local decisions 36 proof Equivalent (UNSAT)\n  SAT: sources 56 observables 56 variables 1143 clauses 2828\n  search: decisions 2072/1000000 conflicts 372/100000 learned_literals 685/4000000 learned_clauses 371 nonchronological_jumps 0\n  propagation: implications 61737 watch_visits 136002 watch_moves 13153\nsweep: inputs 55 outputs 2 registers 54 ANDs 234 -> 234 literals 524 -> 524 complemented 306 -> 306 depth 28 -> 28 candidates 38 merges 0 rejected 38 local decisions 4653 proof Equivalent (UNSAT)\n  SAT: sources 56 observables 56 variables 1095 clauses 2708\n  search: decisions 1317/1000000 conflicts 392/100000 learned_literals 726/4000000 learned_clauses 391 nonchronological_jumps 0\n  propagation: implications 37372 watch_visits 79446 watch_moves 8358\ncover: AIG nodes 290 k 4 pruned true proof Equivalent (UNSAT)\n  SAT: sources 56 observables 56 variables 1100 clauses 2748\n  search: decisions 1883/1000000 conflicts 386/100000 learned_literals 795/4000000 learned_clauses 385 nonchronological_jumps 0\n  propagation: implications 60963 watch_visits 135748 watch_moves 13747\ntechmap: library educational instances 213 bits 215 registers 54 area 424.75 proof Equivalent (UNSAT)\n  SAT: sources 56 observables 56 variables 813 clauses 2204\n  search: decisions 1289/1000000 conflicts 383/100000 learned_literals 803/4000000 learned_clauses 382 nonchronological_jumps 0\n  propagation: implications 28426 watch_visits 67987 watch_moves 9320\nsource: lib/uart/uart_baud.sv (1079 bytes, 41 lines)\nequiv: bitblast -> active mapped proof Equivalent (UNSAT)\n  SAT: sources 56 observables 56 variables 1164 clauses 3005\n  search: decisions 2098/1000000 conflicts 383/100000 learned_literals 803/4000000 learned_clauses 382 nonchronological_jumps 0\n  propagation: implications 49580 watch_visits 120032 watch_moves 13969\nwrite_verilog: wrote 'mapped.v' (14455 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 282800 ok\nM10_PASS 2 read_verilog 58400 ok\nM10_PASS 3 synth 249800 ok\nM10_PASS 4 bitblast 11047800 ok\nM10_SAT 4 1 UNSAT 3608200 1775 5466 1843 900 30902 83591 13302 899 1568 0 1000000 100000 4000000\nM10_PROP 4 1 1694100 2743 15045 0 14410 318 24454 13302 15480 582 0 0 0 0\nM10_PASS 5 const_prop 6788600 ok\nM10_SAT 5 1 UNSAT 2302500 1223 2972 1567 416 22824 56297 8553 415 870 0 1000000 100000 4000000\nM10_PROP 5 1 959600 1983 13786 0 16330 178 11396 8553 5816 238 0 0 0 0\nM10_PASS 6 dce 4772800 ok\nM10_SAT 6 1 UNSAT 1435400 925 2224 1167 416 12186 28631 6471 415 870 0 1000000 100000 4000000\nM10_PROP 6 1 485600 1583 5874 0 9214 304 4306 6471 2350 112 0 0 0 0\nM10_PASS 7 hashing 3058200 ok\nM10_SAT 7 1 UNSAT 978600 574 1673 767 416 5569 14711 4259 415 870 0 1000000 100000 4000000\nM10_PROP 7 1 285200 1183 1682 0 2950 304 3256 4259 2148 112 0 0 0 0\nM10_PASS 8 aig 7662700 ok\nM10_SAT 8 1 UNSAT 3663800 856 2284 1341 372 27360 63547 8303 371 778 0 1000000 100000 4000000\nM10_PROP 8 1 1169400 1713 15743 0 22398 313 12143 8303 4588 59 0 0 0 0\nM10_PASS 9 balance 13354600 ok\nM10_SAT 9 1 UNSAT 7893500 1191 2948 3058 426 102930 241189 20218 425 793 0 1000000 100000 4000000\nM10_PROP 9 1 3745000 3484 89436 0 89605 245 28607 20218 12897 181 0 0 0 0\nM10_PASS 10 rewrite 13227600 ok\nM10_SAT 10 1 UNSAT 30600 12 24 3 3 25 49 9 2 2 0 1000000 100000 4000000\nM10_PROP 10 1 2200 6 13 0 15 2 4 9 5 1 0 0 0 0\nM10_SAT 10 2 UNSAT 10100 12 24 3 3 25 47 9 2 2 0 1000000 100000 4000000\nM10_PROP 10 2 1500 6 14 0 16 1 1 9 4 2 0 0 0 0\nM10_SAT 10 3 UNSAT 7200 12 24 3 3 25 47 9 2 2 0 1000000 100000 4000000\nM10_PROP 10 3 1200 6 14 0 16 1 1 9 4 2 0 0 0 0\nM10_SAT 10 4 UNSAT 6700 12 24 3 3 25 47 9 2 2 0 1000000 100000 4000000\nM10_PROP 10 4 1100 6 14 0 16 1 1 9 4 2 0 0 0 0\nM10_SAT 10 5 UNSAT 10800 12 24 3 3 25 47 9 2 2 0 1000000 100000 4000000\nM10_PROP 10 5 1400 6 14 0 16 1 1 9 4 2 0 0 0 0\nM10_SAT 10 6 UNSAT 6600 12 24 3 3 25 47 9 2 2 0 1000000 100000 4000000\nM10_PROP 10 6 900 6 14 0 16 1 1 9 4 2 0 0 0 0\nM10_SAT 10 7 UNSAT 6800 12 24 3 3 25 49 9 2 2 0 1000000 100000 4000000\nM10_PROP 10 7 1300 6 13 0 15 2 4 9 5 1 0 0 0 0\nM10_SAT 10 8 UNSAT 11000 12 24 3 3 25 47 9 2 2 0 1000000 100000 4000000\nM10_PROP 10 8 1200 6 14 0 16 1 1 9 4 2 0 0 0 0\nM10_SAT 10 9 UNSAT 6800 12 24 3 3 25 47 9 2 2 0 1000000 100000 4000000\nM10_PROP 10 9 1000 6 14 0 16 1 1 9 4 2 0 0 0 0\nM10_SAT 10 10 UNSAT 6200 12 24 3 3 25 47 9 2 2 0 1000000 100000 4000000\nM10_PROP 10 10 800 6 14 0 16 1 1 9 4 2 0 0 0 0\nM10_SAT 10 11 UNSAT 10700 12 24 3 3 25 47 9 2 2 0 1000000 100000 4000000\nM10_PROP 10 11 1200 6 14 0 16 1 1 9 4 2 0 0 0 0\nM10_SAT 10 12 UNSAT 6400 12 24 3 3 25 47 9 2 2 0 1000000 100000 4000000\nM10_PROP 10 12 1100 6 14 0 16 1 1 9 4 2 0 0 0 0\nM10_SAT 10 13 UNSAT 5842300 1143 2828 2072 372 61737 136002 13153 371 685 0 1000000 100000 4000000\nM10_PROP 10 13 2219300 2444 44052 0 54417 246 17062 13153 6946 126 0 0 0 0\nM10_PASS 11 sweep 27021600 ok\nM10_SAT 11 1 SAT 106000 61 101 43 0 141 318 64 0 0 0 1000000 100000 4000000\nM10_PROP 11 1 7500 44 93 0 130 0 23 64 8 0 0 0 0 0\nM10_SAT 11 2 SAT 337900 104 209 190 21 1547 3461 629 21 40 0 1000000 100000 4000000\nM10_PROP 11 2 78900 212 1132 0 1364 17 156 629 159 4 0 0 0 0\nM10_SAT 11 3 SAT 259300 95 188 177 20 1288 2934 569 20 32 0 1000000 100000 4000000\nM10_PROP 11 3 44900 198 963 0 1135 17 117 569 130 3 0 0 0 0\nM10_SAT 11 4 SAT 105600 63 104 43 0 143 322 65 0 0 0 1000000 100000 4000000\nM10_PROP 11 4 6100 44 93 0 132 0 24 65 8 0 0 0 0 0\nM10_SAT 11 5 SAT 271600 107 215 193 22 1606 3572 639 22 42 0 1000000 100000 4000000\nM10_PROP 11 5 68900 216 1164 0 1411 18 166 639 170 4 0 0 0 0\nM10_SAT 11 6 SAT 288800 98 194 179 21 1310 2972 575 21 33 0 1000000 100000 4000000\nM10_PROP 11 6 45600 201 970 0 1152 18 120 575 134 3 0 0 0 0\nM10_SAT 11 7 SAT 111600 65 107 70 1 228 496 79 1 1 1 1000000 100000 4000000\nM10_PROP 11 7 10400 72 146 0 209 0 46 79 15 1 0 0 0 0\nM10_SAT 11 8 SAT 290900 102 202 181 22 1336 3016 581 22 34 0 1000000 100000 4000000\nM10_PROP 11 8 62200 204 979 0 1173 19 123 581 138 3 0 0 0 0\nM10_SAT 11 9 SAT 104600 64 105 43 0 144 324 66 0 0 0 1000000 100000 4000000\nM10_PROP 11 9 6400 44 92 0 133 0 25 66 8 0 0 0 0 0\nM10_SAT 11 10 SAT 137800 67 110 71 1 234 507 80 1 1 1 1000000 100000 4000000\nM10_PROP 11 10 9900 73 147 0 215 0 49 80 15 1 0 0 0 0\nM10_SAT 11 11 SAT 253200 105 208 183 23 1362 3058 587 23 35 0 1000000 100000 4000000\nM10_PROP 11 11 45100 207 986 0 1194 20 126 587 142 3 0 0 0 0\nM10_SAT 11 12 SAT 321600 113 227 199 24 1739 3821 659 24 46 0 1000000 100000 4000000\nM10_PROP 11 12 73100 224 1237 0 1517 20 189 659 195 4 0 0 0 0\nM10_SAT 11 13 SAT 85100 66 108 43 0 146 328 67 0 0 0 1000000 100000 4000000\nM10_PROP 11 13 6300 44 92 0 135 0 26 67 8 0 0 0 0 0\nM10_SAT 11 14 SAT 113200 69 113 62 2 227 489 93 2 3 1 1000000 100000 4000000\nM10_PROP 11 14 10200 65 118 0 212 0 54 93 10 2 0 0 0 0\nM10_SAT 11 15 SAT 284300 108 214 185 24 1390 3102 593 24 36 0 1000000 100000 4000000\nM10_PROP 11 15 66800 210 993 0 1217 21 129 593 146 3 0 0 0 0\nM10_SAT 11 16 SAT 338900 116 233 202 25 1813 3959 669 25 48 0 1000000 100000 4000000\nM10_PROP 11 16 81100 228 1278 0 1576 21 202 669 209 4 0 0 0 0\nM10_SAT 11 17 SAT 119600 68 111 43 0 148 332 68 0 0 0 1000000 100000 4000000\nM10_PROP 11 17 6800 44 92 0 137 0 27 68 8 0 0 0 0 0\nM10_SAT 11 18 SAT 93200 71 116 53 1 254 504 82 1 1 0 1000000 100000 4000000\nM10_PROP 11 18 8700 55 110 0 238 0 61 82 12 1 0 0 0 0\nM10_SAT 11 19 SAT 305800 111 220 187 25 1420 3148 599 25 37 0 1000000 100000 4000000\nM10_PROP 11 19 67400 213 1000 0 1242 22 132 599 150 3 0 0 0 0\nM10_SAT 11 20 SAT 484500 119 239 205 26 1892 4106 679 26 50 0 1000000 100000 4000000\nM10_PROP 11 20 58300 232 1322 0 1639 22 216 679 224 4 0 0 0 0\nM10_SAT 11 21 SAT 107900 70 114 43 0 150 336 69 0 0 0 1000000 100000 4000000\nM10_PROP 11 21 6900 44 92 0 139 0 28 69 8 0 0 0 0 0\nM10_SAT 11 22 SAT 115600 73 119 52 1 292 566 84 1 1 0 1000000 100000 4000000\nM10_PROP 11 22 9900 54 110 0 275 0 83 84 13 1 0 0 0 0\nM10_SAT 11 23 SAT 274300 114 226 189 26 1452 3196 605 26 38 0 1000000 100000 4000000\nM10_PROP 11 23 49500 216 1007 0 1269 23 135 605 154 3 0 0 0 0\nM10_SAT 11 24 SAT 402100 122 245 208 27 1976 4262 689 27 52 0 1000000 100000 4000000\nM10_PROP 11 24 82800 236 1369 0 1706 23 231 689 240 4 0 0 0 0\nM10_SAT 11 25 SAT 113700 75 122 43 0 155 346 71 0 0 0 1000000 100000 4000000\nM10_PROP 11 25 7900 44 93 0 144 0 30 71 8 0 0 0 0 0\nM10_SAT 11 26 SAT 176900 84 143 93 3 876 1665 115 3 4 2 1000000 100000 4000000\nM10_PROP 11 26 25100 97 337 0 808 3 340 115 62 0 0 0 0 0\nM10_SAT 11 27 SAT 211500 75 148 140 14 1020 2334 455 14 24 0 1000000 100000 4000000\nM10_PROP 11 27 35900 155 782 0 912 10 80 455 91 4 0 0 0 0\nM10_SAT 11 28 SAT 91500 50 85 38 1 130 286 51 1 1 0 1000000 100000 4000000\nM10_PROP 11 28 6200 40 90 0 118 0 18 51 8 1 0 0 0 0\nM10_SAT 11 29 SAT 223100 83 167 181 15 1433 3263 607 15 28 0 1000000 100000 4000000\nM10_PROP 11 29 68200 197 1080 0 1293 11 146 607 122 4 0 0 0 0\nM10_SAT 11 30 SAT 80000 59 98 43 0 139 314 63 0 0 0 1000000 100000 4000000\nM10_PROP 11 30 6300 44 93 0 128 0 22 63 8 0 0 0 0 0\nM10_SAT 11 31 SAT 282400 101 203 187 20 1493 3359 619 20 38 0 1000000 100000 4000000\nM10_PROP 11 31 49800 208 1103 0 1321 16 147 619 149 4 0 0 0 0\nM10_SAT 11 32 SAT 233600 92 182 175 19 1268 2898 563 19 31 0 1000000 100000 4000000\nM10_PROP 11 32 42900 195 956 0 1120 16 114 563 126 3 0 0 0 0\nM10_SAT 11 33 SAT 106000 63 104 43 0 143 322 65 0 0 0 1000000 100000 4000000\nM10_PROP 11 33 6000 44 93 0 132 0 24 65 8 0 0 0 0 0\nM10_SAT 11 34 SAT 311200 107 215 193 22 1606 3572 639 22 42 0 1000000 100000 4000000\nM10_PROP 11 34 54600 216 1164 0 1411 18 166 639 170 4 0 0 0 0\nM10_SAT 11 35 SAT 285200 98 194 179 21 1310 2972 575 21 33 0 1000000 100000 4000000\nM10_PROP 11 35 45400 201 970 0 1152 18 120 575 134 3 0 0 0 0\nM10_SAT 11 36 SAT 104600 65 107 70 1 228 496 79 1 1 1 1000000 100000 4000000\nM10_PROP 11 36 10300 72 146 0 209 0 46 79 15 1 0 0 0 0\nM10_SAT 11 37 SAT 278200 102 202 181 22 1336 3016 581 22 34 0 1000000 100000 4000000\nM10_PROP 11 37 44600 204 979 0 1173 19 123 581 138 3 0 0 0 0\nM10_SAT 11 38 SAT 85700 67 110 43 0 147 330 67 0 0 0 1000000 100000 4000000\nM10_PROP 11 38 5700 44 93 0 136 0 26 67 8 0 0 0 0 0\nM10_SAT 11 39 UNSAT 2453600 1095 2708 1317 392 37372 79446 8358 391 726 0 1000000 100000 4000000\nM10_PROP 11 39 1249300 1709 26191 0 32842 232 7527 8358 4136 160 0 0 0 0\nM10_SWEEP 11 bit_replay 38 716400\nM10_SWEEP 11 boundary 38 1595800\nM10_SWEEP 11 cnf 38 2279700\nM10_SWEEP 11 cone_replay 38 442700\nM10_SWEEP 11 cones 38 657100\nM10_SWEEP 11 miter 38 2833800\nM10_SWEEP 11 probe_setup 38 136000\nM10_SWEEP 11 refine 38 136000\nM10_SWEEP 11 views 38 2798200\nM10_PASS 12 techmap 36400300 ok\nM10_SAT 12 1 UNSAT 5891400 1100 2748 1883 386 60963 135748 13747 385 795 0 1000000 100000 4000000\nM10_PROP 12 1 2346100 2269 42398 0 52962 268 18642 13747 7613 118 0 0 0 0\nM10_SAT 12 2 UNSAT 3667000 813 2204 1289 383 28426 67987 9320 382 803 0 1000000 100000 4000000\nM10_PROP 12 2 1376100 1672 17657 0 22546 240 12586 9320 5495 143 0 0 0 0\nM10_PASS 13 stat 62600 ok\nM10_PASS 14 equiv 11157500 ok\nM10_SAT 14 1 UNSAT 5671900 1164 3005 2098 383 49580 120032 13969 382 803 0 1000000 100000 4000000\nM10_PROP 14 1 2209200 2481 32087 0 37221 288 24507 13969 11865 95 0 0 0 0\nM10_PASS 15 write_verilog 3384800 ok\n"
+      },
+      "last_completed": "write_verilog mapped.v",
+      "first_failure": null,
+      "diagnostic": null,
+      "status": "mapped",
+      "metrics": {
+        "word_cells": 22,
+        "bit_cells": 582,
+        "aig_ands": 234,
+        "aig_depth": 28,
+        "instances": 213,
+        "registers": 54,
+        "area": 424.75,
+        "proofs": 11,
+        "stage_decisions": 18402,
+        "local_decisions": 4689,
+        "stage_conflicts": 4862
+      },
+      "mapped_sha256": "02b4956e4effe9adb1b5e8d9465499e27ae4e40427ac7c55d22221f1e6efc89c",
+      "mapped_verilog": "// synth-rs: mapped structural netlist (library educational)\nmodule \\uart_baud (\n  input wire \\clk ,\n  input wire \\rst ,\n  output wire \\stb_baud ,\n  output wire \\stb_sample \n);\n  wire _n2;\n  wire _n3;\n  wire _n4;\n  wire _n5;\n  wire _n6;\n  wire _n7;\n  wire _n8;\n  wire _n9;\n  wire _n10;\n  wire _n11;\n  wire _n12;\n  wire _n13;\n  wire _n14;\n  wire _n15;\n  wire _n16;\n  wire _n17;\n  wire _n18;\n  wire _n19;\n  wire _n20;\n  wire _n21;\n  wire _n22;\n  wire _n23;\n  wire _n24;\n  wire _n25;\n  wire _n26;\n  wire _n27;\n  wire _n28;\n  wire _n29;\n  wire _n31;\n  wire _n32;\n  wire _n33;\n  wire _n34;\n  wire _n35;\n  wire _n36;\n  wire _n37;\n  wire _n38;\n  wire _n39;\n  wire _n40;\n  wire _n41;\n  wire _n42;\n  wire _n43;\n  wire _n44;\n  wire _n45;\n  wire _n46;\n  wire _n47;\n  wire _n48;\n  wire _n49;\n  wire _n50;\n  wire _n51;\n  wire _n52;\n  wire _n53;\n  wire _n54;\n  wire _n55;\n  wire _n56;\n  wire _n57;\n  wire _n58;\n  wire _n59;\n  wire _n60;\n  wire _n61;\n  wire _n62;\n  wire _n63;\n  wire _n64;\n  wire _n65;\n  wire _n66;\n  wire _n67;\n  wire _n68;\n  wire _n69;\n  wire _n70;\n  wire _n71;\n  wire _n72;\n  wire _n73;\n  wire _n74;\n  wire _n75;\n  wire _n76;\n  wire _n77;\n  wire _n78;\n  wire _n79;\n  wire _n80;\n  wire _n81;\n  wire _n82;\n  wire _n83;\n  wire _n84;\n  wire _n85;\n  wire _n86;\n  wire _n87;\n  wire _n88;\n  wire _n89;\n  wire _n90;\n  wire _n91;\n  wire _n92;\n  wire _n93;\n  wire _n94;\n  wire _n95;\n  wire _n96;\n  wire _n97;\n  wire _n98;\n  wire _n99;\n  wire _n100;\n  wire _n101;\n  wire _n102;\n  wire _n103;\n  wire _n104;\n  wire _n105;\n  wire _n106;\n  wire _n107;\n  wire _n108;\n  wire _n109;\n  wire _n110;\n  wire _n111;\n  wire _n112;\n  wire _n113;\n  wire _n114;\n  wire _n115;\n  wire _n116;\n  wire _n117;\n  wire _n118;\n  wire _n119;\n  wire _n120;\n  wire _n121;\n  wire _n122;\n  wire _n123;\n  wire _n124;\n  wire _n125;\n  wire _n126;\n  wire _n127;\n  wire _n128;\n  wire _n129;\n  wire _n130;\n  wire _n131;\n  wire _n132;\n  wire _n133;\n  wire _n134;\n  wire _n135;\n  wire _n136;\n  wire _n137;\n  wire _n138;\n  wire _n139;\n  wire _n140;\n  wire _n141;\n  wire _n142;\n  wire _n143;\n  wire _n144;\n  wire _n145;\n  wire _n146;\n  wire _n147;\n  wire _n148;\n  wire _n149;\n  wire _n150;\n  wire _n151;\n  wire _n152;\n  wire _n153;\n  wire _n154;\n  wire _n155;\n  wire _n156;\n  wire _n157;\n  wire _n158;\n  wire _n159;\n  wire _n160;\n  wire _n161;\n  wire _n162;\n  wire _n163;\n  wire _n164;\n  wire _n165;\n  wire _n166;\n  wire _n167;\n  wire _n168;\n  wire _n169;\n  wire _n170;\n  wire _n171;\n  wire _n172;\n  wire _n173;\n  wire _n174;\n  wire _n175;\n  wire _n176;\n  wire _n177;\n  wire _n178;\n  wire _n179;\n  wire _n180;\n  wire _n181;\n  wire _n182;\n  wire _n183;\n  wire _n184;\n  wire _n185;\n  wire _n186;\n  wire _n187;\n  wire _n188;\n  wire _n189;\n  wire _n190;\n  wire _n191;\n  wire _n192;\n  wire _n193;\n  wire _n194;\n  wire _n195;\n  wire _n196;\n  wire _n197;\n  wire _n198;\n  wire _n199;\n  wire _n200;\n  wire _n201;\n  wire _n202;\n  wire _n203;\n  wire _n204;\n  wire _n205;\n  wire _n206;\n  wire _n207;\n  wire _n208;\n  wire _n209;\n  wire _n210;\n  wire _n211;\n  wire _n212;\n  wire _n213;\n  \\INV _u0 (.\\A (\\rst ), .\\Y (_n55));\n  \\INV _u1 (.\\A (_n6), .\\Y (_n56));\n  \\INV _u2 (.\\A (_n9), .\\Y (_n57));\n  \\INV _u3 (.\\A (_n11), .\\Y (_n58));\n  \\INV _u4 (.\\A (_n14), .\\Y (_n59));\n  \\INV _u5 (.\\A (_n16), .\\Y (_n60));\n  \\INV _u6 (.\\A (_n18), .\\Y (_n61));\n  \\INV _u7 (.\\A (_n35), .\\Y (_n62));\n  \\INV _u8 (.\\A (_n38), .\\Y (_n63));\n  \\INV _u9 (.\\A (_n40), .\\Y (_n64));\n  \\INV _u10 (.\\A (_n45), .\\Y (_n65));\n  \\XNOR2 _u11 (.\\A (_n3), .\\B (_n4), .\\Y (_n66));\n  \\AOI21 _u12 (.\\A (_n3), .\\B (_n4), .\\C (_n5), .\\Y (_n67));\n  \\AND3 _u13 (.\\A (_n3), .\\B (_n4), .\\C (_n5), .\\Y (_n68));\n  \\NOR2 _u14 (.\\A (_n67), .\\B (_n68), .\\Y (_n69));\n  \\XOR2 _u15 (.\\A (_n6), .\\B (_n67), .\\Y (_n70));\n  \\NOR2 _u16 (.\\A (_n56), .\\B (_n67), .\\Y (_n71));\n  \\OR2 _u17 (.\\A (_n7), .\\B (_n71), .\\Y (_n72));\n  \\XOR2 _u18 (.\\A (_n7), .\\B (_n71), .\\Y (_n73));\n  \\XNOR2 _u19 (.\\A (_n8), .\\B (_n72), .\\Y (_n74));\n  \\NAND2 _u20 (.\\A (_n8), .\\B (_n72), .\\Y (_n75));\n  \\NAND2 _u21 (.\\A (_n57), .\\B (_n75), .\\Y (_n76));\n  \\XOR2 _u22 (.\\A (_n57), .\\B (_n75), .\\Y (_n77));\n  \\XNOR2 _u23 (.\\A (_n10), .\\B (_n76), .\\Y (_n78));\n  \\NAND2 _u24 (.\\A (_n10), .\\B (_n76), .\\Y (_n79));\n  \\XOR2 _u25 (.\\A (_n11), .\\B (_n79), .\\Y (_n80));\n  \\NOR2 _u26 (.\\A (_n58), .\\B (_n79), .\\Y (_n81));\n  \\OR2 _u27 (.\\A (_n12), .\\B (_n81), .\\Y (_n82));\n  \\XOR2 _u28 (.\\A (_n12), .\\B (_n81), .\\Y (_n83));\n  \\XNOR2 _u29 (.\\A (_n13), .\\B (_n82), .\\Y (_n84));\n  \\NAND2 _u30 (.\\A (_n13), .\\B (_n82), .\\Y (_n85));\n  \\XOR2 _u31 (.\\A (_n14), .\\B (_n85), .\\Y (_n86));\n  \\NOR2 _u32 (.\\A (_n59), .\\B (_n85), .\\Y (_n87));\n  \\NOR2 _u33 (.\\A (_n15), .\\B (_n87), .\\Y (_n88));\n  \\XOR2 _u34 (.\\A (_n15), .\\B (_n87), .\\Y (_n89));\n  \\NAND2 _u35 (.\\A (_n60), .\\B (_n88), .\\Y (_n90));\n  \\XNOR2 _u36 (.\\A (_n16), .\\B (_n88), .\\Y (_n91));\n  \\XNOR2 _u37 (.\\A (_n17), .\\B (_n90), .\\Y (_n92));\n  \\NAND2 _u38 (.\\A (_n17), .\\B (_n90), .\\Y (_n93));\n  \\XOR2 _u39 (.\\A (_n18), .\\B (_n93), .\\Y (_n94));\n  \\NOR2 _u40 (.\\A (_n61), .\\B (_n93), .\\Y (_n95));\n  \\XNOR2 _u41 (.\\A (_n19), .\\B (_n95), .\\Y (_n96));\n  \\NAND2 _u42 (.\\A (_n19), .\\B (_n95), .\\Y (_n97));\n  \\XOR2 _u43 (.\\A (_n20), .\\B (_n97), .\\Y (_n98));\n  \\AND3 _u44 (.\\A (_n19), .\\B (_n20), .\\C (_n95), .\\Y (_n99));\n  \\XNOR2 _u45 (.\\A (_n21), .\\B (_n99), .\\Y (_n100));\n  \\NAND2 _u46 (.\\A (_n21), .\\B (_n99), .\\Y (_n101));\n  \\XOR2 _u47 (.\\A (_n22), .\\B (_n101), .\\Y (_n102));\n  \\AND3 _u48 (.\\A (_n21), .\\B (_n22), .\\C (_n99), .\\Y (_n103));\n  \\XNOR2 _u49 (.\\A (_n23), .\\B (_n103), .\\Y (_n104));\n  \\NAND2 _u50 (.\\A (_n23), .\\B (_n103), .\\Y (_n105));\n  \\XOR2 _u51 (.\\A (_n24), .\\B (_n105), .\\Y (_n106));\n  \\AND3 _u52 (.\\A (_n23), .\\B (_n24), .\\C (_n103), .\\Y (_n107));\n  \\XNOR2 _u53 (.\\A (_n25), .\\B (_n107), .\\Y (_n108));\n  \\NAND2 _u54 (.\\A (_n25), .\\B (_n107), .\\Y (_n109));\n  \\XOR2 _u55 (.\\A (_n26), .\\B (_n109), .\\Y (_n110));\n  \\AND3 _u56 (.\\A (_n25), .\\B (_n26), .\\C (_n107), .\\Y (_n111));\n  \\XNOR2 _u57 (.\\A (_n27), .\\B (_n111), .\\Y (_n112));\n  \\NAND2 _u58 (.\\A (_n27), .\\B (_n111), .\\Y (_n113));\n  \\XOR2 _u59 (.\\A (_n28), .\\B (_n113), .\\Y (_n114));\n  \\AND3 _u60 (.\\A (_n27), .\\B (_n28), .\\C (_n111), .\\Y (_n115));\n  \\XNOR2 _u61 (.\\A (_n29), .\\B (_n115), .\\Y (_n116));\n  \\AND3 _u62 (.\\A (_n55), .\\B (_n29), .\\C (_n115), .\\Y (_n117));\n  \\AND2 _u63 (.\\A (_n55), .\\B (_n2), .\\Y (_n118));\n  \\NOR2 _u64 (.\\A (\\rst ), .\\B (_n3), .\\Y (_n119));\n  \\NOR2 _u65 (.\\A (\\rst ), .\\B (_n66), .\\Y (_n120));\n  \\NOR2 _u66 (.\\A (\\rst ), .\\B (_n69), .\\Y (_n121));\n  \\NOR2 _u67 (.\\A (\\rst ), .\\B (_n70), .\\Y (_n122));\n  \\NOR2 _u68 (.\\A (\\rst ), .\\B (_n73), .\\Y (_n123));\n  \\NOR2 _u69 (.\\A (\\rst ), .\\B (_n74), .\\Y (_n124));\n  \\NOR2 _u70 (.\\A (\\rst ), .\\B (_n77), .\\Y (_n125));\n  \\NOR2 _u71 (.\\A (\\rst ), .\\B (_n78), .\\Y (_n126));\n  \\NOR2 _u72 (.\\A (\\rst ), .\\B (_n80), .\\Y (_n127));\n  \\NOR2 _u73 (.\\A (\\rst ), .\\B (_n83), .\\Y (_n128));\n  \\NOR2 _u74 (.\\A (\\rst ), .\\B (_n84), .\\Y (_n129));\n  \\NOR2 _u75 (.\\A (\\rst ), .\\B (_n86), .\\Y (_n130));\n  \\NOR2 _u76 (.\\A (\\rst ), .\\B (_n89), .\\Y (_n131));\n  \\NOR2 _u77 (.\\A (\\rst ), .\\B (_n91), .\\Y (_n132));\n  \\NOR2 _u78 (.\\A (\\rst ), .\\B (_n92), .\\Y (_n133));\n  \\NOR2 _u79 (.\\A (\\rst ), .\\B (_n94), .\\Y (_n134));\n  \\NOR2 _u80 (.\\A (\\rst ), .\\B (_n96), .\\Y (_n135));\n  \\NOR2 _u81 (.\\A (\\rst ), .\\B (_n98), .\\Y (_n136));\n  \\NOR2 _u82 (.\\A (\\rst ), .\\B (_n100), .\\Y (_n137));\n  \\NOR2 _u83 (.\\A (\\rst ), .\\B (_n102), .\\Y (_n138));\n  \\NOR2 _u84 (.\\A (\\rst ), .\\B (_n104), .\\Y (_n139));\n  \\NOR2 _u85 (.\\A (\\rst ), .\\B (_n106), .\\Y (_n140));\n  \\NOR2 _u86 (.\\A (\\rst ), .\\B (_n108), .\\Y (_n141));\n  \\NOR2 _u87 (.\\A (\\rst ), .\\B (_n110), .\\Y (_n142));\n  \\NOR2 _u88 (.\\A (\\rst ), .\\B (_n112), .\\Y (_n143));\n  \\NOR2 _u89 (.\\A (\\rst ), .\\B (_n114), .\\Y (_n144));\n  \\NOR2 _u90 (.\\A (\\rst ), .\\B (_n116), .\\Y (_n145));\n  \\XNOR2 _u91 (.\\A (_n32), .\\B (_n33), .\\Y (_n146));\n  \\AOI21 _u92 (.\\A (_n32), .\\B (_n33), .\\C (_n34), .\\Y (_n147));\n  \\AND3 _u93 (.\\A (_n32), .\\B (_n33), .\\C (_n34), .\\Y (_n148));\n  \\NOR2 _u94 (.\\A (_n147), .\\B (_n148), .\\Y (_n149));\n  \\XOR2 _u95 (.\\A (_n35), .\\B (_n147), .\\Y (_n150));\n  \\NOR2 _u96 (.\\A (_n62), .\\B (_n147), .\\Y (_n151));\n  \\OR2 _u97 (.\\A (_n36), .\\B (_n151), .\\Y (_n152));\n  \\XOR2 _u98 (.\\A (_n36), .\\B (_n151), .\\Y (_n153));\n  \\XNOR2 _u99 (.\\A (_n37), .\\B (_n152), .\\Y (_n154));\n  \\NAND2 _u100 (.\\A (_n37), .\\B (_n152), .\\Y (_n155));\n  \\NAND2 _u101 (.\\A (_n63), .\\B (_n155), .\\Y (_n156));\n  \\XOR2 _u102 (.\\A (_n63), .\\B (_n155), .\\Y (_n157));\n  \\XNOR2 _u103 (.\\A (_n39), .\\B (_n156), .\\Y (_n158));\n  \\NAND2 _u104 (.\\A (_n39), .\\B (_n156), .\\Y (_n159));\n  \\XOR2 _u105 (.\\A (_n40), .\\B (_n159), .\\Y (_n160));\n  \\NOR2 _u106 (.\\A (_n64), .\\B (_n159), .\\Y (_n161));\n  \\OR2 _u107 (.\\A (_n41), .\\B (_n161), .\\Y (_n162));\n  \\XOR2 _u108 (.\\A (_n41), .\\B (_n161), .\\Y (_n163));\n  \\XNOR2 _u109 (.\\A (_n42), .\\B (_n162), .\\Y (_n164));\n  \\AND2 _u110 (.\\A (_n42), .\\B (_n162), .\\Y (_n165));\n  \\XNOR2 _u111 (.\\A (_n43), .\\B (_n165), .\\Y (_n166));\n  \\AOI21 _u112 (.\\A (_n43), .\\B (_n165), .\\C (_n44), .\\Y (_n167));\n  \\AND3 _u113 (.\\A (_n43), .\\B (_n44), .\\C (_n165), .\\Y (_n168));\n  \\NOR2 _u114 (.\\A (_n167), .\\B (_n168), .\\Y (_n169));\n  \\NAND2 _u115 (.\\A (_n65), .\\B (_n167), .\\Y (_n170));\n  \\XNOR2 _u116 (.\\A (_n45), .\\B (_n167), .\\Y (_n171));\n  \\XNOR2 _u117 (.\\A (_n46), .\\B (_n170), .\\Y (_n172));\n  \\NAND2 _u118 (.\\A (_n46), .\\B (_n170), .\\Y (_n173));\n  \\XOR2 _u119 (.\\A (_n47), .\\B (_n173), .\\Y (_n174));\n  \\AND3 _u120 (.\\A (_n46), .\\B (_n47), .\\C (_n170), .\\Y (_n175));\n  \\XNOR2 _u121 (.\\A (_n48), .\\B (_n175), .\\Y (_n176));\n  \\NAND2 _u122 (.\\A (_n48), .\\B (_n175), .\\Y (_n177));\n  \\XOR2 _u123 (.\\A (_n49), .\\B (_n177), .\\Y (_n178));\n  \\AND3 _u124 (.\\A (_n48), .\\B (_n49), .\\C (_n175), .\\Y (_n179));\n  \\XNOR2 _u125 (.\\A (_n50), .\\B (_n179), .\\Y (_n180));\n  \\NAND2 _u126 (.\\A (_n50), .\\B (_n179), .\\Y (_n181));\n  \\XOR2 _u127 (.\\A (_n51), .\\B (_n181), .\\Y (_n182));\n  \\AND3 _u128 (.\\A (_n50), .\\B (_n51), .\\C (_n179), .\\Y (_n183));\n  \\XNOR2 _u129 (.\\A (_n52), .\\B (_n183), .\\Y (_n184));\n  \\NAND2 _u130 (.\\A (_n52), .\\B (_n183), .\\Y (_n185));\n  \\XOR2 _u131 (.\\A (_n53), .\\B (_n185), .\\Y (_n186));\n  \\AND3 _u132 (.\\A (_n52), .\\B (_n53), .\\C (_n183), .\\Y (_n187));\n  \\XNOR2 _u133 (.\\A (_n54), .\\B (_n187), .\\Y (_n188));\n  \\AND3 _u134 (.\\A (_n55), .\\B (_n54), .\\C (_n187), .\\Y (_n189));\n  \\AND2 _u135 (.\\A (_n55), .\\B (_n31), .\\Y (_n190));\n  \\NOR2 _u136 (.\\A (\\rst ), .\\B (_n32), .\\Y (_n191));\n  \\NOR2 _u137 (.\\A (\\rst ), .\\B (_n146), .\\Y (_n192));\n  \\NOR2 _u138 (.\\A (\\rst ), .\\B (_n149), .\\Y (_n193));\n  \\NOR2 _u139 (.\\A (\\rst ), .\\B (_n150), .\\Y (_n194));\n  \\NOR2 _u140 (.\\A (\\rst ), .\\B (_n153), .\\Y (_n195));\n  \\NOR2 _u141 (.\\A (\\rst ), .\\B (_n154), .\\Y (_n196));\n  \\NOR2 _u142 (.\\A (\\rst ), .\\B (_n157), .\\Y (_n197));\n  \\NOR2 _u143 (.\\A (\\rst ), .\\B (_n158), .\\Y (_n198));\n  \\NOR2 _u144 (.\\A (\\rst ), .\\B (_n160), .\\Y (_n199));\n  \\NOR2 _u145 (.\\A (\\rst ), .\\B (_n163), .\\Y (_n200));\n  \\NOR2 _u146 (.\\A (\\rst ), .\\B (_n164), .\\Y (_n201));\n  \\NOR2 _u147 (.\\A (\\rst ), .\\B (_n166), .\\Y (_n202));\n  \\NOR2 _u148 (.\\A (\\rst ), .\\B (_n169), .\\Y (_n203));\n  \\NOR2 _u149 (.\\A (\\rst ), .\\B (_n171), .\\Y (_n204));\n  \\NOR2 _u150 (.\\A (\\rst ), .\\B (_n172), .\\Y (_n205));\n  \\NOR2 _u151 (.\\A (\\rst ), .\\B (_n174), .\\Y (_n206));\n  \\NOR2 _u152 (.\\A (\\rst ), .\\B (_n176), .\\Y (_n207));\n  \\NOR2 _u153 (.\\A (\\rst ), .\\B (_n178), .\\Y (_n208));\n  \\NOR2 _u154 (.\\A (\\rst ), .\\B (_n180), .\\Y (_n209));\n  \\NOR2 _u155 (.\\A (\\rst ), .\\B (_n182), .\\Y (_n210));\n  \\NOR2 _u156 (.\\A (\\rst ), .\\B (_n184), .\\Y (_n211));\n  \\NOR2 _u157 (.\\A (\\rst ), .\\B (_n186), .\\Y (_n212));\n  \\NOR2 _u158 (.\\A (\\rst ), .\\B (_n188), .\\Y (_n213));\n  \\DFF _u284 (.\\CK (\\clk ), .\\D (_n117), .\\Q (\\stb_baud ));\n  \\DFF _u285 (.\\CK (\\clk ), .\\D (_n118), .\\Q (_n2));\n  \\DFF _u286 (.\\CK (\\clk ), .\\D (_n119), .\\Q (_n3));\n  \\DFF _u287 (.\\CK (\\clk ), .\\D (_n120), .\\Q (_n4));\n  \\DFF _u288 (.\\CK (\\clk ), .\\D (_n121), .\\Q (_n5));\n  \\DFF _u289 (.\\CK (\\clk ), .\\D (_n122), .\\Q (_n6));\n  \\DFF _u290 (.\\CK (\\clk ), .\\D (_n123), .\\Q (_n7));\n  \\DFF _u291 (.\\CK (\\clk ), .\\D (_n124), .\\Q (_n8));\n  \\DFF _u292 (.\\CK (\\clk ), .\\D (_n125), .\\Q (_n9));\n  \\DFF _u293 (.\\CK (\\clk ), .\\D (_n126), .\\Q (_n10));\n  \\DFF _u294 (.\\CK (\\clk ), .\\D (_n127), .\\Q (_n11));\n  \\DFF _u295 (.\\CK (\\clk ), .\\D (_n128), .\\Q (_n12));\n  \\DFF _u296 (.\\CK (\\clk ), .\\D (_n129), .\\Q (_n13));\n  \\DFF _u297 (.\\CK (\\clk ), .\\D (_n130), .\\Q (_n14));\n  \\DFF _u298 (.\\CK (\\clk ), .\\D (_n131), .\\Q (_n15));\n  \\DFF _u299 (.\\CK (\\clk ), .\\D (_n132), .\\Q (_n16));\n  \\DFF _u300 (.\\CK (\\clk ), .\\D (_n133), .\\Q (_n17));\n  \\DFF _u301 (.\\CK (\\clk ), .\\D (_n134), .\\Q (_n18));\n  \\DFF _u302 (.\\CK (\\clk ), .\\D (_n135), .\\Q (_n19));\n  \\DFF _u303 (.\\CK (\\clk ), .\\D (_n136), .\\Q (_n20));\n  \\DFF _u304 (.\\CK (\\clk ), .\\D (_n137), .\\Q (_n21));\n  \\DFF _u305 (.\\CK (\\clk ), .\\D (_n138), .\\Q (_n22));\n  \\DFF _u306 (.\\CK (\\clk ), .\\D (_n139), .\\Q (_n23));\n  \\DFF _u307 (.\\CK (\\clk ), .\\D (_n140), .\\Q (_n24));\n  \\DFF _u308 (.\\CK (\\clk ), .\\D (_n141), .\\Q (_n25));\n  \\DFF _u309 (.\\CK (\\clk ), .\\D (_n142), .\\Q (_n26));\n  \\DFF _u310 (.\\CK (\\clk ), .\\D (_n143), .\\Q (_n27));\n  \\DFF _u311 (.\\CK (\\clk ), .\\D (_n144), .\\Q (_n28));\n  \\DFF _u312 (.\\CK (\\clk ), .\\D (_n145), .\\Q (_n29));\n  \\DFF _u557 (.\\CK (\\clk ), .\\D (_n189), .\\Q (\\stb_sample ));\n  \\DFF _u558 (.\\CK (\\clk ), .\\D (_n190), .\\Q (_n31));\n  \\DFF _u559 (.\\CK (\\clk ), .\\D (_n191), .\\Q (_n32));\n  \\DFF _u560 (.\\CK (\\clk ), .\\D (_n192), .\\Q (_n33));\n  \\DFF _u561 (.\\CK (\\clk ), .\\D (_n193), .\\Q (_n34));\n  \\DFF _u562 (.\\CK (\\clk ), .\\D (_n194), .\\Q (_n35));\n  \\DFF _u563 (.\\CK (\\clk ), .\\D (_n195), .\\Q (_n36));\n  \\DFF _u564 (.\\CK (\\clk ), .\\D (_n196), .\\Q (_n37));\n  \\DFF _u565 (.\\CK (\\clk ), .\\D (_n197), .\\Q (_n38));\n  \\DFF _u566 (.\\CK (\\clk ), .\\D (_n198), .\\Q (_n39));\n  \\DFF _u567 (.\\CK (\\clk ), .\\D (_n199), .\\Q (_n40));\n  \\DFF _u568 (.\\CK (\\clk ), .\\D (_n200), .\\Q (_n41));\n  \\DFF _u569 (.\\CK (\\clk ), .\\D (_n201), .\\Q (_n42));\n  \\DFF _u570 (.\\CK (\\clk ), .\\D (_n202), .\\Q (_n43));\n  \\DFF _u571 (.\\CK (\\clk ), .\\D (_n203), .\\Q (_n44));\n  \\DFF _u572 (.\\CK (\\clk ), .\\D (_n204), .\\Q (_n45));\n  \\DFF _u573 (.\\CK (\\clk ), .\\D (_n205), .\\Q (_n46));\n  \\DFF _u574 (.\\CK (\\clk ), .\\D (_n206), .\\Q (_n47));\n  \\DFF _u575 (.\\CK (\\clk ), .\\D (_n207), .\\Q (_n48));\n  \\DFF _u576 (.\\CK (\\clk ), .\\D (_n208), .\\Q (_n49));\n  \\DFF _u577 (.\\CK (\\clk ), .\\D (_n209), .\\Q (_n50));\n  \\DFF _u578 (.\\CK (\\clk ), .\\D (_n210), .\\Q (_n51));\n  \\DFF _u579 (.\\CK (\\clk ), .\\D (_n211), .\\Q (_n52));\n  \\DFF _u580 (.\\CK (\\clk ), .\\D (_n212), .\\Q (_n53));\n  \\DFF _u581 (.\\CK (\\clk ), .\\D (_n213), .\\Q (_n54));\nendmodule\n"
+    },
+    "display_480p": {
+      "inputs": {
+        "lib/display/display_480p.sv": "729b2a634735651925e37b02e3e51db035d149d035340c1c237c87e27ad68e50"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog lib/display/display_480p.sv; synth -top display_480p; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 0,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'lib/display/display_480p.sv' (3494 bytes)\nsynth: validated word netlist for 'display_480p'\ntop: display_480p  ports: 9  signals: 104  word cells: 102  dffs: 9\nbitblast: word cells 102 bits 1614 -> bit cells 2871 bits 2873 registers 69 depth 64 max_bits 1000000 proof Equivalent (UNSAT)\n  SAT: sources 71 observables 1736 variables 7843 clauses 24864\n  search: decisions 8603/1000000 conflicts 3099/100000 learned_literals 5157/4000000 learned_clauses 3098 nonchronological_jumps 4\n  propagation: implications 3447897 watch_visits 10670176 watch_moves 934675\nconst_prop: cells 2871 -> 2871 bits 2873 -> 2873 registers 69 -> 69 depth 64 -> 36 changes 1353 proof Equivalent (UNSAT)\n  SAT: sources 71 observables 122 variables 5918 clauses 13660\n  search: decisions 8026/1000000 conflicts 1445/100000 learned_literals 2974/4000000 learned_clauses 1444 nonchronological_jumps 32\n  propagation: implications 3289022 watch_visits 8344692 watch_moves 285393\ndce: cells 2871 -> 733 bits 2873 -> 735 registers 69 -> 69 depth 36 -> 36 changes 2138 proof Equivalent (UNSAT)\n  SAT: sources 71 observables 122 variables 3780 clauses 8083\n  search: decisions 5103/1000000 conflicts 1026/100000 learned_literals 2153/4000000 learned_clauses 1025 nonchronological_jumps 0\n  propagation: implications 1362702 watch_visits 3154296 watch_moves 130190\nhashing: cells 733 -> 456 bits 735 -> 458 registers 69 -> 69 depth 36 -> 36 changes 277 proof Equivalent (UNSAT)\n  SAT: sources 71 observables 122 variables 1365 clauses 3837\n  search: decisions 2104/1000000 conflicts 829/100000 learned_literals 1704/4000000 learned_clauses 828 nonchronological_jumps 0\n  propagation: implications 149549 watch_visits 379362 watch_moves 23544\naig: inputs 70 outputs 37 registers 69 ANDs 392 literals 906 complemented 367 depth 33 from 456 bit cells proof Equivalent (UNSAT)\n  SAT: sources 71 observables 122 variables 1287 clauses 3580\n  search: decisions 2933/1000000 conflicts 640/100000 learned_literals 1324/4000000 learned_clauses 639 nonchronological_jumps 20\n  propagation: implications 247958 watch_visits 665392 watch_moves 37162\nbalance: inputs 70 outputs 37 registers 69 ANDs 392 -> 277 literals 906 -> 676 complemented 367 -> 313 depth 33 -> 17 proof Equivalent (UNSAT)\n  SAT: sources 71 observables 122 variables 1371 clauses 3559\n  search: decisions 3120/1000000 conflicts 516/100000 learned_literals 954/4000000 learned_clauses 515 nonchronological_jumps 1\n  propagation: implications 337260 watch_visits 855204 watch_moves 46577\nrewrite: inputs 70 outputs 37 registers 69 ANDs 277 -> 275 literals 676 -> 672 complemented 313 -> 309 depth 17 -> 17 replacements 2 local decisions 12 proof Equivalent (UNSAT)\n  SAT: sources 71 observables 122 variables 1250 clauses 3200\n  search: decisions 3025/1000000 conflicts 495/100000 learned_literals 863/4000000 learned_clauses 494 nonchronological_jumps 0\n  propagation: implications 286407 watch_visits 754455 watch_moves 40853\nsweep: inputs 70 outputs 37 registers 69 ANDs 275 -> 266 literals 672 -> 654 complemented 309 -> 304 depth 17 -> 17 candidates 135 merges 9 rejected 126 local decisions 3155 proof Equivalent (UNSAT)\n  SAT: sources 71 observables 122 variables 1235 clauses 3159\n  search: decisions 2723/1000000 conflicts 476/100000 learned_literals 826/4000000 learned_clauses 475 nonchronological_jumps 0\n  propagation: implications 274394 watch_visits 701533 watch_moves 39035\ncover: AIG nodes 337 k 4 pruned true proof Equivalent (UNSAT)\n  SAT: sources 71 observables 122 variables 1374 clauses 3507\n  search: decisions 2591/1000000 conflicts 508/100000 learned_literals 971/4000000 learned_clauses 507 nonchronological_jumps 0\n  propagation: implications 325621 watch_visits 764133 watch_moves 54069\ntechmap: library educational instances 275 bits 277 registers 69 area 535.75 proof Equivalent (UNSAT)\n  SAT: sources 71 observables 122 variables 1305 clauses 3569\n  search: decisions 2973/1000000 conflicts 614/100000 learned_literals 1308/4000000 learned_clauses 613 nonchronological_jumps 37\n  propagation: implications 254447 watch_visits 638295 watch_moves 46596\nsource: lib/display/display_480p.sv (3494 bytes, 93 lines)\nequiv: bitblast -> active mapped proof Equivalent (UNSAT)\n  SAT: sources 71 observables 122 variables 3720 clauses 9727\n  search: decisions 8698/1000000 conflicts 1033/100000 learned_literals 2185/4000000 learned_clauses 1032 nonchronological_jumps 24\n  propagation: implications 2227516 watch_visits 6310167 watch_moves 257165\nwrite_verilog: wrote 'mapped.v' (19645 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 271000 ok\nM10_PASS 2 read_verilog 20800 ok\nM10_PASS 3 synth 450900 ok\nM10_PASS 4 bitblast 217972900 ok\nM10_SAT 4 1 UNSAT 182680400 7843 24864 8603 3099 3447897 10670176 934675 3098 5157 4 1000000 100000 4000000\nM10_PROP 4 1 168056400 11702 2125517 0 960460 470 4162825 934675 2483600 2629 0 0 0 0\nM10_PASS 5 const_prop 138787100 ok\nM10_SAT 5 1 UNSAT 118840300 5918 13660 8026 1445 3289022 8344692 285393 1444 2974 32 1000000 100000 4000000\nM10_PROP 5 1 108019500 9471 2422720 0 2331849 185 2349229 285393 954056 1260 0 0 0 0\nM10_PASS 6 dce 54692700 ok\nM10_SAT 6 1 UNSAT 42956400 3780 8083 5103 1026 1362702 3154296 130190 1025 2153 0 1000000 100000 4000000\nM10_PROP 6 1 37917900 6129 1189490 0 1203277 283 472884 130190 157429 743 0 0 0 0\nM10_PASS 7 hashing 11122700 ok\nM10_SAT 7 1 UNSAT 6424700 1365 3837 2104 829 149549 379362 23544 828 1704 0 1000000 100000 4000000\nM10_PROP 7 1 4830600 2933 110928 0 113975 272 95377 23544 34709 557 0 0 0 0\nM10_PASS 8 aig 19738000 ok\nM10_SAT 8 1 UNSAT 14454700 1287 3580 2933 640 247958 665392 37162 639 1324 20 1000000 100000 4000000\nM10_PROP 8 1 10631000 3573 190268 0 176123 324 189771 36879 71165 316 236 283 27 0\nM10_PASS 9 balance 22881000 ok\nM10_SAT 9 1 UNSAT 17589700 1371 3559 3120 516 337260 855204 46577 515 954 1 1000000 100000 4000000\nM10_PROP 9 1 13684200 3636 304969 0 273608 229 166380 46555 63123 287 20 22 11 0\nM10_PASS 10 rewrite 21803200 ok\nM10_SAT 10 1 UNSAT 32900 20 40 6 5 52 107 14 4 4 0 1000000 100000 4000000\nM10_PROP 10 1 3500 11 28 0 37 1 15 14 8 4 0 0 0 0\nM10_SAT 10 2 UNSAT 23300 20 40 6 5 53 108 16 4 4 0 1000000 100000 4000000\nM10_PROP 10 2 2800 11 28 0 37 2 13 16 9 3 0 0 0 0\nM10_SAT 10 3 UNSAT 15378000 1250 3200 3025 495 286407 754455 40853 494 863 0 1000000 100000 4000000\nM10_PROP 10 3 11884600 3520 284471 0 243736 211 142726 40853 42174 284 0 0 0 0\nM10_PASS 11 sweep 42512200 ok\nM10_SAT 11 1 SAT 5200 18 28 0 0 18 32 8 0 0 0 1000000 100000 4000000\nM10_PROP 11 1 1100 1 0 0 14 0 9 8 1 0 0 0 0 0\nM10_SAT 11 2 SAT 17900 29 46 1 0 28 52 11 0 0 0 1000000 100000 4000000\nM10_PROP 11 2 1400 2 4 0 23 0 12 11 2 0 0 0 0 0\nM10_SAT 11 3 SAT 17500 29 46 1 0 28 52 11 0 0 0 1000000 100000 4000000\nM10_PROP 11 3 1300 2 4 0 23 0 12 11 2 0 0 0 0 0\nM10_SAT 11 4 SAT 2300 14 22 0 0 14 24 6 0 0 0 1000000 100000 4000000\nM10_PROP 11 4 700 1 0 0 10 0 7 6 1 0 0 0 0 0\nM10_SAT 11 5 SAT 3100 22 34 0 0 22 40 10 0 0 0 1000000 100000 4000000\nM10_PROP 11 5 800 1 0 0 18 0 11 10 1 0 0 0 0 0\nM10_SAT 11 6 SAT 44800 40 64 15 0 76 157 26 0 0 0 1000000 100000 4000000\nM10_PROP 11 6 3400 16 37 0 67 0 21 26 6 0 0 0 0 0\nM10_SAT 11 7 SAT 62600 58 115 17 7 241 516 65 7 7 0 1000000 100000 4000000\nM10_PROP 11 7 10100 25 134 0 171 1 79 65 60 6 0 0 0 0\nM10_SAT 11 8 SAT 45900 52 108 22 8 271 599 91 8 10 0 1000000 100000 4000000\nM10_PROP 11 8 11600 31 161 0 213 2 79 91 47 6 0 0 0 0\nM10_SAT 11 9 UNSAT 50600 62 134 27 12 382 839 120 11 13 0 1000000 100000 4000000\nM10_PROP 11 9 15700 39 239 0 306 2 100 120 62 10 0 0 0 0\nM10_SAT 11 10 SAT 63900 65 139 35 12 495 1109 146 12 16 0 1000000 100000 4000000\nM10_PROP 11 10 19500 48 336 0 396 3 135 146 84 9 0 0 0 0\nM10_SAT 11 11 SAT 19100 50 91 1 0 49 98 18 0 0 0 1000000 100000 4000000\nM10_PROP 11 11 2200 2 16 0 39 0 18 18 7 0 0 0 0 0\nM10_SAT 11 12 UNSAT 75400 82 178 46 18 644 1378 198 17 24 0 1000000 100000 4000000\nM10_PROP 11 12 25700 64 385 0 518 6 153 198 106 12 0 0 0 0\nM10_SAT 11 13 SAT 119300 85 183 48 17 696 1508 202 17 24 0 1000000 100000 4000000\nM10_PROP 11 13 43300 66 446 0 550 6 167 202 126 11 0 0 0 0\nM10_SAT 11 14 SAT 4300 24 40 0 0 24 44 8 0 0 0 1000000 100000 4000000\nM10_PROP 11 14 1200 1 6 0 20 0 9 8 1 0 0 0 0 0\nM10_SAT 11 15 SAT 6000 40 64 0 0 40 76 16 0 0 0 1000000 100000 4000000\nM10_PROP 11 15 1600 1 6 0 36 0 17 16 1 0 0 0 0 0\nM10_SAT 11 16 SAT 2700 19 31 0 0 19 34 7 0 0 0 1000000 100000 4000000\nM10_PROP 11 16 800 1 3 0 15 0 8 7 1 0 0 0 0 0\nM10_SAT 11 17 SAT 103200 60 120 39 4 553 1174 100 4 5 0 1000000 100000 4000000\nM10_PROP 11 17 21400 44 314 0 443 1 210 100 103 3 0 0 0 0\nM10_SAT 11 18 SAT 8200 57 91 0 0 57 110 23 0 0 0 1000000 100000 4000000\nM10_PROP 11 18 2300 1 9 0 53 0 24 23 1 0 0 0 0 0\nM10_SAT 11 19 SAT 9600 78 123 0 0 78 152 33 0 0 0 1000000 100000 4000000\nM10_PROP 11 19 2600 1 10 0 74 0 34 33 1 0 0 0 0 0\nM10_SAT 11 20 SAT 43200 64 126 23 11 296 578 82 11 11 0 1000000 100000 4000000\nM10_PROP 11 20 9700 35 128 0 233 1 75 82 49 10 0 0 0 0\nM10_SAT 11 21 SAT 3700 25 42 0 0 25 46 8 0 0 0 1000000 100000 4000000\nM10_PROP 11 21 1300 1 7 0 21 0 9 8 1 0 0 0 0 0\nM10_SAT 11 22 SAT 6500 42 68 0 0 42 80 16 0 0 0 1000000 100000 4000000\nM10_PROP 11 22 1800 1 8 0 38 0 17 16 1 0 0 0 0 0\nM10_SAT 11 23 UNSAT 13400 13 25 3 3 30 61 12 2 2 0 1000000 100000 4000000\nM10_PROP 11 23 1800 6 8 0 16 1 13 12 9 2 0 0 0 0\nM10_SAT 11 24 SAT 14700 19 30 0 0 19 34 8 0 0 0 1000000 100000 4000000\nM10_PROP 11 24 11400 1 1 0 15 0 9 8 1 0 0 0 0 0\nM10_SAT 11 25 SAT 4100 25 42 0 0 25 46 8 0 0 0 1000000 100000 4000000\nM10_PROP 11 25 1200 1 7 0 21 0 9 8 1 0 0 0 0 0\nM10_SAT 11 26 SAT 5800 42 68 0 0 42 80 16 0 0 0 1000000 100000 4000000\nM10_PROP 11 26 1500 1 8 0 38 0 17 16 1 0 0 0 0 0\nM10_SAT 11 27 SAT 11000 15 24 2 0 15 28 7 0 0 0 1000000 100000 4000000\nM10_PROP 11 27 1000 3 2 0 11 0 7 7 1 0 0 0 0 0\nM10_SAT 11 28 SAT 11200 19 36 7 3 50 108 20 3 3 0 1000000 100000 4000000\nM10_PROP 11 28 2800 11 23 0 30 2 18 20 14 1 0 0 0 0\nM10_SAT 11 29 SAT 15200 27 55 10 3 83 178 40 3 6 0 1000000 100000 4000000\nM10_PROP 11 29 3700 14 44 0 63 2 14 40 14 1 0 0 0 0\nM10_SAT 11 30 SAT 2000 14 22 0 0 14 24 6 0 0 0 1000000 100000 4000000\nM10_PROP 11 30 600 1 0 0 10 0 7 6 1 0 0 0 0 0\nM10_SAT 11 31 SAT 11200 17 27 2 0 17 32 8 0 0 0 1000000 100000 4000000\nM10_PROP 11 31 1000 3 2 0 13 0 8 8 1 0 0 0 0 0\nM10_SAT 11 32 SAT 23200 22 42 9 4 67 144 27 4 4 0 1000000 100000 4000000\nM10_PROP 11 32 3300 14 30 0 42 3 23 27 18 1 0 0 0 0\nM10_SAT 11 33 SAT 2900 16 25 0 0 16 28 7 0 0 0 1000000 100000 4000000\nM10_PROP 11 33 800 1 0 0 12 0 8 7 1 0 0 0 0 0\nM10_SAT 11 34 SAT 15800 19 30 2 0 19 36 9 0 0 0 1000000 100000 4000000\nM10_PROP 11 34 1300 3 2 0 15 0 9 9 1 0 0 0 0 0\nM10_SAT 11 35 SAT 16600 25 48 11 5 86 183 34 5 5 0 1000000 100000 4000000\nM10_PROP 11 35 3600 17 37 0 56 4 29 34 22 1 0 0 0 0\nM10_SAT 11 36 SAT 2300 18 28 0 0 18 32 8 0 0 0 1000000 100000 4000000\nM10_PROP 11 36 800 1 0 0 14 0 9 8 1 0 0 0 0 0\nM10_SAT 11 37 SAT 14600 21 33 2 0 21 40 10 0 0 0 1000000 100000 4000000\nM10_PROP 11 37 900 3 2 0 17 0 10 10 1 0 0 0 0 0\nM10_SAT 11 38 SAT 16900 28 54 13 6 107 225 41 6 6 0 1000000 100000 4000000\nM10_PROP 11 38 3500 20 44 0 72 5 36 41 26 1 0 0 0 0\nM10_SAT 11 39 SAT 2400 20 31 0 0 20 36 9 0 0 0 1000000 100000 4000000\nM10_PROP 11 39 800 1 0 0 16 0 10 9 1 0 0 0 0 0\nM10_SAT 11 40 SAT 15500 23 36 2 0 23 44 11 0 0 0 1000000 100000 4000000\nM10_PROP 11 40 1100 3 2 0 19 0 11 11 1 0 0 0 0 0\nM10_SAT 11 41 SAT 21900 31 60 15 7 130 270 48 7 7 0 1000000 100000 4000000\nM10_PROP 11 41 4300 23 51 0 90 6 44 48 30 1 0 0 0 0\nM10_SAT 11 42 SAT 2500 22 34 0 0 22 40 10 0 0 0 1000000 100000 4000000\nM10_PROP 11 42 800 1 0 0 18 0 11 10 1 0 0 0 0 0\nM10_SAT 11 43 SAT 17600 25 39 1 0 24 44 10 0 0 0 1000000 100000 4000000\nM10_PROP 11 43 1000 2 1 0 20 0 12 10 1 0 0 0 0 0\nM10_SAT 11 44 SAT 21400 34 66 17 8 155 318 55 8 8 0 1000000 100000 4000000\nM10_PROP 11 44 4900 26 58 0 110 7 53 55 34 1 0 0 0 0\nM10_SAT 11 45 SAT 2700 24 37 0 0 24 44 11 0 0 0 1000000 100000 4000000\nM10_PROP 11 45 800 1 0 0 20 0 12 11 1 0 0 0 0 0\nM10_SAT 11 46 SAT 19700 27 42 2 0 44 75 11 0 0 0 1000000 100000 4000000\nM10_PROP 11 46 1600 3 1 0 40 0 22 11 1 0 0 0 0 0\nM10_SAT 11 47 SAT 27400 37 72 19 9 182 369 62 9 9 0 1000000 100000 4000000\nM10_PROP 11 47 5800 29 65 0 132 8 63 62 38 1 0 0 0 0\nM10_SAT 11 48 SAT 3400 26 40 0 0 26 48 12 0 0 0 1000000 100000 4000000\nM10_PROP 11 48 900 1 0 0 22 0 13 12 1 0 0 0 0 0\nM10_SAT 11 49 SAT 22200 29 45 3 0 66 109 12 0 0 0 1000000 100000 4000000\nM10_PROP 11 49 2200 4 1 0 62 0 33 12 1 0 0 0 0 0\nM10_SAT 11 50 SAT 26300 40 78 21 10 211 423 69 10 10 0 1000000 100000 4000000\nM10_PROP 11 50 6200 32 72 0 156 9 74 69 42 1 0 0 0 0\nM10_SAT 11 51 SAT 3400 28 43 0 0 28 52 13 0 0 0 1000000 100000 4000000\nM10_PROP 11 51 900 1 0 0 24 0 14 13 1 0 0 0 0 0\nM10_SAT 11 52 SAT 23800 31 48 4 0 90 146 13 0 0 0 1000000 100000 4000000\nM10_PROP 11 52 2400 5 1 0 86 0 45 13 1 0 0 0 0 0\nM10_SAT 11 53 SAT 31800 43 84 23 11 242 480 76 11 11 0 1000000 100000 4000000\nM10_PROP 11 53 7200 35 79 0 182 10 86 76 46 1 0 0 0 0\nM10_SAT 11 54 SAT 3900 30 46 0 0 30 56 14 0 0 0 1000000 100000 4000000\nM10_PROP 11 54 1000 1 0 0 26 0 15 14 1 0 0 0 0 0\nM10_SAT 11 55 SAT 26700 33 51 5 0 116 186 14 0 0 0 1000000 100000 4000000\nM10_PROP 11 55 3000 6 1 0 112 0 58 14 1 0 0 0 0 0\nM10_SAT 11 56 SAT 31300 46 90 25 12 275 540 83 12 12 0 1000000 100000 4000000\nM10_PROP 11 56 7900 38 86 0 210 11 99 83 50 1 0 0 0 0\nM10_SAT 11 57 SAT 5200 32 49 0 0 32 60 15 0 0 0 1000000 100000 4000000\nM10_PROP 11 57 1200 1 0 0 28 0 16 15 1 0 0 0 0 0\nM10_SAT 11 58 SAT 30500 35 54 6 0 144 229 15 0 0 0 1000000 100000 4000000\nM10_PROP 11 58 3300 7 1 0 140 0 72 15 1 0 0 0 0 0\nM10_SAT 11 59 SAT 34300 49 96 27 13 310 603 90 13 13 0 1000000 100000 4000000\nM10_PROP 11 59 8300 41 93 0 240 12 113 90 54 1 0 0 0 0\nM10_SAT 11 60 UNSAT 12100 13 25 3 3 30 60 13 2 2 0 1000000 100000 4000000\nM10_PROP 11 60 1800 6 6 0 18 0 13 13 7 3 0 0 0 0\nM10_SAT 11 61 SAT 2100 15 24 0 0 15 26 6 0 0 0 1000000 100000 4000000\nM10_PROP 11 61 700 1 1 0 11 0 7 6 1 0 0 0 0 0\nM10_SAT 11 62 SAT 9500 18 34 7 3 49 106 20 3 3 0 1000000 100000 4000000\nM10_PROP 11 62 2200 11 22 0 29 2 18 20 14 1 0 0 0 0\nM10_SAT 11 63 SAT 18400 25 48 4 1 49 104 23 1 1 0 1000000 100000 4000000\nM10_PROP 11 63 2700 6 13 0 38 0 22 23 7 1 0 0 0 0\nM10_SAT 11 64 SAT 14900 19 30 2 0 19 36 9 0 0 0 1000000 100000 4000000\nM10_PROP 11 64 1300 3 2 0 15 0 9 9 1 0 0 0 0 0\nM10_SAT 11 65 UNSAT 33200 27 53 7 5 90 195 31 4 4 0 1000000 100000 4000000\nM10_PROP 11 65 4800 12 34 0 65 1 42 31 18 4 0 0 0 0\nM10_SAT 11 66 SAT 2300 18 28 0 0 18 32 8 0 0 0 1000000 100000 4000000\nM10_PROP 11 66 700 1 0 0 14 0 9 8 1 0 0 0 0 0\nM10_SAT 11 67 SAT 14300 21 33 2 0 21 40 10 0 0 0 1000000 100000 4000000\nM10_PROP 11 67 1100 3 2 0 17 0 10 10 1 0 0 0 0 0\nM10_SAT 11 68 SAT 17600 28 54 13 6 107 225 41 6 6 0 1000000 100000 4000000\nM10_PROP 11 68 3900 20 44 0 72 5 36 41 26 1 0 0 0 0\nM10_SAT 11 69 SAT 2400 20 31 0 0 20 36 9 0 0 0 1000000 100000 4000000\nM10_PROP 11 69 700 1 0 0 16 0 10 9 1 0 0 0 0 0\nM10_SAT 11 70 SAT 15900 23 36 2 0 23 44 11 0 0 0 1000000 100000 4000000\nM10_PROP 11 70 1200 3 2 0 19 0 11 11 1 0 0 0 0 0\nM10_SAT 11 71 SAT 22400 31 60 15 7 130 270 48 7 7 0 1000000 100000 4000000\nM10_PROP 11 71 4400 23 51 0 90 6 44 48 30 1 0 0 0 0\nM10_SAT 11 72 SAT 2500 22 34 0 0 22 40 10 0 0 0 1000000 100000 4000000\nM10_PROP 11 72 800 1 0 0 18 0 11 10 1 0 0 0 0 0\nM10_SAT 11 73 SAT 18300 25 39 1 0 24 44 10 0 0 0 1000000 100000 4000000\nM10_PROP 11 73 1100 2 1 0 20 0 12 10 1 0 0 0 0 0\nM10_SAT 11 74 SAT 21200 34 66 17 8 155 318 55 8 8 0 1000000 100000 4000000\nM10_PROP 11 74 4500 26 58 0 110 7 53 55 34 1 0 0 0 0\nM10_SAT 11 75 SAT 2600 24 37 0 0 24 44 11 0 0 0 1000000 100000 4000000\nM10_PROP 11 75 900 1 0 0 20 0 12 11 1 0 0 0 0 0\nM10_SAT 11 76 SAT 18400 27 42 2 0 44 75 11 0 0 0 1000000 100000 4000000\nM10_PROP 11 76 1500 3 1 0 40 0 22 11 1 0 0 0 0 0\nM10_SAT 11 77 SAT 38300 37 72 19 9 182 369 62 9 9 0 1000000 100000 4000000\nM10_PROP 11 77 6500 29 65 0 132 8 63 62 38 1 0 0 0 0\nM10_SAT 11 78 SAT 3400 26 40 0 0 26 48 12 0 0 0 1000000 100000 4000000\nM10_PROP 11 78 900 1 0 0 22 0 13 12 1 0 0 0 0 0\nM10_SAT 11 79 SAT 21900 29 45 3 0 66 109 12 0 0 0 1000000 100000 4000000\nM10_PROP 11 79 2000 4 1 0 62 0 33 12 1 0 0 0 0 0\nM10_SAT 11 80 SAT 26200 40 78 21 10 211 423 69 10 10 0 1000000 100000 4000000\nM10_PROP 11 80 6100 32 72 0 156 9 74 69 42 1 0 0 0 0\nM10_SAT 11 81 SAT 3100 28 43 0 0 28 52 13 0 0 0 1000000 100000 4000000\nM10_PROP 11 81 900 1 0 0 24 0 14 13 1 0 0 0 0 0\nM10_SAT 11 82 SAT 23100 31 48 4 0 90 146 13 0 0 0 1000000 100000 4000000\nM10_PROP 11 82 2600 5 1 0 86 0 45 13 1 0 0 0 0 0\nM10_SAT 11 83 SAT 32100 43 84 23 11 242 480 76 11 11 0 1000000 100000 4000000\nM10_PROP 11 83 7200 35 79 0 182 10 86 76 46 1 0 0 0 0\nM10_SAT 11 84 SAT 3800 30 46 0 0 30 56 14 0 0 0 1000000 100000 4000000\nM10_PROP 11 84 1100 1 0 0 26 0 15 14 1 0 0 0 0 0\nM10_SAT 11 85 SAT 26900 33 51 5 0 116 186 14 0 0 0 1000000 100000 4000000\nM10_PROP 11 85 3000 6 1 0 112 0 58 14 1 0 0 0 0 0\nM10_SAT 11 86 SAT 30800 46 90 25 12 275 540 83 12 12 0 1000000 100000 4000000\nM10_PROP 11 86 7800 38 86 0 210 11 99 83 50 1 0 0 0 0\nM10_SAT 11 87 SAT 3700 32 49 0 0 32 60 15 0 0 0 1000000 100000 4000000\nM10_PROP 11 87 1000 1 0 0 28 0 16 15 1 0 0 0 0 0\nM10_SAT 11 88 SAT 31200 35 54 6 0 144 229 15 0 0 0 1000000 100000 4000000\nM10_PROP 11 88 3800 7 1 0 140 0 72 15 1 0 0 0 0 0\nM10_SAT 11 89 SAT 34100 49 96 27 13 310 603 90 13 13 0 1000000 100000 4000000\nM10_PROP 11 89 8100 41 93 0 240 12 113 90 54 1 0 0 0 0\nM10_SAT 11 90 UNSAT 16600 51 87 3 3 29 51 7 2 2 0 1000000 100000 4000000\nM10_PROP 11 90 1700 6 14 0 20 1 3 7 4 2 0 0 0 0\nM10_SAT 11 91 UNSAT 61400 65 121 19 8 280 588 95 7 10 0 1000000 100000 4000000\nM10_PROP 11 91 30300 27 156 0 251 5 59 95 19 3 0 0 0 0\nM10_SAT 11 92 UNSAT 42600 66 124 22 9 329 709 120 8 12 0 1000000 100000 4000000\nM10_PROP 11 92 14100 31 197 0 293 3 65 120 25 6 0 0 0 0\nM10_SAT 11 93 SAT 14900 47 77 1 0 46 89 17 0 0 0 1000000 100000 4000000\nM10_PROP 11 93 2100 2 12 0 41 0 17 17 2 0 0 0 0 0\nM10_SAT 11 94 SAT 17100 27 55 10 3 83 178 40 3 6 0 1000000 100000 4000000\nM10_PROP 11 94 4100 14 45 0 63 2 13 40 14 1 0 0 0 0\nM10_SAT 11 95 SAT 219400 92 197 133 23 1209 2702 398 23 41 0 1000000 100000 4000000\nM10_PROP 11 95 44600 157 914 0 997 7 184 398 186 16 0 0 0 0\nM10_SAT 11 96 SAT 202400 95 207 122 25 1339 2978 410 25 45 0 1000000 100000 4000000\nM10_PROP 11 96 48700 148 991 0 1093 9 241 410 218 16 0 0 0 0\nM10_SAT 11 97 SAT 224300 98 215 116 23 1073 2501 343 23 41 0 1000000 100000 4000000\nM10_PROP 11 97 39900 140 882 0 841 10 206 343 206 13 0 0 0 0\nM10_SAT 11 98 SAT 241000 99 219 123 27 1504 3322 395 27 49 0 1000000 100000 4000000\nM10_PROP 11 98 52300 151 1109 0 1215 11 317 395 259 16 0 0 0 0\nM10_SAT 11 99 SAT 215900 101 225 114 28 1605 3486 404 28 51 0 1000000 100000 4000000\nM10_PROP 11 99 64500 143 1148 0 1309 12 332 404 265 16 0 0 0 0\nM10_SAT 11 100 SAT 219700 103 231 113 29 1737 3779 407 29 53 0 1000000 100000 4000000\nM10_PROP 11 100 66700 143 1257 0 1412 13 381 407 293 16 0 0 0 0\nM10_SAT 11 101 SAT 215900 105 237 108 30 1862 3984 398 30 55 0 1000000 100000 4000000\nM10_PROP 11 101 58800 139 1321 0 1523 14 406 398 306 16 0 0 0 0\nM10_SAT 11 102 SAT 151900 107 243 103 31 2006 4278 397 31 57 0 1000000 100000 4000000\nM10_PROP 11 102 59800 135 1420 0 1641 15 458 397 331 16 0 0 0 0\nM10_SAT 11 103 SAT 24900 66 131 3 1 72 155 27 1 1 0 1000000 100000 4000000\nM10_PROP 11 103 3900 5 39 0 59 0 20 27 9 1 0 0 0 0\nM10_SAT 11 104 SAT 133800 109 249 104 31 2089 4390 410 31 58 0 1000000 100000 4000000\nM10_PROP 11 104 61600 136 1434 0 1727 16 460 410 328 15 0 0 0 0\nM10_SAT 11 105 SAT 20300 49 83 3 1 55 111 21 1 1 0 1000000 100000 4000000\nM10_PROP 11 105 3100 5 20 0 48 0 18 21 3 1 0 0 0 0\nM10_SAT 11 106 SAT 28300 63 117 9 4 150 318 50 4 4 0 1000000 100000 4000000\nM10_PROP 11 106 6500 14 89 0 126 4 32 50 17 0 0 0 0 0\nM10_SAT 11 107 UNSAT 40600 66 124 22 9 328 708 120 8 12 0 1000000 100000 4000000\nM10_PROP 11 107 13800 31 197 0 293 2 65 120 24 7 0 0 0 0\nM10_SAT 11 108 SAT 19800 47 77 1 0 46 89 17 0 0 0 1000000 100000 4000000\nM10_PROP 11 108 2800 2 12 0 41 0 17 17 2 0 0 0 0 0\nM10_SAT 11 109 SAT 209100 92 197 123 21 1001 2297 365 21 37 0 1000000 100000 4000000\nM10_PROP 11 109 38200 145 779 0 837 7 155 365 140 14 0 0 0 0\nM10_SAT 11 110 SAT 195300 94 203 117 22 1039 2383 377 22 39 0 1000000 100000 4000000\nM10_PROP 11 110 38400 140 791 0 862 8 179 377 152 14 0 0 0 0\nM10_SAT 11 111 SAT 227700 96 209 127 25 1284 2847 383 25 45 0 1000000 100000 4000000\nM10_PROP 11 111 45300 153 926 0 1052 10 257 383 204 15 0 0 0 0\nM10_SAT 11 112 SAT 238100 97 213 122 26 1440 3200 417 26 47 0 1000000 100000 4000000\nM10_PROP 11 112 52900 149 1041 0 1180 10 305 417 231 16 0 0 0 0\nM10_SAT 11 113 SAT 242400 99 219 123 27 1514 3334 394 27 49 0 1000000 100000 4000000\nM10_PROP 11 113 52500 151 1097 0 1235 11 332 394 249 16 0 0 0 0\nM10_SAT 11 114 SAT 220500 101 225 114 28 1615 3497 403 28 51 0 1000000 100000 4000000\nM10_PROP 11 114 54100 143 1135 0 1329 12 347 403 255 16 0 0 0 0\nM10_SAT 11 115 SAT 225000 103 231 113 29 1747 3782 406 29 53 0 1000000 100000 4000000\nM10_PROP 11 115 67100 143 1244 0 1432 13 388 406 283 16 0 0 0 0\nM10_SAT 11 116 SAT 251200 105 237 108 30 1872 3987 397 30 55 0 1000000 100000 4000000\nM10_PROP 11 116 59000 139 1308 0 1543 14 413 397 296 16 0 0 0 0\nM10_SAT 11 117 SAT 157900 107 243 103 31 2016 4273 396 31 57 0 1000000 100000 4000000\nM10_PROP 11 117 60600 135 1407 0 1661 15 457 396 321 16 0 0 0 0\nM10_SAT 11 118 SAT 138100 109 249 104 31 2099 4385 409 31 58 0 1000000 100000 4000000\nM10_PROP 11 118 61800 136 1421 0 1747 16 459 409 318 15 0 0 0 0\nM10_SAT 11 119 SAT 28700 59 110 5 1 108 228 36 1 1 0 1000000 100000 4000000\nM10_PROP 11 119 5500 7 53 0 89 1 34 36 15 0 0 0 0 0\nM10_SAT 11 120 SAT 77200 60 113 21 2 95 208 36 2 2 0 1000000 100000 4000000\nM10_PROP 11 120 5700 24 59 0 76 2 21 36 14 0 0 0 0 0\nM10_SAT 11 121 SAT 27600 61 116 5 1 116 246 38 1 1 0 1000000 100000 4000000\nM10_PROP 11 121 5300 7 56 0 97 1 39 38 15 0 0 0 0 0\nM10_SAT 11 122 SAT 30700 62 119 5 1 120 256 39 1 1 0 1000000 100000 4000000\nM10_PROP 11 122 5300 7 59 0 101 1 41 39 15 0 0 0 0 0\nM10_SAT 11 123 SAT 28300 63 122 5 1 126 268 40 1 1 0 1000000 100000 4000000\nM10_PROP 11 123 5500 7 62 0 107 1 43 40 15 0 0 0 0 0\nM10_SAT 11 124 SAT 27700 64 125 5 1 130 278 41 1 1 0 1000000 100000 4000000\nM10_PROP 11 124 5700 7 65 0 111 1 45 41 15 0 0 0 0 0\nM10_SAT 11 125 SAT 31900 65 128 5 1 135 289 42 1 1 0 1000000 100000 4000000\nM10_PROP 11 125 5500 7 68 0 116 1 47 42 15 0 0 0 0 0\nM10_SAT 11 126 SAT 67800 57 104 26 2 102 212 34 2 2 0 1000000 100000 4000000\nM10_PROP 11 126 5000 29 61 0 84 2 18 34 13 0 0 0 0 0\nM10_SAT 11 127 SAT 71500 58 107 25 2 104 218 36 2 2 0 1000000 100000 4000000\nM10_PROP 11 127 4700 28 62 0 85 2 19 36 14 0 0 0 0 0\nM10_SAT 11 128 SAT 70100 59 110 24 2 107 232 40 2 2 0 1000000 100000 4000000\nM10_PROP 11 128 4700 27 69 0 84 2 19 40 18 0 0 0 0 0\nM10_SAT 11 129 SAT 36200 60 113 5 1 111 232 36 1 1 0 1000000 100000 4000000\nM10_PROP 11 129 4700 7 49 0 94 1 39 36 13 0 0 0 0 0\nM10_SAT 11 130 SAT 29600 61 116 5 1 116 243 38 1 1 0 1000000 100000 4000000\nM10_PROP 11 130 5300 7 52 0 99 1 40 38 13 0 0 0 0 0\nM10_SAT 11 131 SAT 26700 62 119 5 1 120 253 39 1 1 0 1000000 100000 4000000\nM10_PROP 11 131 5000 7 55 0 103 1 42 39 13 0 0 0 0 0\nM10_SAT 11 132 SAT 30600 63 122 5 1 126 265 40 1 1 0 1000000 100000 4000000\nM10_PROP 11 132 5200 7 58 0 109 1 44 40 13 0 0 0 0 0\nM10_SAT 11 133 SAT 27500 64 125 5 1 130 275 41 1 1 0 1000000 100000 4000000\nM10_PROP 11 133 5300 7 61 0 113 1 46 41 13 0 0 0 0 0\nM10_SAT 11 134 SAT 38800 65 128 5 1 135 286 42 1 1 0 1000000 100000 4000000\nM10_PROP 11 134 5400 7 64 0 118 1 48 42 13 0 0 0 0 0\nM10_SAT 11 135 SAT 18100 66 131 2 0 69 147 26 0 0 0 1000000 100000 4000000\nM10_PROP 11 135 3200 3 32 0 61 0 23 26 5 0 0 0 0 0\nM10_SAT 11 136 UNSAT 14070700 1235 3159 2723 476 274394 701533 39035 475 826 0 1000000 100000 4000000\nM10_PROP 11 136 10706500 3199 259257 0 224683 199 128849 39035 49233 277 0 0 0 0\nM10_SWEEP 11 bit_replay 126 827000\nM10_SWEEP 11 boundary 135 2334600\nM10_SWEEP 11 cnf 135 3355400\nM10_SWEEP 11 cone_replay 126 667600\nM10_SWEEP 11 cones 135 1286300\nM10_SWEEP 11 miter 135 3847200\nM10_SWEEP 11 probe_setup 135 212300\nM10_SWEEP 11 refine 126 296400\nM10_SWEEP 11 views 135 3824700\nM10_PASS 12 techmap 64947500 ok\nM10_SAT 12 1 UNSAT 16993600 1374 3507 2591 508 325621 764133 54069 507 971 0 1000000 100000 4000000\nM10_PROP 12 1 13139500 3099 253384 0 274819 252 131061 54069 50292 256 0 0 0 0\nM10_SAT 12 2 UNSAT 15415700 1305 3569 2973 614 254447 638295 46596 613 1308 37 1000000 100000 4000000\nM10_PROP 12 2 11493900 3587 177953 0 193792 264 157368 45821 59725 350 1934 775 313 0\nM10_PASS 13 stat 48900 ok\nM10_PASS 14 equiv 116746499 ok\nM10_SAT 14 1 UNSAT 102073999 3720 9727 8698 1033 2227516 6310167 257165 1032 2185 24 1000000 100000 4000000\nM10_PROP 14 1 89717399 9731 1416979 0 1216776 197 2408464 256825 1008946 836 780 340 24 0\nM10_PASS 15 write_verilog 3699700 ok\n"
+      },
+      "last_completed": "write_verilog mapped.v",
+      "first_failure": null,
+      "diagnostic": null,
+      "status": "mapped",
+      "metrics": {
+        "word_cells": 102,
+        "bit_cells": 2871,
+        "aig_ands": 266,
+        "aig_depth": 17,
+        "instances": 275,
+        "registers": 69,
+        "area": 535.75,
+        "proofs": 11,
+        "stage_decisions": 49899,
+        "local_decisions": 3167,
+        "stage_conflicts": 10681
+      },
+      "mapped_sha256": "77fb453491a29e33d80c5182519acdc42200178548bab87098f6debcf139716b",
+      "mapped_verilog": "// synth-rs: mapped structural netlist (library educational)\nmodule \\display_480p (\n  input wire \\clk_pix ,\n  input wire \\rst_pix ,\n  output wire \\hsync ,\n  output wire \\vsync ,\n  output wire \\de ,\n  output wire \\frame ,\n  output wire \\line ,\n  output wire [15:0] \\sx ,\n  output wire [15:0] \\sy \n);\n  wire _n6;\n  wire _n7;\n  wire _n8;\n  wire _n9;\n  wire _n10;\n  wire _n11;\n  wire _n12;\n  wire _n13;\n  wire _n14;\n  wire _n15;\n  wire _n16;\n  wire _n17;\n  wire _n18;\n  wire _n19;\n  wire _n20;\n  wire _n21;\n  wire _n22;\n  wire _n23;\n  wire _n24;\n  wire _n25;\n  wire _n26;\n  wire _n27;\n  wire _n28;\n  wire _n29;\n  wire _n30;\n  wire _n31;\n  wire _n32;\n  wire _n33;\n  wire _n34;\n  wire _n35;\n  wire _n36;\n  wire _n37;\n  wire _n70;\n  wire _n71;\n  wire _n72;\n  wire _n73;\n  wire _n74;\n  wire _n75;\n  wire _n76;\n  wire _n77;\n  wire _n78;\n  wire _n79;\n  wire _n80;\n  wire _n81;\n  wire _n82;\n  wire _n83;\n  wire _n84;\n  wire _n85;\n  wire _n86;\n  wire _n87;\n  wire _n88;\n  wire _n89;\n  wire _n90;\n  wire _n91;\n  wire _n92;\n  wire _n93;\n  wire _n94;\n  wire _n95;\n  wire _n96;\n  wire _n97;\n  wire _n98;\n  wire _n99;\n  wire _n100;\n  wire _n101;\n  wire _n102;\n  wire _n103;\n  wire _n104;\n  wire _n105;\n  wire _n106;\n  wire _n107;\n  wire _n108;\n  wire _n109;\n  wire _n110;\n  wire _n111;\n  wire _n112;\n  wire _n113;\n  wire _n114;\n  wire _n115;\n  wire _n116;\n  wire _n117;\n  wire _n118;\n  wire _n119;\n  wire _n120;\n  wire _n121;\n  wire _n122;\n  wire _n123;\n  wire _n124;\n  wire _n125;\n  wire _n126;\n  wire _n127;\n  wire _n128;\n  wire _n129;\n  wire _n130;\n  wire _n131;\n  wire _n132;\n  wire _n133;\n  wire _n134;\n  wire _n135;\n  wire _n136;\n  wire _n137;\n  wire _n138;\n  wire _n139;\n  wire _n140;\n  wire _n141;\n  wire _n142;\n  wire _n143;\n  wire _n144;\n  wire _n145;\n  wire _n146;\n  wire _n147;\n  wire _n148;\n  wire _n149;\n  wire _n150;\n  wire _n151;\n  wire _n152;\n  wire _n153;\n  wire _n154;\n  wire _n155;\n  wire _n156;\n  wire _n157;\n  wire _n158;\n  wire _n159;\n  wire _n160;\n  wire _n161;\n  wire _n162;\n  wire _n163;\n  wire _n164;\n  wire _n165;\n  wire _n166;\n  wire _n167;\n  wire _n168;\n  wire _n169;\n  wire _n170;\n  wire _n171;\n  wire _n172;\n  wire _n173;\n  wire _n174;\n  wire _n175;\n  wire _n176;\n  wire _n177;\n  wire _n178;\n  wire _n179;\n  wire _n180;\n  wire _n181;\n  wire _n182;\n  wire _n183;\n  wire _n184;\n  wire _n185;\n  wire _n186;\n  wire _n187;\n  wire _n188;\n  wire _n189;\n  wire _n190;\n  wire _n191;\n  wire _n192;\n  wire _n193;\n  wire _n194;\n  wire _n195;\n  wire _n196;\n  wire _n197;\n  wire _n198;\n  wire _n199;\n  wire _n200;\n  wire _n201;\n  wire _n202;\n  wire _n203;\n  wire _n204;\n  wire _n205;\n  wire _n206;\n  wire _n207;\n  wire _n208;\n  wire _n209;\n  wire _n210;\n  wire _n211;\n  wire _n212;\n  wire _n213;\n  wire _n214;\n  wire _n215;\n  wire _n216;\n  wire _n217;\n  wire _n218;\n  wire _n219;\n  wire _n220;\n  wire _n221;\n  wire _n222;\n  wire _n223;\n  wire _n224;\n  wire _n225;\n  wire _n226;\n  wire _n227;\n  wire _n228;\n  wire _n229;\n  wire _n230;\n  wire _n231;\n  wire _n232;\n  wire _n233;\n  wire _n234;\n  wire _n235;\n  wire _n236;\n  wire _n237;\n  wire _n238;\n  wire _n239;\n  wire _n240;\n  wire _n241;\n  wire _n242;\n  wire _n243;\n  wire _n244;\n  wire _n245;\n  wire _n246;\n  wire _n247;\n  wire _n248;\n  wire _n249;\n  wire _n250;\n  wire _n251;\n  wire _n252;\n  wire _n253;\n  wire _n254;\n  wire _n255;\n  wire _n256;\n  wire _n257;\n  wire _n258;\n  wire _n259;\n  wire _n260;\n  wire _n261;\n  wire _n262;\n  wire _n263;\n  wire _n264;\n  wire _n265;\n  wire _n266;\n  wire _n267;\n  wire _n268;\n  wire _n269;\n  wire _n270;\n  wire _n271;\n  wire _n272;\n  wire _n273;\n  wire _n274;\n  wire _n275;\n  \\INV _u0 (.\\A (\\rst_pix ), .\\Y (_n70));\n  \\INV _u1 (.\\A (_n10), .\\Y (_n71));\n  \\INV _u2 (.\\A (_n12), .\\Y (_n72));\n  \\INV _u3 (.\\A (_n14), .\\Y (_n73));\n  \\INV _u4 (.\\A (_n15), .\\Y (_n74));\n  \\INV _u5 (.\\A (_n16), .\\Y (_n75));\n  \\INV _u6 (.\\A (_n17), .\\Y (_n76));\n  \\INV _u7 (.\\A (_n18), .\\Y (_n77));\n  \\INV _u8 (.\\A (_n19), .\\Y (_n78));\n  \\INV _u9 (.\\A (_n20), .\\Y (_n79));\n  \\INV _u10 (.\\A (_n23), .\\Y (_n80));\n  \\INV _u11 (.\\A (_n24), .\\Y (_n81));\n  \\INV _u12 (.\\A (_n26), .\\Y (_n82));\n  \\INV _u13 (.\\A (_n27), .\\Y (_n83));\n  \\INV _u14 (.\\A (_n28), .\\Y (_n84));\n  \\INV _u15 (.\\A (_n29), .\\Y (_n85));\n  \\INV _u16 (.\\A (_n30), .\\Y (_n86));\n  \\INV _u17 (.\\A (_n31), .\\Y (_n87));\n  \\INV _u18 (.\\A (_n32), .\\Y (_n88));\n  \\INV _u19 (.\\A (_n33), .\\Y (_n89));\n  \\INV _u20 (.\\A (_n34), .\\Y (_n90));\n  \\INV _u21 (.\\A (_n35), .\\Y (_n91));\n  \\INV _u22 (.\\A (_n36), .\\Y (_n92));\n  \\AND3 _u23 (.\\A (_n10), .\\B (_n11), .\\C (_n12), .\\Y (_n93));\n  \\OR2 _u24 (.\\A (_n13), .\\B (_n93), .\\Y (_n94));\n  \\NOR2 _u25 (.\\A (_n75), .\\B (_n76), .\\Y (_n95));\n  \\NOR2 _u26 (.\\A (_n77), .\\B (_n78), .\\Y (_n96));\n  \\AND3 _u27 (.\\A (_n14), .\\B (_n15), .\\C (_n95), .\\Y (_n97));\n  \\AND3 _u28 (.\\A (_n20), .\\B (_n21), .\\C (_n96), .\\Y (_n98));\n  \\AND2 _u29 (.\\A (_n97), .\\B (_n98), .\\Y (_n99));\n  \\AND2 _u30 (.\\A (_n12), .\\B (_n13), .\\Y (_n100));\n  \\OAI21 _u31 (.\\A (_n10), .\\B (_n11), .\\C (_n100), .\\Y (_n101));\n  \\NAND2 _u32 (.\\A (_n24), .\\B (_n25), .\\Y (_n102));\n  \\OAI21 _u33 (.\\A (_n22), .\\B (_n23), .\\C (_n26), .\\Y (_n103));\n  \\OAI21 _u34 (.\\A (_n102), .\\B (_n103), .\\C (_n83), .\\Y (_n104));\n  \\NOR2 _u35 (.\\A (_n84), .\\B (_n85), .\\Y (_n105));\n  \\NOR2 _u36 (.\\A (_n88), .\\B (_n89), .\\Y (_n106));\n  \\NOR2 _u37 (.\\A (_n90), .\\B (_n91), .\\Y (_n107));\n  \\AND3 _u38 (.\\A (_n30), .\\B (_n31), .\\C (_n105), .\\Y (_n108));\n  \\AND3 _u39 (.\\A (_n36), .\\B (_n37), .\\C (_n108), .\\Y (_n109));\n  \\AND3 _u40 (.\\A (_n106), .\\B (_n107), .\\C (_n109), .\\Y (_n110));\n  \\NAND2 _u41 (.\\A (_n22), .\\B (_n23), .\\Y (_n111));\n  \\NOR2 _u42 (.\\A (_n81), .\\B (_n111), .\\Y (_n112));\n  \\NAND2 _u43 (.\\A (_n25), .\\B (_n112), .\\Y (_n113));\n  \\NOR2 _u44 (.\\A (_n82), .\\B (_n113), .\\Y (_n114));\n  \\NOR2 _u45 (.\\A (_n27), .\\B (_n114), .\\Y (_n115));\n  \\AND3 _u46 (.\\A (_n94), .\\B (_n99), .\\C (_n101), .\\Y (_n116));\n  \\NAND2 _u47 (.\\A (_n70), .\\B (_n116), .\\Y (_n117));\n  \\AND3 _u48 (.\\A (_n104), .\\B (_n110), .\\C (_n115), .\\Y (_n118));\n  \\NAND2 _u49 (.\\A (_n70), .\\B (_n118), .\\Y (_n119));\n  \\NOR2 _u50 (.\\A (_n82), .\\B (_n27), .\\Y (_n120));\n  \\AND3 _u51 (.\\A (_n28), .\\B (_n29), .\\C (_n120), .\\Y (_n121));\n  \\NOR2 _u52 (.\\A (_n72), .\\B (_n13), .\\Y (_n122));\n  \\NOR2 _u53 (.\\A (_n6), .\\B (_n7), .\\Y (_n123));\n  \\NOR2 _u54 (.\\A (_n8), .\\B (_n9), .\\Y (_n124));\n  \\AND3 _u55 (.\\A (_n71), .\\B (_n11), .\\C (_n124), .\\Y (_n125));\n  \\AND3 _u56 (.\\A (_n122), .\\B (_n123), .\\C (_n125), .\\Y (_n126));\n  \\AND3 _u57 (.\\A (_n97), .\\B (_n98), .\\C (_n126), .\\Y (_n127));\n  \\OR2 _u58 (.\\A (\\rst_pix ), .\\B (_n21), .\\Y (_n128));\n  \\NOR2 _u59 (.\\A (_n37), .\\B (_n128), .\\Y (_n129));\n  \\NOR2 _u60 (.\\A (\\rst_pix ), .\\B (_n24), .\\Y (_n130));\n  \\NOR2 _u61 (.\\A (_n25), .\\B (_n86), .\\Y (_n131));\n  \\NOR2 _u62 (.\\A (_n89), .\\B (_n90), .\\Y (_n132));\n  \\NOR2 _u63 (.\\A (_n91), .\\B (_n92), .\\Y (_n133));\n  \\AND3 _u64 (.\\A (_n22), .\\B (_n23), .\\C (_n37), .\\Y (_n134));\n  \\AND3 _u65 (.\\A (_n31), .\\B (_n32), .\\C (_n132), .\\Y (_n135));\n  \\AND3 _u66 (.\\A (_n130), .\\B (_n131), .\\C (_n134), .\\Y (_n136));\n  \\AND3 _u67 (.\\A (_n121), .\\B (_n133), .\\C (_n135), .\\Y (_n137));\n  \\AND3 _u68 (.\\A (_n127), .\\B (_n136), .\\C (_n137), .\\Y (_n138));\n  \\AND2 _u69 (.\\A (_n70), .\\B (_n127), .\\Y (_n139));\n  \\AND2 _u70 (.\\A (_n6), .\\B (_n7), .\\Y (_n140));\n  \\NOR2 _u71 (.\\A (_n16), .\\B (_n17), .\\Y (_n141));\n  \\NOR2 _u72 (.\\A (_n20), .\\B (_n21), .\\Y (_n142));\n  \\AND3 _u73 (.\\A (_n10), .\\B (_n11), .\\C (_n122), .\\Y (_n143));\n  \\AND3 _u74 (.\\A (_n8), .\\B (_n9), .\\C (_n140), .\\Y (_n144));\n  \\AND3 _u75 (.\\A (_n73), .\\B (_n15), .\\C (_n141), .\\Y (_n145));\n  \\AND3 _u76 (.\\A (_n77), .\\B (_n78), .\\C (_n142), .\\Y (_n146));\n  \\NAND2 _u77 (.\\A (_n143), .\\B (_n144), .\\Y (_n147));\n  \\NAND2 _u78 (.\\A (_n145), .\\B (_n146), .\\Y (_n148));\n  \\NOR2 _u79 (.\\A (_n32), .\\B (_n33), .\\Y (_n149));\n  \\NOR2 _u80 (.\\A (_n34), .\\B (_n35), .\\Y (_n150));\n  \\NOR2 _u81 (.\\A (_n36), .\\B (_n37), .\\Y (_n151));\n  \\AND3 _u82 (.\\A (_n30), .\\B (_n87), .\\C (_n149), .\\Y (_n152));\n  \\AND3 _u83 (.\\A (_n25), .\\B (_n112), .\\C (_n121), .\\Y (_n153));\n  \\AND3 _u84 (.\\A (_n150), .\\B (_n151), .\\C (_n152), .\\Y (_n154));\n  \\NAND2 _u85 (.\\A (_n153), .\\B (_n154), .\\Y (_n155));\n  \\XOR2 _u86 (.\\A (_n24), .\\B (_n111), .\\Y (_n156));\n  \\XNOR2 _u87 (.\\A (_n25), .\\B (_n112), .\\Y (_n157));\n  \\XNOR2 _u88 (.\\A (_n27), .\\B (_n114), .\\Y (_n158));\n  \\NAND2 _u89 (.\\A (_n27), .\\B (_n114), .\\Y (_n159));\n  \\OR2 _u90 (.\\A (_n84), .\\B (_n159), .\\Y (_n160));\n  \\OR2 _u91 (.\\A (_n85), .\\B (_n160), .\\Y (_n161));\n  \\OR2 _u92 (.\\A (_n86), .\\B (_n161), .\\Y (_n162));\n  \\OR2 _u93 (.\\A (_n87), .\\B (_n162), .\\Y (_n163));\n  \\OR2 _u94 (.\\A (_n88), .\\B (_n163), .\\Y (_n164));\n  \\OR2 _u95 (.\\A (_n89), .\\B (_n164), .\\Y (_n165));\n  \\OR2 _u96 (.\\A (_n90), .\\B (_n165), .\\Y (_n166));\n  \\OR2 _u97 (.\\A (_n91), .\\B (_n166), .\\Y (_n167));\n  \\OR2 _u98 (.\\A (_n92), .\\B (_n167), .\\Y (_n168));\n  \\XNOR2 _u99 (.\\A (_n6), .\\B (_n7), .\\Y (_n169));\n  \\XNOR2 _u100 (.\\A (_n8), .\\B (_n140), .\\Y (_n170));\n  \\NAND2 _u101 (.\\A (_n8), .\\B (_n140), .\\Y (_n171));\n  \\XOR2 _u102 (.\\A (_n9), .\\B (_n171), .\\Y (_n172));\n  \\XNOR2 _u103 (.\\A (_n10), .\\B (_n144), .\\Y (_n173));\n  \\NAND2 _u104 (.\\A (_n10), .\\B (_n144), .\\Y (_n174));\n  \\INV _u105 (.\\A (_n174), .\\Y (_n175));\n  \\NAND2 _u106 (.\\A (_n11), .\\B (_n175), .\\Y (_n176));\n  \\NOR2 _u107 (.\\A (_n72), .\\B (_n176), .\\Y (_n177));\n  \\OAI21 _u108 (.\\A (_n72), .\\B (_n176), .\\C (_n13), .\\Y (_n178));\n  \\NAND2 _u109 (.\\A (_n13), .\\B (_n177), .\\Y (_n179));\n  \\OR2 _u110 (.\\A (_n73), .\\B (_n179), .\\Y (_n180));\n  \\OR2 _u111 (.\\A (_n74), .\\B (_n180), .\\Y (_n181));\n  \\OR2 _u112 (.\\A (_n75), .\\B (_n181), .\\Y (_n182));\n  \\OR2 _u113 (.\\A (_n76), .\\B (_n182), .\\Y (_n183));\n  \\OR2 _u114 (.\\A (_n77), .\\B (_n183), .\\Y (_n184));\n  \\OR2 _u115 (.\\A (_n78), .\\B (_n184), .\\Y (_n185));\n  \\OR2 _u116 (.\\A (_n79), .\\B (_n185), .\\Y (_n186));\n  \\NOR2 _u117 (.\\A (\\rst_pix ), .\\B (_n6), .\\Y (_n187));\n  \\NOR2 _u118 (.\\A (\\rst_pix ), .\\B (_n169), .\\Y (_n188));\n  \\NOR2 _u119 (.\\A (\\rst_pix ), .\\B (_n170), .\\Y (_n189));\n  \\OAI21 _u120 (.\\A (_n147), .\\B (_n148), .\\C (_n70), .\\Y (_n190));\n  \\NOR2 _u121 (.\\A (_n172), .\\B (_n190), .\\Y (_n191));\n  \\NOR2 _u122 (.\\A (_n173), .\\B (_n190), .\\Y (_n192));\n  \\XNOR2 _u123 (.\\A (_n11), .\\B (_n174), .\\Y (_n193));\n  \\OR2 _u124 (.\\A (_n190), .\\B (_n193), .\\Y (_n194));\n  \\AOI21 _u125 (.\\A (_n12), .\\B (_n176), .\\C (_n190), .\\Y (_n195));\n  \\OAI21 _u126 (.\\A (_n12), .\\B (_n176), .\\C (_n195), .\\Y (_n196));\n  \\AOI21 _u127 (.\\A (_n147), .\\B (_n178), .\\C (_n190), .\\Y (_n197));\n  \\AOI21 _u128 (.\\A (_n14), .\\B (_n179), .\\C (_n190), .\\Y (_n198));\n  \\OAI21 _u129 (.\\A (_n14), .\\B (_n179), .\\C (_n198), .\\Y (_n199));\n  \\AOI21 _u130 (.\\A (_n15), .\\B (_n180), .\\C (_n190), .\\Y (_n200));\n  \\OAI21 _u131 (.\\A (_n15), .\\B (_n180), .\\C (_n200), .\\Y (_n201));\n  \\AOI21 _u132 (.\\A (_n16), .\\B (_n181), .\\C (_n190), .\\Y (_n202));\n  \\OAI21 _u133 (.\\A (_n16), .\\B (_n181), .\\C (_n202), .\\Y (_n203));\n  \\AOI21 _u134 (.\\A (_n17), .\\B (_n182), .\\C (_n190), .\\Y (_n204));\n  \\OAI21 _u135 (.\\A (_n17), .\\B (_n182), .\\C (_n204), .\\Y (_n205));\n  \\AOI21 _u136 (.\\A (_n18), .\\B (_n183), .\\C (_n190), .\\Y (_n206));\n  \\OAI21 _u137 (.\\A (_n18), .\\B (_n183), .\\C (_n206), .\\Y (_n207));\n  \\AOI21 _u138 (.\\A (_n19), .\\B (_n184), .\\C (_n190), .\\Y (_n208));\n  \\OAI21 _u139 (.\\A (_n19), .\\B (_n184), .\\C (_n208), .\\Y (_n209));\n  \\AOI21 _u140 (.\\A (_n20), .\\B (_n185), .\\C (_n190), .\\Y (_n210));\n  \\OAI21 _u141 (.\\A (_n20), .\\B (_n185), .\\C (_n210), .\\Y (_n211));\n  \\AOI21 _u142 (.\\A (_n21), .\\B (_n186), .\\C (_n190), .\\Y (_n212));\n  \\OAI21 _u143 (.\\A (_n21), .\\B (_n186), .\\C (_n212), .\\Y (_n213));\n  \\AND3 _u144 (.\\A (_n70), .\\B (_n22), .\\C (_n155), .\\Y (_n214));\n  \\INV _u145 (.\\A (_n214), .\\Y (_n215));\n  \\OAI21 _u146 (.\\A (_n22), .\\B (_n80), .\\C (_n70), .\\Y (_n216));\n  \\AOI21 _u147 (.\\A (_n22), .\\B (_n80), .\\C (_n216), .\\Y (_n217));\n  \\NAND2 _u148 (.\\A (_n155), .\\B (_n217), .\\Y (_n218));\n  \\NOR2 _u149 (.\\A (\\rst_pix ), .\\B (_n156), .\\Y (_n219));\n  \\NAND2 _u150 (.\\A (_n70), .\\B (_n155), .\\Y (_n220));\n  \\NOR2 _u151 (.\\A (_n157), .\\B (_n220), .\\Y (_n221));\n  \\XNOR2 _u152 (.\\A (_n26), .\\B (_n113), .\\Y (_n222));\n  \\OR2 _u153 (.\\A (_n220), .\\B (_n222), .\\Y (_n223));\n  \\NOR2 _u154 (.\\A (_n158), .\\B (_n220), .\\Y (_n224));\n  \\AOI21 _u155 (.\\A (_n28), .\\B (_n159), .\\C (_n220), .\\Y (_n225));\n  \\OAI21 _u156 (.\\A (_n28), .\\B (_n159), .\\C (_n225), .\\Y (_n226));\n  \\AOI21 _u157 (.\\A (_n29), .\\B (_n160), .\\C (_n220), .\\Y (_n227));\n  \\OAI21 _u158 (.\\A (_n29), .\\B (_n160), .\\C (_n227), .\\Y (_n228));\n  \\AOI21 _u159 (.\\A (_n30), .\\B (_n161), .\\C (_n220), .\\Y (_n229));\n  \\OAI21 _u160 (.\\A (_n30), .\\B (_n161), .\\C (_n229), .\\Y (_n230));\n  \\AOI21 _u161 (.\\A (_n31), .\\B (_n162), .\\C (_n220), .\\Y (_n231));\n  \\OAI21 _u162 (.\\A (_n31), .\\B (_n162), .\\C (_n231), .\\Y (_n232));\n  \\AOI21 _u163 (.\\A (_n32), .\\B (_n163), .\\C (_n220), .\\Y (_n233));\n  \\OAI21 _u164 (.\\A (_n32), .\\B (_n163), .\\C (_n233), .\\Y (_n234));\n  \\AOI21 _u165 (.\\A (_n33), .\\B (_n164), .\\C (_n220), .\\Y (_n235));\n  \\OAI21 _u166 (.\\A (_n33), .\\B (_n164), .\\C (_n235), .\\Y (_n236));\n  \\AOI21 _u167 (.\\A (_n34), .\\B (_n165), .\\C (_n220), .\\Y (_n237));\n  \\OAI21 _u168 (.\\A (_n34), .\\B (_n165), .\\C (_n237), .\\Y (_n238));\n  \\AOI21 _u169 (.\\A (_n35), .\\B (_n166), .\\C (_n220), .\\Y (_n239));\n  \\OAI21 _u170 (.\\A (_n35), .\\B (_n166), .\\C (_n239), .\\Y (_n240));\n  \\AOI21 _u171 (.\\A (_n36), .\\B (_n167), .\\C (_n220), .\\Y (_n241));\n  \\OAI21 _u172 (.\\A (_n36), .\\B (_n167), .\\C (_n241), .\\Y (_n242));\n  \\AOI21 _u173 (.\\A (_n37), .\\B (_n168), .\\C (_n220), .\\Y (_n243));\n  \\OAI21 _u174 (.\\A (_n37), .\\B (_n168), .\\C (_n243), .\\Y (_n244));\n  \\AND2 _u175 (.\\A (_n70), .\\B (_n6), .\\Y (_n245));\n  \\AND2 _u176 (.\\A (_n70), .\\B (_n7), .\\Y (_n246));\n  \\AND2 _u177 (.\\A (_n70), .\\B (_n8), .\\Y (_n247));\n  \\AND2 _u178 (.\\A (_n70), .\\B (_n9), .\\Y (_n248));\n  \\AND2 _u179 (.\\A (_n70), .\\B (_n10), .\\Y (_n249));\n  \\OR2 _u180 (.\\A (\\rst_pix ), .\\B (_n11), .\\Y (_n250));\n  \\OR2 _u181 (.\\A (\\rst_pix ), .\\B (_n12), .\\Y (_n251));\n  \\AND2 _u182 (.\\A (_n70), .\\B (_n13), .\\Y (_n252));\n  \\OR2 _u183 (.\\A (\\rst_pix ), .\\B (_n14), .\\Y (_n253));\n  \\OR2 _u184 (.\\A (\\rst_pix ), .\\B (_n15), .\\Y (_n254));\n  \\OR2 _u185 (.\\A (\\rst_pix ), .\\B (_n16), .\\Y (_n255));\n  \\OR2 _u186 (.\\A (\\rst_pix ), .\\B (_n17), .\\Y (_n256));\n  \\OR2 _u187 (.\\A (\\rst_pix ), .\\B (_n18), .\\Y (_n257));\n  \\OR2 _u188 (.\\A (\\rst_pix ), .\\B (_n19), .\\Y (_n258));\n  \\OR2 _u189 (.\\A (\\rst_pix ), .\\B (_n20), .\\Y (_n259));\n  \\OR2 _u190 (.\\A (\\rst_pix ), .\\B (_n22), .\\Y (_n260));\n  \\OR2 _u191 (.\\A (\\rst_pix ), .\\B (_n23), .\\Y (_n261));\n  \\AND2 _u192 (.\\A (_n70), .\\B (_n24), .\\Y (_n262));\n  \\AND2 _u193 (.\\A (_n70), .\\B (_n25), .\\Y (_n263));\n  \\OR2 _u194 (.\\A (\\rst_pix ), .\\B (_n26), .\\Y (_n264));\n  \\AND2 _u195 (.\\A (_n70), .\\B (_n27), .\\Y (_n265));\n  \\OR2 _u196 (.\\A (\\rst_pix ), .\\B (_n28), .\\Y (_n266));\n  \\OR2 _u197 (.\\A (\\rst_pix ), .\\B (_n29), .\\Y (_n267));\n  \\OR2 _u198 (.\\A (\\rst_pix ), .\\B (_n30), .\\Y (_n268));\n  \\OR2 _u199 (.\\A (\\rst_pix ), .\\B (_n31), .\\Y (_n269));\n  \\OR2 _u200 (.\\A (\\rst_pix ), .\\B (_n32), .\\Y (_n270));\n  \\OR2 _u201 (.\\A (\\rst_pix ), .\\B (_n33), .\\Y (_n271));\n  \\OR2 _u202 (.\\A (\\rst_pix ), .\\B (_n34), .\\Y (_n272));\n  \\OR2 _u203 (.\\A (\\rst_pix ), .\\B (_n35), .\\Y (_n273));\n  \\OR2 _u204 (.\\A (\\rst_pix ), .\\B (_n36), .\\Y (_n274));\n  \\OR2 _u205 (.\\A (\\rst_pix ), .\\B (_n37), .\\Y (_n275));\n  \\DFF _u1170 (.\\CK (\\clk_pix ), .\\D (_n117), .\\Q (\\hsync ));\n  \\DFF _u1171 (.\\CK (\\clk_pix ), .\\D (_n119), .\\Q (\\vsync ));\n  \\DFF _u1822 (.\\CK (\\clk_pix ), .\\D (_n129), .\\Q (\\de ));\n  \\DFF _u1823 (.\\CK (\\clk_pix ), .\\D (_n138), .\\Q (\\frame ));\n  \\DFF _u1824 (.\\CK (\\clk_pix ), .\\D (_n139), .\\Q (\\line ));\n  \\DFF _u2743 (.\\CK (\\clk_pix ), .\\D (_n187), .\\Q (_n6));\n  \\DFF _u2744 (.\\CK (\\clk_pix ), .\\D (_n188), .\\Q (_n7));\n  \\DFF _u2745 (.\\CK (\\clk_pix ), .\\D (_n189), .\\Q (_n8));\n  \\DFF _u2746 (.\\CK (\\clk_pix ), .\\D (_n191), .\\Q (_n9));\n  \\DFF _u2747 (.\\CK (\\clk_pix ), .\\D (_n192), .\\Q (_n10));\n  \\DFF _u2748 (.\\CK (\\clk_pix ), .\\D (_n194), .\\Q (_n11));\n  \\DFF _u2749 (.\\CK (\\clk_pix ), .\\D (_n196), .\\Q (_n12));\n  \\DFF _u2750 (.\\CK (\\clk_pix ), .\\D (_n197), .\\Q (_n13));\n  \\DFF _u2751 (.\\CK (\\clk_pix ), .\\D (_n199), .\\Q (_n14));\n  \\DFF _u2752 (.\\CK (\\clk_pix ), .\\D (_n201), .\\Q (_n15));\n  \\DFF _u2753 (.\\CK (\\clk_pix ), .\\D (_n203), .\\Q (_n16));\n  \\DFF _u2754 (.\\CK (\\clk_pix ), .\\D (_n205), .\\Q (_n17));\n  \\DFF _u2755 (.\\CK (\\clk_pix ), .\\D (_n207), .\\Q (_n18));\n  \\DFF _u2756 (.\\CK (\\clk_pix ), .\\D (_n209), .\\Q (_n19));\n  \\DFF _u2757 (.\\CK (\\clk_pix ), .\\D (_n211), .\\Q (_n20));\n  \\DFF _u2758 (.\\CK (\\clk_pix ), .\\D (_n213), .\\Q (_n21));\n  \\DFFE _u2759 (.\\CK (\\clk_pix ), .\\D (_n215), .\\EN (_n190), .\\Q (_n22));\n  \\DFFE _u2760 (.\\CK (\\clk_pix ), .\\D (_n218), .\\EN (_n190), .\\Q (_n23));\n  \\DFFE _u2761 (.\\CK (\\clk_pix ), .\\D (_n219), .\\EN (_n190), .\\Q (_n24));\n  \\DFFE _u2762 (.\\CK (\\clk_pix ), .\\D (_n221), .\\EN (_n190), .\\Q (_n25));\n  \\DFFE _u2763 (.\\CK (\\clk_pix ), .\\D (_n223), .\\EN (_n190), .\\Q (_n26));\n  \\DFFE _u2764 (.\\CK (\\clk_pix ), .\\D (_n224), .\\EN (_n190), .\\Q (_n27));\n  \\DFFE _u2765 (.\\CK (\\clk_pix ), .\\D (_n226), .\\EN (_n190), .\\Q (_n28));\n  \\DFFE _u2766 (.\\CK (\\clk_pix ), .\\D (_n228), .\\EN (_n190), .\\Q (_n29));\n  \\DFFE _u2767 (.\\CK (\\clk_pix ), .\\D (_n230), .\\EN (_n190), .\\Q (_n30));\n  \\DFFE _u2768 (.\\CK (\\clk_pix ), .\\D (_n232), .\\EN (_n190), .\\Q (_n31));\n  \\DFFE _u2769 (.\\CK (\\clk_pix ), .\\D (_n234), .\\EN (_n190), .\\Q (_n32));\n  \\DFFE _u2770 (.\\CK (\\clk_pix ), .\\D (_n236), .\\EN (_n190), .\\Q (_n33));\n  \\DFFE _u2771 (.\\CK (\\clk_pix ), .\\D (_n238), .\\EN (_n190), .\\Q (_n34));\n  \\DFFE _u2772 (.\\CK (\\clk_pix ), .\\D (_n240), .\\EN (_n190), .\\Q (_n35));\n  \\DFFE _u2773 (.\\CK (\\clk_pix ), .\\D (_n242), .\\EN (_n190), .\\Q (_n36));\n  \\DFFE _u2774 (.\\CK (\\clk_pix ), .\\D (_n244), .\\EN (_n190), .\\Q (_n37));\n  \\DFF _u2839 (.\\CK (\\clk_pix ), .\\D (_n245), .\\Q (\\sx [0]));\n  \\DFF _u2840 (.\\CK (\\clk_pix ), .\\D (_n246), .\\Q (\\sx [1]));\n  \\DFF _u2841 (.\\CK (\\clk_pix ), .\\D (_n247), .\\Q (\\sx [2]));\n  \\DFF _u2842 (.\\CK (\\clk_pix ), .\\D (_n248), .\\Q (\\sx [3]));\n  \\DFF _u2843 (.\\CK (\\clk_pix ), .\\D (_n249), .\\Q (\\sx [4]));\n  \\DFF _u2844 (.\\CK (\\clk_pix ), .\\D (_n250), .\\Q (\\sx [5]));\n  \\DFF _u2845 (.\\CK (\\clk_pix ), .\\D (_n251), .\\Q (\\sx [6]));\n  \\DFF _u2846 (.\\CK (\\clk_pix ), .\\D (_n252), .\\Q (\\sx [7]));\n  \\DFF _u2847 (.\\CK (\\clk_pix ), .\\D (_n253), .\\Q (\\sx [8]));\n  \\DFF _u2848 (.\\CK (\\clk_pix ), .\\D (_n254), .\\Q (\\sx [9]));\n  \\DFF _u2849 (.\\CK (\\clk_pix ), .\\D (_n255), .\\Q (\\sx [10]));\n  \\DFF _u2850 (.\\CK (\\clk_pix ), .\\D (_n256), .\\Q (\\sx [11]));\n  \\DFF _u2851 (.\\CK (\\clk_pix ), .\\D (_n257), .\\Q (\\sx [12]));\n  \\DFF _u2852 (.\\CK (\\clk_pix ), .\\D (_n258), .\\Q (\\sx [13]));\n  \\DFF _u2853 (.\\CK (\\clk_pix ), .\\D (_n259), .\\Q (\\sx [14]));\n  \\DFF _u2854 (.\\CK (\\clk_pix ), .\\D (_n128), .\\Q (\\sx [15]));\n  \\DFF _u2855 (.\\CK (\\clk_pix ), .\\D (_n260), .\\Q (\\sy [0]));\n  \\DFF _u2856 (.\\CK (\\clk_pix ), .\\D (_n261), .\\Q (\\sy [1]));\n  \\DFF _u2857 (.\\CK (\\clk_pix ), .\\D (_n262), .\\Q (\\sy [2]));\n  \\DFF _u2858 (.\\CK (\\clk_pix ), .\\D (_n263), .\\Q (\\sy [3]));\n  \\DFF _u2859 (.\\CK (\\clk_pix ), .\\D (_n264), .\\Q (\\sy [4]));\n  \\DFF _u2860 (.\\CK (\\clk_pix ), .\\D (_n265), .\\Q (\\sy [5]));\n  \\DFF _u2861 (.\\CK (\\clk_pix ), .\\D (_n266), .\\Q (\\sy [6]));\n  \\DFF _u2862 (.\\CK (\\clk_pix ), .\\D (_n267), .\\Q (\\sy [7]));\n  \\DFF _u2863 (.\\CK (\\clk_pix ), .\\D (_n268), .\\Q (\\sy [8]));\n  \\DFF _u2864 (.\\CK (\\clk_pix ), .\\D (_n269), .\\Q (\\sy [9]));\n  \\DFF _u2865 (.\\CK (\\clk_pix ), .\\D (_n270), .\\Q (\\sy [10]));\n  \\DFF _u2866 (.\\CK (\\clk_pix ), .\\D (_n271), .\\Q (\\sy [11]));\n  \\DFF _u2867 (.\\CK (\\clk_pix ), .\\D (_n272), .\\Q (\\sy [12]));\n  \\DFF _u2868 (.\\CK (\\clk_pix ), .\\D (_n273), .\\Q (\\sy [13]));\n  \\DFF _u2869 (.\\CK (\\clk_pix ), .\\D (_n274), .\\Q (\\sy [14]));\n  \\DFF _u2870 (.\\CK (\\clk_pix ), .\\D (_n275), .\\Q (\\sy [15]));\nendmodule\n"
+    },
+    "priority_encoder": {
+      "inputs": {
+        "rtl/priority_encoder.v": "df28220d95b47df349a72803a9751aad331eb8e1435416e8686d00572a974dd5"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog rtl/priority_encoder.v; synth -top priority_encoder; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'rtl/priority_encoder.v' (3253 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 286200 ok\nM10_PASS 2 read_verilog 19400 ok\nM10_PASS 3 synth 20400 error\nerror: rtl/priority_encoder.v:43:18: E_UNSUPPORTED: character outside the synthesis subset, found \"$\"\n"
+      },
+      "last_completed": "read_verilog rtl/priority_encoder.v",
+      "first_failure": "synth -top priority_encoder",
+      "diagnostic": {
+        "code": "E_UNSUPPORTED",
+        "location": {
+          "path": "rtl/priority_encoder.v",
+          "line": 43,
+          "column": 18
+        },
+        "message": "character outside the synthesis subset, found \"$\""
+      },
+      "status": "unsupported"
+    },
+    "arbiter": {
+      "inputs": {
+        "rtl/priority_encoder.v": "df28220d95b47df349a72803a9751aad331eb8e1435416e8686d00572a974dd5",
+        "rtl/arbiter.v": "d54d337db4812f927b2e9b5788dfa39f9bd578ad01b7846c5fa7f2610b0923fa"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog rtl/priority_encoder.v; read_verilog rtl/arbiter.v; synth -top arbiter; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'rtl/priority_encoder.v' (3253 bytes)\nread_verilog: loaded 'rtl/arbiter.v' (4993 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 314600 ok\nM10_PASS 2 read_verilog 53900 ok\nM10_PASS 3 read_verilog 14900 ok\nM10_PASS 4 synth 21600 error\nerror: rtl/priority_encoder.v:43:18: E_UNSUPPORTED: character outside the synthesis subset, found \"$\"\n"
+      },
+      "last_completed": "read_verilog rtl/arbiter.v",
+      "first_failure": "synth -top arbiter",
+      "diagnostic": {
+        "code": "E_UNSUPPORTED",
+        "location": {
+          "path": "rtl/priority_encoder.v",
+          "line": 43,
+          "column": 18
+        },
+        "message": "character outside the synthesis subset, found \"$\""
+      },
+      "status": "unsupported"
+    },
+    "axis_register": {
+      "inputs": {
+        "rtl/axis_register.v": "599fde2d6c2d806643bbffb7c444297e69a71871f962d4b741ec1914342e0d39"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog rtl/axis_register.v; synth -top axis_register; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'rtl/axis_register.v' (10298 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 228800 ok\nM10_PASS 2 read_verilog 61000 ok\nM10_PASS 3 synth 17800 error\nerror: rtl/axis_register.v:41:43: E_UNSUPPORTED: unsupported operator or attribute, found \"/\"\n"
+      },
+      "last_completed": "read_verilog rtl/axis_register.v",
+      "first_failure": "synth -top axis_register",
+      "diagnostic": {
+        "code": "E_UNSUPPORTED",
+        "location": {
+          "path": "rtl/axis_register.v",
+          "line": 41,
+          "column": 43
+        },
+        "message": "unsupported operator or attribute, found \"/\""
+      },
+      "status": "unsupported"
+    },
+    "axis_srl_fifo": {
+      "inputs": {
+        "rtl/axis_srl_fifo.v": "b657b6592e9a31a5f88289cfd34b1504b2114443a1c4df0ba89d10b4235a3104"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog rtl/axis_srl_fifo.v; synth -top axis_srl_fifo; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'rtl/axis_srl_fifo.v' (6015 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 239300 ok\nM10_PASS 2 read_verilog 18300 ok\nM10_PASS 3 synth 38200 error\nerror: rtl/axis_srl_fifo.v:41:43: E_UNSUPPORTED: unsupported operator or attribute, found \"/\"\n"
+      },
+      "last_completed": "read_verilog rtl/axis_srl_fifo.v",
+      "first_failure": "synth -top axis_srl_fifo",
+      "diagnostic": {
+        "code": "E_UNSUPPORTED",
+        "location": {
+          "path": "rtl/axis_srl_fifo.v",
+          "line": 41,
+          "column": 43
+        },
+        "message": "unsupported operator or attribute, found \"/\""
+      },
+      "status": "unsupported"
+    },
+    "uart_tx": {
+      "inputs": {
+        "rtl/uart_tx.v": "e9559ddebf124f8fbface06bf7091296baa78c7acab95a36b40a919663349d34"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog rtl/uart_tx.v; synth -top uart_tx; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'rtl/uart_tx.v' (3077 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 222500 ok\nM10_PASS 2 read_verilog 33300 ok\nM10_PASS 3 synth 35000 error\nerror: rtl/uart_tx.v:78:1: E_UNSUPPORTED: keyword outside the synthesis subset, found \"always\"\n"
+      },
+      "last_completed": "read_verilog rtl/uart_tx.v",
+      "first_failure": "synth -top uart_tx",
+      "diagnostic": {
+        "code": "E_UNSUPPORTED",
+        "location": {
+          "path": "rtl/uart_tx.v",
+          "line": 78,
+          "column": 1
+        },
+        "message": "keyword outside the synthesis subset, found \"always\""
+      },
+      "status": "unsupported"
+    },
+    "picorv32": {
+      "inputs": {
+        "picorv32.v": "0836050971b3c6cdd28ac3b1e5719a67fb645161912bef1e472e63995ceb0622"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog picorv32.v; synth -top picorv32; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'picorv32.v' (94657 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 257400 ok\nM10_PASS 2 read_verilog 110500 ok\nM10_PASS 3 synth 14400 error\nerror: picorv32.v:32:1: E_UNSUPPORTED: unsupported directive or macro, found \"`ifdef\"\n"
+      },
+      "last_completed": "read_verilog picorv32.v",
+      "first_failure": "synth -top picorv32",
+      "diagnostic": {
+        "code": "E_UNSUPPORTED",
+        "location": {
+          "path": "picorv32.v",
+          "line": 32,
+          "column": 1
+        },
+        "message": "unsupported directive or macro, found \"`ifdef\""
+      },
+      "status": "unsupported"
+    }
+  }
+}

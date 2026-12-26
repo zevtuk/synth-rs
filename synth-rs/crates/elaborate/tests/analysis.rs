@@ -300,3 +300,50 @@ fn long_parameter_chain_and_nested_expression() {
     let expr = format!("{}0{}", "P0[".repeat(63), "]".repeat(63));
     assert_eq!(bits(&s, &expr).len(), 1);
 }
+
+#[test]
+fn replication_has_checked_unsigned_width_and_constant_count() {
+    let s = scope("module m(input signed [1:0] x); localparam V={N{2'b01,1'b1}}, N=3; endmodule");
+    assert_eq!(bits(&s, "V"), "011011011");
+    assert_eq!(bits(&s, "{2{{2{1'b1}},1'b0}}"), "110110");
+    assert_eq!(bits(&s, "{65536{1'b1}}"), "1".repeat(MAX_WIDTH as usize));
+    let expr = parse_expr("expr.sv", "{N+1{x}}").unwrap();
+    let t = s.analyze(&expr, Some(ty(10, false))).unwrap();
+    assert_eq!(t.natural, ty(8, false));
+    assert_eq!(t.conversions, [C::ZeroExtend(10)]);
+    for (expr, code) in [
+        ("{x{1'b0}}", "E_PARAM"),
+        ("{0{x}}", "E_WIDTH"),
+        ("{-1{x}}", "E_WIDTH"),
+        ("{2{1}}", "E_WIDTH"),
+        ("{32769{x}}", "E_LIMIT"),
+        ("{32'hffffffff{x}}", "E_LIMIT"),
+        ("{64'h100000000{x}}", "E_LIMIT"),
+    ] {
+        let e = parse_expr("expr.sv", expr).unwrap();
+        assert_eq!(s.analyze(&e, None).unwrap_err().code, code, "{expr}");
+    }
+}
+
+#[test]
+fn clog2_is_a_signed_int_with_self_determined_constant_argument() {
+    let s = scope("module m(input a); localparam W=$clog2(N+1), N=8; endmodule");
+    assert_eq!(s.lookup("W").unwrap().ty, Some(Type::INT));
+    assert_eq!(bits(&s, "W"), format!("{:032b}", 4));
+    assert_eq!(
+        bits(&s, "$clog2(128'h10000000000000001)"),
+        format!("{:032b}", 65)
+    );
+    let e = parse_expr("dynamic.sv", "$clog2(a)").unwrap();
+    let err = s.analyze(&e, None).unwrap_err();
+    assert_eq!((err.code, err.span.column), ("E_PARAM", 8));
+    for bad in ["$clog2()", "$clog2(1,2)", "$clog2x(4)", "$log2(2)"] {
+        assert!(parse_expr("bad", bad).is_err());
+    }
+}
+
+#[test]
+fn nested_clog2_respects_expression_depth() {
+    let src = format!("{}8{}", "$clog2(".repeat(63), ")".repeat(63));
+    assert_eq!(bits(&Scope::default(), &src), "0".repeat(32));
+}

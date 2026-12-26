@@ -275,3 +275,36 @@ fn async_reset_event_preserves_spans_and_rejects_extra_edges() {
         ErrorCode::Unsupported
     );
 }
+
+#[test]
+fn net_directives_are_explicit_file_items() {
+    let ast =
+        parse("`default_nettype none // strict\r\n`resetall\n`default_nettype\twire").unwrap();
+    assert_eq!(ast.items[0].kind, FileItemKind::DefaultNettypeNone);
+    assert_eq!(ast.items[1].kind, FileItemKind::ResetAll);
+    assert_eq!(ast.items[2].kind, FileItemKind::DefaultNettypeWire);
+    assert_eq!(ast.items[2].span.line, 3);
+    for bad in [
+        "`default_nettype",
+        "`default_nettype tri",
+        "`default_nettype none extra",
+        "`resetall 1",
+        "`ifdef FEATURE",
+        "module m();\n`resetall\nendmodule",
+    ] {
+        assert!(parse(bad).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn legacy_always_requires_edge_events() {
+    for event in [
+        "@*",
+        "@(*)",
+        "@(a)",
+        "@(a or b)",
+        "@(posedge a or posedge b or posedge c)",
+    ] {
+        assert!(parse(&format!("module m; always {event} q<=d; endmodule")).is_err());
+    }
+}

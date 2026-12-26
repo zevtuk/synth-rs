@@ -1,0 +1,1227 @@
+{
+  "native_sha256": "adad275eabb5c9a0566686a844b598b54877bd78462f1233b054910dfb5ce35e",
+  "runner_sha256": "5b6145e0b0a488b2bb40015cb733e1d2f34e18bc746496965cf338e74bd42e2a",
+  "reductions": {
+    "default_nettype": {
+      "inputs": {
+        "part0.sv": "adb86d1f1ce67d7c4cead2282419587499d711999aafe44e3a75b09b2008be26"
+      },
+      "reference": {
+        "command": [
+          "iverilog",
+          "-g2012",
+          "-gstrict-expr-width",
+          "-tnull",
+          "-s",
+          "dut",
+          "part0.sv"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "compiler": {
+        "command": [
+          "../../../../target/release/synth-rs",
+          "-p",
+          "read_verilog part0.sv; synth -top dut"
+        ],
+        "exit_code": 1,
+        "stdout": "read_verilog: loaded 'part0.sv' (87 bytes)\n",
+        "stderr": "error: part0.sv:1:1: E_UNSUPPORTED: unsupported directive or macro, found \"`default_nettype\"\n"
+      },
+      "blocker": "default_nettype"
+    },
+    "resetall": {
+      "inputs": {
+        "part0.sv": "f95bd1eb0efe153599b58b1f3ee22367d499eb36aab4b5500c054879c957e6b2"
+      },
+      "reference": {
+        "command": [
+          "iverilog",
+          "-g2012",
+          "-gstrict-expr-width",
+          "-tnull",
+          "-s",
+          "dut",
+          "part0.sv"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "compiler": {
+        "command": [
+          "../../../../target/release/synth-rs",
+          "-p",
+          "read_verilog part0.sv; synth -top dut"
+        ],
+        "exit_code": 1,
+        "stdout": "read_verilog: loaded 'part0.sv' (75 bytes)\n",
+        "stderr": "error: part0.sv:1:1: E_UNSUPPORTED: unsupported directive or macro, found \"`resetall\"\n"
+      },
+      "blocker": "resetall"
+    },
+    "ifdef": {
+      "inputs": {
+        "part0.sv": "3840c5ef026fb4fc69ed80f151e91c8d74c59e53e0feaa83a7b5c4214efa9010"
+      },
+      "reference": {
+        "command": [
+          "iverilog",
+          "-g2012",
+          "-gstrict-expr-width",
+          "-tnull",
+          "-s",
+          "dut",
+          "part0.sv"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "compiler": {
+        "command": [
+          "../../../../target/release/synth-rs",
+          "-p",
+          "read_verilog part0.sv; synth -top dut"
+        ],
+        "exit_code": 1,
+        "stdout": "read_verilog: loaded 'part0.sv' (85 bytes)\n",
+        "stderr": "error: part0.sv:1:1: E_UNSUPPORTED: unsupported directive or macro, found \"`ifdef\"\n"
+      },
+      "blocker": "ifdef"
+    },
+    "clog2": {
+      "inputs": {
+        "part0.sv": "72158c2912f81a94fcf19bb97b43e79879b5b3b9698776d5a9851e583cf39fe2"
+      },
+      "reference": {
+        "command": [
+          "iverilog",
+          "-g2012",
+          "-gstrict-expr-width",
+          "-tnull",
+          "-s",
+          "dut",
+          "part0.sv"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "compiler": {
+        "command": [
+          "../../../../target/release/synth-rs",
+          "-p",
+          "read_verilog part0.sv; synth -top dut"
+        ],
+        "exit_code": 1,
+        "stdout": "read_verilog: loaded 'part0.sv' (59 bytes)\n",
+        "stderr": "error: part0.sv:1:39: E_UNSUPPORTED: character outside the synthesis subset, found \"$\"\n"
+      },
+      "blocker": "clog2"
+    },
+    "always": {
+      "inputs": {
+        "part0.sv": "62cb2f18e5ce64291b5c75942330c4e0c8be7f58cd6b9016c8844235eea68f91"
+      },
+      "reference": {
+        "command": [
+          "iverilog",
+          "-g2012",
+          "-gstrict-expr-width",
+          "-tnull",
+          "-s",
+          "dut",
+          "part0.sv"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "compiler": {
+        "command": [
+          "../../../../target/release/synth-rs",
+          "-p",
+          "read_verilog part0.sv; synth -top dut"
+        ],
+        "exit_code": 1,
+        "stdout": "read_verilog: loaded 'part0.sv' (80 bytes)\n",
+        "stderr": "error: part0.sv:1:41: E_UNSUPPORTED: keyword outside the synthesis subset, found \"always\"\n"
+      },
+      "blocker": "always"
+    },
+    "multiple_sources": {
+      "inputs": {
+        "part0.sv": "ffa035d1187fa5edd001b1959545e51b94e74a1f69168da311b646a8a49621b5",
+        "part1.sv": "fc14cfb642a2f435283c583fa97a301d5c5ec5678217582624c93da5ab4d7892"
+      },
+      "reference": {
+        "command": [
+          "iverilog",
+          "-g2012",
+          "-gstrict-expr-width",
+          "-tnull",
+          "-s",
+          "dut",
+          "part0.sv",
+          "part1.sv"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "compiler": {
+        "command": [
+          "../../../../target/release/synth-rs",
+          "-p",
+          "read_verilog part0.sv; read_verilog part1.sv; synth -top dut"
+        ],
+        "exit_code": 1,
+        "stdout": "read_verilog: loaded 'part0.sv' (57 bytes)\n",
+        "stderr": "error: E_CLI: only one read_verilog is allowed per session\n"
+      },
+      "blocker": "multiple_sources"
+    },
+    "wire_logic": {
+      "inputs": {
+        "part0.sv": "a6e98b357e3447c2bf1cd830bfae7513a01dcc4105d142ab619582b6148dd29f"
+      },
+      "reference": {
+        "command": [
+          "iverilog",
+          "-g2012",
+          "-gstrict-expr-width",
+          "-tnull",
+          "-s",
+          "dut",
+          "part0.sv"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "compiler": {
+        "command": [
+          "../../../../target/release/synth-rs",
+          "-p",
+          "read_verilog part0.sv; synth -top dut"
+        ],
+        "exit_code": 1,
+        "stdout": "read_verilog: loaded 'part0.sv' (71 bytes)\n",
+        "stderr": "error: part0.sv:1:23: E_SYNTAX: expected identifier, found \"logic\"\n"
+      },
+      "blocker": "wire_logic"
+    },
+    "replication": {
+      "inputs": {
+        "part0.sv": "819f65ff356d2f8462b32ead7fe09384d4c3e9e358609998337b0f17f004ac32"
+      },
+      "reference": {
+        "command": [
+          "iverilog",
+          "-g2012",
+          "-gstrict-expr-width",
+          "-tnull",
+          "-s",
+          "dut",
+          "part0.sv"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "compiler": {
+        "command": [
+          "../../../../target/release/synth-rs",
+          "-p",
+          "read_verilog part0.sv; synth -top dut"
+        ],
+        "exit_code": 1,
+        "stdout": "read_verilog: loaded 'part0.sv' (66 bytes)\n",
+        "stderr": "error: part0.sv:1:51: E_UNSUPPORTED: replication is unsupported\n"
+      },
+      "blocker": "replication"
+    },
+    "division": {
+      "inputs": {
+        "part0.sv": "d1ebb018e60457c7453b674678a9f9223798d3cf8b4dae1802075a94c75f205c"
+      },
+      "reference": {
+        "command": [
+          "iverilog",
+          "-g2012",
+          "-gstrict-expr-width",
+          "-tnull",
+          "-s",
+          "dut",
+          "part0.sv"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "compiler": {
+        "command": [
+          "../../../../target/release/synth-rs",
+          "-p",
+          "read_verilog part0.sv; synth -top dut"
+        ],
+        "exit_code": 1,
+        "stdout": "read_verilog: loaded 'part0.sv' (48 bytes)\n",
+        "stderr": "error: part0.sv:1:35: E_UNSUPPORTED: unsupported operator or attribute, found \"/\"\n"
+      },
+      "blocker": "division"
+    },
+    "power": {
+      "inputs": {
+        "part0.sv": "b2e55363e4aafccf0afc265b3c948ca2066bc60a493645e73b9f8c126399efe0"
+      },
+      "reference": {
+        "command": [
+          "iverilog",
+          "-g2012",
+          "-gstrict-expr-width",
+          "-tnull",
+          "-s",
+          "dut",
+          "part0.sv"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "compiler": {
+        "command": [
+          "../../../../target/release/synth-rs",
+          "-p",
+          "read_verilog part0.sv; synth -top dut"
+        ],
+        "exit_code": 1,
+        "stdout": "read_verilog: loaded 'part0.sv' (49 bytes)\n",
+        "stderr": "error: part0.sv:1:35: E_UNSUPPORTED: unsupported operator or attribute, found \"**\"\n"
+      },
+      "blocker": "power"
+    },
+    "initializer": {
+      "inputs": {
+        "part0.sv": "7effb7ffc58a2cb9b643b2464fe2cf1b1038577f17dc82f02cc8dc22ece2dc3e"
+      },
+      "reference": {
+        "command": [
+          "iverilog",
+          "-g2012",
+          "-gstrict-expr-width",
+          "-tnull",
+          "-s",
+          "dut",
+          "part0.sv"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "compiler": {
+        "command": [
+          "../../../../target/release/synth-rs",
+          "-p",
+          "read_verilog part0.sv; synth -top dut"
+        ],
+        "exit_code": 1,
+        "stdout": "read_verilog: loaded 'part0.sv' (57 bytes)\n",
+        "stderr": "error: part0.sv:1:29: E_UNSUPPORTED: declaration initializers are unsupported\n"
+      },
+      "blocker": "initializer"
+    },
+    "error_task": {
+      "inputs": {
+        "part0.sv": "4deffd0481d918a9c4880e626225304d4036c91e82ba8483ed9dbbeeb8ba4757"
+      },
+      "reference": {
+        "command": [
+          "iverilog",
+          "-g2012",
+          "-gstrict-expr-width",
+          "-tnull",
+          "-s",
+          "dut",
+          "part0.sv"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "compiler": {
+        "command": [
+          "../../../../target/release/synth-rs",
+          "-p",
+          "read_verilog part0.sv; synth -top dut"
+        ],
+        "exit_code": 1,
+        "stdout": "read_verilog: loaded 'part0.sv' (49 bytes)\n",
+        "stderr": "error: part0.sv:1:20: E_UNSUPPORTED: character outside the synthesis subset, found \"$\"\n"
+      },
+      "blocker": "error_task"
+    }
+  },
+  "cases": {
+    "cc_onehot": {
+      "first": "clog2",
+      "variants": {
+        "default_clog2": {
+          "inputs": {
+            "part0.sv": "0216c5673bc170fd4a6b58f5f85a80f616aa41b5d8928b6f7ad6ec00a1d88947"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "cc_onehot",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top cc_onehot"
+            ],
+            "exit_code": 1,
+            "stdout": "read_verilog: loaded 'part0.sv' (1931 bytes)\n",
+            "stderr": "error: part0.sv:30:23: E_UNSUPPORTED: unsupported operator or attribute, found \"**\"\n"
+          },
+          "blocker": "power"
+        }
+      }
+    },
+    "cc_popcount": {
+      "first": "clog2",
+      "variants": {
+        "default_clog2": {
+          "inputs": {
+            "part0.sv": "4921e9e5914399160db08306ac3e82e0fb3065dae3d116759c37a3071f0a00a8"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "cc_popcount",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top cc_popcount"
+            ],
+            "exit_code": 1,
+            "stdout": "read_verilog: loaded 'part0.sv' (1637 bytes)\n",
+            "stderr": "error: part0.sv:31:5: E_UNSUPPORTED: character outside the synthesis subset, found \"$\"\n"
+          },
+          "blocker": "error_task"
+        }
+      }
+    },
+    "cc_edge_propagator_tx": {
+      "first": "always",
+      "variants": {
+        "clock_first_ff": {
+          "inputs": {
+            "part0.sv": "bfa1a2586eccb4d2d8d779ca7dfe376c8de3b66d89c56ab2d1cf5ad0becddee5"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "cc_edge_propagator_tx",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top cc_edge_propagator_tx"
+            ],
+            "exit_code": 0,
+            "stdout": "read_verilog: loaded 'part0.sv' (1347 bytes)\nsynth: validated word netlist for 'cc_edge_propagator_tx'\n",
+            "stderr": ""
+          },
+          "blocker": null
+        }
+      }
+    },
+    "lfsr": {
+      "first": "default_nettype",
+      "variants": {
+        "remove_default_nettype": {
+          "inputs": {
+            "part0.sv": "1e461b1b29255a187dfa2cfe2b2686f75669eba7d507b63709e4db3ca7e86a71"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "lfsr",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top lfsr"
+            ],
+            "exit_code": 1,
+            "stdout": "read_verilog: loaded 'part0.sv' (880 bytes)\n",
+            "stderr": "error: part0.sv:14:17: E_SYNTAX: expected identifier, found \"logic\"\n"
+          },
+          "blocker": "wire_logic"
+        },
+        "wire_only": {
+          "inputs": {
+            "part0.sv": "010db6afccd994c8e49749c6a50ceb36fd5b38c910edf86df6404b17805e851f"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "lfsr",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top lfsr"
+            ],
+            "exit_code": 1,
+            "stdout": "read_verilog: loaded 'part0.sv' (856 bytes)\n",
+            "stderr": "error: part0.sv:22:72: E_UNSUPPORTED: replication is unsupported\n"
+          },
+          "blocker": "replication"
+        },
+        "default_fill": {
+          "inputs": {
+            "part0.sv": "83d4142f0c98e8a262962bbf815df266ff1d006519f99fc36e364c741f75476a"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "lfsr",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top lfsr"
+            ],
+            "exit_code": 0,
+            "stdout": "read_verilog: loaded 'part0.sv' (843 bytes)\nsynth: validated word netlist for 'lfsr'\n",
+            "stderr": ""
+          },
+          "blocker": null
+        }
+      }
+    },
+    "sqrt_int": {
+      "first": "default_nettype",
+      "variants": {
+        "remove_default_nettype": {
+          "inputs": {
+            "part0.sv": "c2b7d2d86320a9deb1f1f4d4c160b8d114aab0894d42d406218ced0ec7f4cf94"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "sqrt_int",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": "part0.sv:28: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in 'test_res[9:0]').\npart0.sv:29: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in 'test_res[9:0]').\npart0.sv:30: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in 'q[7:0]').\npart0.sv:32: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in 'ac[9:0]').\n"
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top sqrt_int"
+            ],
+            "exit_code": 1,
+            "stdout": "read_verilog: loaded 'part0.sv' (2023 bytes)\n",
+            "stderr": "error: part0.sv:24:12: E_UNSUPPORTED: character outside the synthesis subset, found \"$\"\n"
+          },
+          "blocker": "clog2"
+        },
+        "wire_only": {
+          "inputs": {
+            "part0.sv": "101a2ff7d95c76e5928c381dfd2eadb55a3e4df7fbec63ad0de81d84ab47febd"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "sqrt_int",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": "part0.sv:28: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in 'test_res[9:0]').\npart0.sv:29: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in 'test_res[9:0]').\npart0.sv:30: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in 'q[7:0]').\npart0.sv:32: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in 'ac[9:0]').\n"
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top sqrt_int"
+            ],
+            "exit_code": 1,
+            "stdout": "read_verilog: loaded 'part0.sv' (2005 bytes)\n",
+            "stderr": "error: part0.sv:24:12: E_UNSUPPORTED: character outside the synthesis subset, found \"$\"\n"
+          },
+          "blocker": "clog2"
+        },
+        "default_clog2": {
+          "inputs": {
+            "part0.sv": "597420201c65b40fb7cdb0a1214d6df14042a8f85b5daeb96d5e7202c242b2ad"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "sqrt_int",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": "part0.sv:28: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in 'test_res[9:0]').\npart0.sv:29: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in 'test_res[9:0]').\npart0.sv:30: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in 'q[7:0]').\npart0.sv:32: sorry: constant selects in always_* processes are not fully supported (the process will be sensitive to all bits in 'ac[9:0]').\n"
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top sqrt_int"
+            ],
+            "exit_code": 1,
+            "stdout": "read_verilog: loaded 'part0.sv' (1994 bytes)\n",
+            "stderr": "error: part0.sv:43:31: E_UNSUPPORTED: replication is unsupported\n"
+          },
+          "blocker": "replication"
+        }
+      }
+    },
+    "bitmap_addr": {
+      "first": "default_nettype",
+      "variants": {
+        "remove_default_nettype": {
+          "inputs": {
+            "part0.sv": "73516d3330f4bfac9cb0dcecfe82c3286b67b6c7579c720b8ea6ffb292eea1ec"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "bitmap_addr",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top bitmap_addr"
+            ],
+            "exit_code": 1,
+            "stdout": "read_verilog: loaded 'part0.sv' (1715 bytes)\n",
+            "stderr": "error: part0.sv:15:17: E_SYNTAX: expected identifier, found \"logic\"\n"
+          },
+          "blocker": "wire_logic"
+        },
+        "wire_only": {
+          "inputs": {
+            "part0.sv": "bba08fd5d60843d0ae3accf6b02bc578bdb287060180d7a23f0b5e4d5421afea"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "bitmap_addr",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top bitmap_addr"
+            ],
+            "exit_code": 0,
+            "stdout": "read_verilog: loaded 'part0.sv' (1673 bytes)\nsynth: validated word netlist for 'bitmap_addr'\n",
+            "stderr": ""
+          },
+          "blocker": null
+        }
+      }
+    },
+    "uart_baud": {
+      "first": "default_nettype",
+      "variants": {
+        "remove_default_nettype": {
+          "inputs": {
+            "part0.sv": "582f6587bf5ad3d78f6e39351e9f33bd4e5cb06f8165a719056348d6bfaa0a2f"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "uart_baud",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top uart_baud"
+            ],
+            "exit_code": 1,
+            "stdout": "read_verilog: loaded 'part0.sv' (1058 bytes)\n",
+            "stderr": "error: part0.sv:15:17: E_SYNTAX: expected identifier, found \"logic\"\n"
+          },
+          "blocker": "wire_logic"
+        },
+        "wire_only": {
+          "inputs": {
+            "part0.sv": "cf99282e2bad95932dc553660a91cf038247066d7939de690424236dc222e93e"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "uart_baud",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top uart_baud"
+            ],
+            "exit_code": 1,
+            "stdout": "read_verilog: loaded 'part0.sv' (1046 bytes)\n",
+            "stderr": "error: part0.sv:29:28: E_UNSUPPORTED: replication is unsupported\n"
+          },
+          "blocker": "replication"
+        },
+        "default_fill": {
+          "inputs": {
+            "part0.sv": "a133f8d4448176924c456bee614fbcd75efc33cb0b87df17ab198db6ef22a3ac"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "uart_baud",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top uart_baud"
+            ],
+            "exit_code": 0,
+            "stdout": "read_verilog: loaded 'part0.sv' (1028 bytes)\nsynth: validated word netlist for 'uart_baud'\n",
+            "stderr": ""
+          },
+          "blocker": null
+        }
+      }
+    },
+    "display_480p": {
+      "first": "default_nettype",
+      "variants": {
+        "remove_default_nettype": {
+          "inputs": {
+            "part0.sv": "6917d90ad0bb3d91c161d8440d7ce6083dca293f1ec3608972782388db686dbc"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "display_480p",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top display_480p"
+            ],
+            "exit_code": 1,
+            "stdout": "read_verilog: loaded 'part0.sv' (3473 bytes)\n",
+            "stderr": "error: part0.sv:21:17: E_SYNTAX: expected identifier, found \"logic\"\n"
+          },
+          "blocker": "wire_logic"
+        },
+        "wire_only": {
+          "inputs": {
+            "part0.sv": "eb3bd9156639cd71be2c6ff33da8b35c04534725163aa7eda96c8fd98411ff13"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "display_480p",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top display_480p"
+            ],
+            "exit_code": 0,
+            "stdout": "read_verilog: loaded 'part0.sv' (3461 bytes)\nsynth: validated word netlist for 'display_480p'\n",
+            "stderr": ""
+          },
+          "blocker": null
+        }
+      }
+    },
+    "priority_encoder": {
+      "first": "resetall",
+      "variants": {
+        "remove_resetall": {
+          "inputs": {
+            "part0.sv": "eadb88e647ee780731472a1bf16120d726e4717e8b2b3a2e7b0d9622d22fa123"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "priority_encoder",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top priority_encoder"
+            ],
+            "exit_code": 1,
+            "stdout": "read_verilog: loaded 'part0.sv' (3235 bytes)\n",
+            "stderr": "error: part0.sv:29:1: E_UNSUPPORTED: unsupported directive or macro, found \"`default_nettype\"\n"
+          },
+          "blocker": "default_nettype"
+        },
+        "remove_default_nettype": {
+          "inputs": {
+            "part0.sv": "283c2d1b8510cee01150506a4a91cf841b4cb7d6f0494bd2bfb9fc613fc01b01"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "priority_encoder",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top priority_encoder"
+            ],
+            "exit_code": 1,
+            "stdout": "read_verilog: loaded 'part0.sv' (3214 bytes)\n",
+            "stderr": "error: part0.sv:43:18: E_UNSUPPORTED: character outside the synthesis subset, found \"$\"\n"
+          },
+          "blocker": "clog2"
+        }
+      }
+    },
+    "arbiter": {
+      "first": "multiple_sources",
+      "variants": {
+        "join_files": {
+          "inputs": {
+            "part0.sv": "86d069e75254ff0ea03d8fe9f4ac32ed805d8972c0ee10e409de7503350a3ecb"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "arbiter",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top arbiter"
+            ],
+            "exit_code": 1,
+            "stdout": "read_verilog: loaded 'part0.sv' (8247 bytes)\n",
+            "stderr": "error: part0.sv:27:1: E_UNSUPPORTED: unsupported directive or macro, found \"`resetall\"\n"
+          },
+          "blocker": "resetall"
+        },
+        "remove_resetall": {
+          "inputs": {
+            "part0.sv": "1d292968a10650871ce80426f463cc02be32b302f0af72b2d391564ae866859d"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "arbiter",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top arbiter"
+            ],
+            "exit_code": 1,
+            "stdout": "read_verilog: loaded 'part0.sv' (8211 bytes)\n",
+            "stderr": "error: part0.sv:29:1: E_UNSUPPORTED: unsupported directive or macro, found \"`default_nettype\"\n"
+          },
+          "blocker": "default_nettype"
+        },
+        "remove_default_nettype": {
+          "inputs": {
+            "part0.sv": "98fd9e4711d0cb152bde0f1449b2eb52a06d59a44b5628106c31a98f0003cd5e"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "arbiter",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top arbiter"
+            ],
+            "exit_code": 1,
+            "stdout": "read_verilog: loaded 'part0.sv' (8169 bytes)\n",
+            "stderr": "error: part0.sv:43:18: E_UNSUPPORTED: character outside the synthesis subset, found \"$\"\n"
+          },
+          "blocker": "clog2"
+        }
+      }
+    },
+    "axis_register": {
+      "first": "resetall",
+      "variants": {
+        "remove_resetall": {
+          "inputs": {
+            "part0.sv": "aeabee6b34756468d130572a32820d6433c447276c55982976ae4eee6fe01e59"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "axis_register",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top axis_register"
+            ],
+            "exit_code": 1,
+            "stdout": "read_verilog: loaded 'part0.sv' (10280 bytes)\n",
+            "stderr": "error: part0.sv:29:1: E_UNSUPPORTED: unsupported directive or macro, found \"`default_nettype\"\n"
+          },
+          "blocker": "default_nettype"
+        },
+        "remove_default_nettype": {
+          "inputs": {
+            "part0.sv": "8972738e39d91fe169c24bf4c5875bd87b4c2edabfc393ff05ac67ae656f8772"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "axis_register",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top axis_register"
+            ],
+            "exit_code": 1,
+            "stdout": "read_verilog: loaded 'part0.sv' (10259 bytes)\n",
+            "stderr": "error: part0.sv:41:43: E_UNSUPPORTED: unsupported operator or attribute, found \"/\"\n"
+          },
+          "blocker": "division"
+        }
+      }
+    },
+    "axis_srl_fifo": {
+      "first": "resetall",
+      "variants": {
+        "remove_resetall": {
+          "inputs": {
+            "part0.sv": "f41f96bf73733ff0fe7d124f52b434e653a906591983b5ab86bcb5261620a372"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "axis_srl_fifo",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top axis_srl_fifo"
+            ],
+            "exit_code": 1,
+            "stdout": "read_verilog: loaded 'part0.sv' (5997 bytes)\n",
+            "stderr": "error: part0.sv:29:1: E_UNSUPPORTED: unsupported directive or macro, found \"`default_nettype\"\n"
+          },
+          "blocker": "default_nettype"
+        },
+        "remove_default_nettype": {
+          "inputs": {
+            "part0.sv": "69ebc2686907819e2d7f9306984821e7b18fc866144baeec95ab6b5514b950c4"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "axis_srl_fifo",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top axis_srl_fifo"
+            ],
+            "exit_code": 1,
+            "stdout": "read_verilog: loaded 'part0.sv' (5976 bytes)\n",
+            "stderr": "error: part0.sv:41:43: E_UNSUPPORTED: unsupported operator or attribute, found \"/\"\n"
+          },
+          "blocker": "division"
+        }
+      }
+    },
+    "uart_tx": {
+      "first": "always",
+      "variants": {
+        "clocked_ff": {
+          "inputs": {
+            "part0.sv": "1cafa13f1c1f975519f6276f3d29984922afeb550f28e6a1eda243dbabd666a2"
+          },
+          "reference": {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-tnull",
+              "-s",
+              "uart_tx",
+              "part0.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "compiler": {
+            "command": [
+              "../../../../target/release/synth-rs",
+              "-p",
+              "read_verilog part0.sv; synth -top uart_tx"
+            ],
+            "exit_code": 1,
+            "stdout": "read_verilog: loaded 'part0.sv' (3080 bytes)\n",
+            "stderr": "error: part0.sv:63:23: E_UNSUPPORTED: declaration initializers are unsupported\n"
+          },
+          "blocker": "initializer"
+        }
+      }
+    },
+    "picorv32": {
+      "first": "ifdef",
+      "variants": {}
+    }
+  },
+  "first_counts": {
+    "default_nettype": 5,
+    "resetall": 3,
+    "clog2": 2,
+    "always": 2,
+    "multiple_sources": 1,
+    "ifdef": 1
+  }
+}

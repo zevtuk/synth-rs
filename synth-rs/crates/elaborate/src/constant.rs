@@ -28,7 +28,9 @@ impl Constant {
         self.ty
     }
     pub fn bits(&self) -> String {
-        format!("{:0w$b}", self.raw, w = self.ty.width as usize)
+        // MAX_WIDTH exceeds the formatter's u16 padding limit.
+        let bits = self.raw.to_str_radix(2);
+        "0".repeat(self.ty.width as usize - bits.len()) + &bits
     }
     pub fn integer(&self) -> BigInt {
         let n = BigInt::from(self.raw.clone());

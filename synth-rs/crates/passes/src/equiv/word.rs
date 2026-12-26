@@ -35,6 +35,14 @@ pub(crate) fn verify(
             }
         )
     });
+    // Full-width reference rows and shrinking production rows can obscure
+    // multiplier matches. Try signature-guided decisions after structural
+    // ones. Both use the same complete miter and the same CDCL budget.
+    boundary.simulation_probes = word
+        .module
+        .cells
+        .iter()
+        .any(|c| matches!(c.kind, C::Binary { op: B::Mul, .. }));
     stats::verify("bitblast", Ok(boundary), limits)
 }
 
@@ -411,6 +419,66 @@ mod tag_tests;
 mod tests {
     use super::*;
     use ir::{Direction::*, Edge, WordBuilder};
+
+    #[test]
+    fn multiplier_probes_preserve_hidden_obligations_and_limits() {
+        let src = "module m(input signed [3:0] x,y, output z);
+            wire [7:0] product; assign product=x*y; assign z=product[0]; endmodule";
+        let word = elaborate::elaborate(&sv_frontend::parse(src).unwrap()).unwrap();
+        let order = word.validate().unwrap();
+        let pass = crate::BitLowerPass::default();
+        let (bits, mut wires) = pass.candidate_for_test(&word);
+        let stats = verify(&word, &order, &bits, &wires, Limits::default()).unwrap();
+        assert_eq!(
+            stats.observables,
+            1 + wires.values().map(Vec::len).sum::<usize>()
+        );
+        let err = verify(
+            &word,
+            &order,
+            &bits,
+            &wires,
+            Limits {
+                max_decisions: 1,
+                ..Limits::default()
+            },
+        )
+        .unwrap_err();
+        assert_eq!(err.code, "E_LIMIT");
+
+        // Leave the circuit and its only observable port untouched.
+        let product = word
+            .module
+            .signals
+            .iter()
+            .find(|s| s.name == "product")
+            .unwrap();
+        wires.get_mut(&product.id).unwrap().swap(5, 6);
+        let err = verify(&word, &order, &bits, &wires, Limits::default()).unwrap_err();
+        assert_eq!(err.code, "E_EQUIV");
+        assert!(err.message.contains("SAT counterexample") && err.message.contains("Signal("));
+        assert!(!err.message.contains("Output("));
+    }
+
+    #[test]
+    #[ignore = "wide multiplier SAT regression"]
+    fn signed_wide_product_proves_under_default_limits() {
+        let src = "module m(input signed [15:0] x,y, output [23:0] z);
+            assign z=x*y; endmodule";
+        let word = elaborate::elaborate(&sv_frontend::parse(src).unwrap()).unwrap();
+        let (_, stats) = crate::bitblast(&word).unwrap();
+        assert_eq!(stats.proof_stats.limits, Limits::default());
+        assert_eq!(stats.proof_stats.sources, 32);
+        assert_eq!(
+            stats.proof_stats.observables,
+            24 + word
+                .module
+                .signals
+                .iter()
+                .map(|s| s.width as usize)
+                .sum::<usize>()
+        );
+    }
 
     #[test]
     fn hidden_signal_and_state_faults_block_lowering() {

@@ -34,6 +34,9 @@ pub type FileItem<'a> = Spanned<FileItemKind<'a>>;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FileItemKind<'a> {
     Timescale(&'a str),
+    DefaultNettypeNone,
+    DefaultNettypeWire,
+    ResetAll,
     Module(ModuleDecl<'a>),
     Parameter(ParamDecl<'a>),
 }
@@ -141,6 +144,8 @@ pub enum AlwaysKind<'a> {
     Ff {
         edge: Spanned<Edge>,
         sensitivity: Expr<'a>,
+        /// Second event in source order. The outer guard identifies which
+        /// event is the asynchronous reset during elaboration.
         async_reset: Option<Box<AsyncEvent<'a>>>,
     },
 }
@@ -247,6 +252,7 @@ pub enum ExprKind<'a> {
     Literal(Literal<'a>),
     Ident(&'a str),
     Paren(Box<Expr<'a>>),
+    Clog2(Box<Expr<'a>>),
     Unary {
         op: Spanned<UnaryOp>,
         operand: Box<Expr<'a>>,
@@ -262,6 +268,10 @@ pub enum ExprKind<'a> {
         else_expr: Box<Expr<'a>>,
     },
     Concat(Vec<Expr<'a>>),
+    Replicate {
+        count: Box<Expr<'a>>,
+        body: Box<Expr<'a>>,
+    },
     Select {
         value: Box<Expr<'a>>,
         select: Spanned<SelectKind<'a>>,

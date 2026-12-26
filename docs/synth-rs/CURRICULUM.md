@@ -785,6 +785,31 @@ each. Check counterexample replay, limits, mapping and simulation.
 compare outputs and investigate short-clause overhead with alternating
 trials. Archive the measurements and reconstruct the comparison offline.
 
+### Phase 2 · M12 external RTL compatibility
+
+[M12.1–2](M12.md) establish the selection criteria, evidence contract
+and version-pinned corpus. Verify upstream provenance, licenses,
+ordered file dependencies and reference elaboration. Distinguish
+native results, smoke tests and adapted inputs.
+
+[M12.3–4](M12.md#m123--native-compatibility-baseline) measure the
+unmodified native flow, check successful mappings and reduce blockers.
+Compare the first observed diagnostics with results after isolated
+source edits. Maintain separate counts for smoke tests and adapted RTL.
+
+[M12.5–6](M12.md#m125--directives-and-multiple-files) add file directives,
+ordered source loading, explicit wire types and constant replication.
+Measure the unmodified corpus again after each step.
+[M12.7–8](M12.md#m127--clocked-processes-and-constant-expressions)
+handle legacy clocked processes, reset order and constant `$clog2`.
+Recover the bitmap multiplier proof under the original limits and
+require all nine native mappings.
+
+[M12.9–10](M12.md#m129--independent-verification) verify all nine
+mappings with self-checking simulations and independent Yosys queries.
+Seven count toward the six-design target. Record bounded assumptions
+and preserve the 96-trial [regression handoff](M12.md#m1210--regression-and-handoff).
+
 ## 6. Rust architecture and crate responsibilities
 
 Only the workspace location (`synth-rs/Cargo.toml`), crate names, and binary

@@ -157,12 +157,92 @@ impl Scope {
         self.analyze(expr, None)?.require_constant()
     }
 
+    fn replication_count(&self, count: &Expr<'_>) -> Result<u32> {
+        let times = self.eval(count)?.integer();
+        if times <= 0.into() {
+            return Err(Error::at(
+                "E_WIDTH",
+                &count.span,
+                "replication count must be positive",
+            ));
+        }
+        times.to_u32().ok_or_else(|| limit(&count.span))
+    }
+
+    fn infer_select<'a>(
+        &self,
+        input: TypedExpr<'a>,
+        select: &'a sv_frontend::ast::Spanned<SelectKind<'a>>,
+        dimensions: &mut Vec<PackedRange>,
+        operands: &mut Vec<TypedExpr<'a>>,
+        selection: &mut Option<Selection>,
+    ) -> Result<Type> {
+        let Some((&range, rest)) = input.dimensions.split_first() else {
+            return Err(Error::at(
+                "E_WIDTH",
+                &select.span,
+                "select requires a packed dimension",
+            ));
+        };
+        let count = range.size(&select.span)?;
+        let stride = input.ty.width / count;
+        *dimensions = rest.to_vec();
+        operands.push(input);
+        let (first, second, ascending) = match &select.kind {
+            SelectKind::Bit(index) => (index, None, Some(true)),
+            SelectKind::Part { left, right } => (left, Some(right), None),
+            SelectKind::Indexed {
+                base,
+                ascending,
+                width,
+            } => (base, Some(width), Some(*ascending)),
+        };
+        operands.push(self.analyze(first, None)?);
+        let base = operands[1].index()?;
+        let second = if let Some(arg) = second {
+            let arg = self.analyze(arg, None)?;
+            let n = arg.index()?.ok_or_else(|| {
+                Error::at(
+                    "E_WIDTH",
+                    &arg.expr.span,
+                    "select bound or width must be constant",
+                )
+            })?;
+            operands.push(arg);
+            Some(n)
+        } else {
+            None
+        };
+        let (len, offset) = select_range(range, base, second, ascending, &select.span)?;
+        *selection = Some(match offset {
+            Some(index) => Selection::Static {
+                lsb: index * stride,
+            },
+            None => Selection::Dynamic {
+                range,
+                stride,
+                ascending: ascending.unwrap_or(true),
+            },
+        });
+        Ok(Type {
+            width: len * stride,
+            signed: false,
+        })
+    }
+
     pub(crate) fn infer<'a>(&self, expr: &'a Expr<'a>) -> Result<TypedExpr<'a>> {
         let mut operands = vec![];
         let mut constant = None;
         let mut dimensions = Vec::new();
         let mut selection = None;
         let natural = match &expr.kind {
+            E::Clog2(arg) => {
+                // SV interprets the self-determined argument as unsigned.
+                let n = self.eval(arg)?.raw;
+                let bits = if n.is_zero() { 0 } else { (n - 1u8).bits() };
+                constant = Some(Constant::new(bits.into(), Type::INT));
+                Type::INT
+            }
             E::Literal(l) => {
                 let value = Constant::literal(*l, &expr.span)?;
                 let ty = value.ty();
@@ -216,6 +296,11 @@ impl Scope {
                 operands.push(self.infer(else_expr)?);
                 operands[1].natural.common(operands[2].natural)
             }
+            E::Replicate { count, body } => {
+                let times = self.replication_count(count)?;
+                operands.push(self.infer(body)?);
+                repeated_type(times, operands[0].natural.width, &expr.span)?
+            }
             E::Concat(items) => {
                 let mut width = 0u32;
                 for item in items {
@@ -243,57 +328,13 @@ impl Scope {
             }
             E::Select { value, select } => {
                 let input = self.analyze(value, None)?;
-                let Some((&range, rest)) = input.dimensions.split_first() else {
-                    return Err(Error::at(
-                        "E_WIDTH",
-                        &select.span,
-                        "select requires a packed dimension",
-                    ));
-                };
-                let count = range.size(&select.span)?;
-                let stride = input.ty.width / count;
-                dimensions = rest.to_vec();
-                operands.push(input);
-                let (first, second, ascending) = match &select.kind {
-                    SelectKind::Bit(index) => (index, None, Some(true)),
-                    SelectKind::Part { left, right } => (left, Some(right), None),
-                    SelectKind::Indexed {
-                        base,
-                        ascending,
-                        width,
-                    } => (base, Some(width), Some(*ascending)),
-                };
-                operands.push(self.analyze(first, None)?);
-                let base = operands[1].index()?;
-                let second = if let Some(arg) = second {
-                    let arg = self.analyze(arg, None)?;
-                    let n = arg.index()?.ok_or_else(|| {
-                        Error::at(
-                            "E_WIDTH",
-                            &arg.expr.span,
-                            "select bound or width must be constant",
-                        )
-                    })?;
-                    operands.push(arg);
-                    Some(n)
-                } else {
-                    None
-                };
-                let (len, offset) = select_range(range, base, second, ascending, &select.span)?;
-                selection = Some(match offset {
-                    Some(index) => Selection::Static {
-                        lsb: index * stride,
-                    },
-                    None => Selection::Dynamic {
-                        range,
-                        stride,
-                        ascending: ascending.unwrap_or(true),
-                    },
-                });
-                Type {
-                    width: len * stride,
-                    signed: false,
-                }
+                self.infer_select(
+                    input,
+                    select,
+                    &mut dimensions,
+                    &mut operands,
+                    &mut selection,
+                )?
             }
         };
         // Unsized integers cannot supply the width of a concatenation
@@ -323,6 +364,15 @@ impl Scope {
             conversions: vec![],
         })
     }
+}
+
+fn repeated_type(times: u32, part: u32, span: &SourceSpan) -> Result<Type> {
+    let width = times.checked_mul(part).ok_or_else(|| limit(span))?;
+    Type {
+        width,
+        signed: false,
+    }
+    .checked(span)
 }
 
 // Return a count of elements and an optional offset from the right bound.
@@ -357,6 +407,12 @@ fn select_range(
 }
 
 impl TypedExpr<'_> {
+    // Only the body is a data operand. Its self-determined width divides
+    // the checked natural width exactly, before any destination conversion.
+    pub(crate) fn repetitions(&self) -> u32 {
+        self.natural.width / self.operands[0].natural.width
+    }
+
     pub(crate) fn require_constant(self) -> Result<Constant> {
         self.constant
             .ok_or_else(|| Error::at("E_PARAM", &self.expr.span, "expected a constant expression"))
@@ -384,7 +440,7 @@ impl TypedExpr<'_> {
         };
         let children = &mut self.operands;
         match &self.expr.kind {
-            E::Ident(_) | E::Literal(_) | E::Select { .. } => {}
+            E::Ident(_) | E::Literal(_) | E::Clog2(_) | E::Select { .. } => {}
             E::Paren(_) | E::Unary { .. } => {
                 if matches!(&self.expr.kind,E::Unary{op,..} if predicate(op.kind)) {
                     children[0].resolve(None, false);
@@ -423,7 +479,7 @@ impl TypedExpr<'_> {
                 children[1].resolve(Some(common), false);
                 children[2].resolve(Some(common), false);
             }
-            E::Concat(_) => {
+            E::Concat(_) | E::Replicate { .. } => {
                 for c in children {
                     c.resolve(None, false);
                 }
@@ -471,13 +527,32 @@ impl TypedExpr<'_> {
         let get = |i: usize| self.operands[i].constant.as_ref();
         let ty = self.operation;
         match &self.expr.kind {
-            E::Ident(_) | E::Literal(_) => self.constant.take(),
+            E::Ident(_) | E::Literal(_) | E::Clog2(_) => self.constant.take(),
             E::Paren(_) => get(0).cloned(),
             E::Unary { op, .. } => Some(get(0)?.unary(op.kind, ty)),
             E::Binary { op, .. } => Some(get(0)?.binary(op.kind, get(1)?, ty)),
             E::Ternary { .. } => {
                 let (cond, t, f) = (get(0)?, get(1)?, get(2)?);
                 Some(if cond.truth() { t } else { f }.clone())
+            }
+            E::Replicate { .. } => {
+                let part = get(0)?;
+                // Double the block at each step to avoid quadratic shifts.
+                let mut raw = BigUint::zero();
+                let mut block = part.raw.clone();
+                let mut width = part.ty.width;
+                let mut n = self.repetitions();
+                while n > 0 {
+                    if n & 1 != 0 {
+                        raw = (raw << width) | &block;
+                    }
+                    n >>= 1;
+                    if n > 0 {
+                        block |= &block << width;
+                        width *= 2;
+                    }
+                }
+                Some(Constant::new(raw, ty))
             }
             E::Concat(_) => {
                 let mut raw = BigUint::zero();

@@ -138,8 +138,10 @@ mod tests {
     #[test]
     fn failed_recoding_preserves_state_boundary() {
         let mut design = Design {
-            filename: Some("fsm.sv".into()),
-            source: Some(include_str!("../../../examples/fsm.sv").into()),
+            sources: vec![(
+                "fsm.sv".into(),
+                include_str!("../../../examples/fsm.sv").into(),
+            )],
             ..Design::default()
         };
         let limits = design.limits;

@@ -25,7 +25,10 @@ empty range at the end of the source.
   [lexer.rs](src/lexer.rs).
 - The timescale directive used in the AND gate example is preserved as
   one token with two time values separated by a slash. Each accepts
-  1, 10 or 100 and s, ms, us, ns, ps or fs. Other directives, macros,
+  1, 10 or 100 and s, ms, us, ns, ps or fs. The file parser also preserves
+  `` `default_nettype none ``, `` `default_nettype wire `` and `` `resetall ``
+  between declarations. All nets require declarations in every mode.
+  Other directives, macros,
   escaped identifiers, strings and system tasks are unsupported.
 
 Lexing returns the first diagnostic with its source span. Malformed tokens
@@ -38,8 +41,9 @@ overflow uses `E_LIMIT`. The parser checks the context of tokens such as `#` and
 `SourceFile`. Identifiers and literal parts borrow the input string.
 Each syntax node carries a span directly or through `Spanned<T>`.
 Declaration dimensions, parameter values, generate conditions and process
-bodies remain syntax. The type for a clocked process records a clock edge,
-its sensitivity expression and an optional asynchronous reset event. The file parser populates the subset described below.
+bodies remain syntax. Clocked processes retain events in source
+order. The optional second event uses the historical `async_reset`
+field. Elaboration identifies the reset from the guard.
 
 ## Expressions (M1.4)
 
@@ -77,7 +81,13 @@ A unary operator takes a primary, so write `!(!a)` for nested negation.
 | Conditional | `? :` |
 
 Only identifiers can start select chains. A part-select ends the chain.
-Calls, hierarchical references, replication, division, remainder, power
+Replication `{count{expr, ...}}` is an expression with a concatenation
+body. Elaboration requires a positive constant count and definite-width
+members. Zero repetitions, even within a concatenation, are outside the
+subset. Replication cannot be an assignment target.
+The only supported system function is `$clog2(expression)`. Its argument
+must be constant at elaboration. Other calls, hierarchical references,
+division, remainder, power
 and four-state operators are outside this subset. Expression trees are
 limited to 64 levels including leaves, parentheses and selections.
 Exceeding the limit reports `E_LIMIT`.
@@ -125,7 +135,7 @@ the given path. `parse(source)` uses `<input>`. The root covers the full input,
 including surrounding comments and whitespace.
 
 ```text
-file       = { timescale | parameters | module }
+file       = { timescale | default_nettype | resetall | parameters | module }
 module     = "module" identifier [ header ] [ ports ] ";" { item | region } "endmodule"
 header     = "#" "(" [ [ param_kw ] param_group { "," param_kw param_group } ] ")"
 ports      = "(" [ port_group { "," port_group } ] ")"
@@ -134,9 +144,9 @@ item       = instance | conditional | loop | "genvar" names ";"
            | parameters | net_kind [ sign ] { range } net_names ";"
            | "assign" target "=" expression ";"
            | "always_comb" statement
-           | "always_ff" "@" "(" edge expression [ ( "or" | "," ) edge identifier ] ")" statement
+           | ( "always_ff" | "always" ) "@" "(" edge expression [ ( "or" | "," ) edge identifier ] ")" statement
 edge       = "posedge" | "negedge"
-net_kind   = "wire" | "reg" | "logic"
+net_kind   = "wire" [ "logic" ] | "reg" | "logic"
 sign       = "signed" | "unsigned"
 range      = "[" expression ":" expression "]"
 names      = identifier { "," identifier }
@@ -154,9 +164,11 @@ prefix in its span. Subsequent nodes start at their own name and inherit the
 group's type and direction. Packed dimensions keep their original spans.
 Clock expressions remain unresolved until elaboration.
 
-A second edge is reserved for asynchronous reset and requires an outer
-`if`, optionally wrapped in single-statement blocks. Elaboration checks
-its guard, polarity, direct input source and assigned constants.
+Both clocked forms require the same edge list and nonblocking writes.
+A two-edge process requires an outer reset `if`, optionally wrapped
+in single-statement blocks. Either event may come first. Elaboration
+checks the guard, polarity, distinct direct inputs and assigned
+constants. Wildcard and level-sensitive legacy processes are unsupported.
 One unpacked range is allowed on a module-level `logic` or `reg` declarator
 for the [synchronous memory subset](../elaborate/README.md#synchronous-arrays-m7).
 Non-ANSI ports, unpacked ports or wires, declaration initializers, additional

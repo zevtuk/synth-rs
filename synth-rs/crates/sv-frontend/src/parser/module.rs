@@ -22,17 +22,20 @@ impl<'a> Parser<'a> {
                         });
                     }
                 }
-                _ if self.peek().kind == TokenKind::Timescale => {
-                    let token = self.bump();
-                    items.push(Spanned {
-                        span: token.span,
-                        kind: FileItemKind::Timescale(token.text),
-                    });
-                }
                 _ => {
-                    return Err(
-                        self.expected("module, parameter, localparam or timescale directive")
-                    )
+                    let kind = match self.peek().kind {
+                        TokenKind::Timescale => FileItemKind::Timescale(self.peek().text),
+                        TokenKind::DefaultNettypeNone => FileItemKind::DefaultNettypeNone,
+                        TokenKind::DefaultNettypeWire => FileItemKind::DefaultNettypeWire,
+                        TokenKind::ResetAll => FileItemKind::ResetAll,
+                        _ => {
+                            return Err(self.expected("module, parameter, localparam or directive"))
+                        }
+                    };
+                    items.push(Spanned {
+                        span: self.bump().span,
+                        kind,
+                    });
                 }
             }
         }
@@ -128,7 +131,7 @@ impl<'a> Parser<'a> {
                     kind: ModuleItemKind::Assign(assign),
                 });
             }
-            "always_ff" | "always_comb" => {
+            "always" | "always_ff" | "always_comb" => {
                 let process = self.process()?;
                 items.push(Spanned {
                     span: process.span.clone(),

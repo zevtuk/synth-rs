@@ -181,6 +181,12 @@ impl<'a> Parser<'a> {
                 self.node(start, ExprKind::Literal(literal), 1)
             }
             TokenKind::Ident => self.identifier(start, depth),
+            _ if self.eat("$clog2") => {
+                self.expect("(")?;
+                let arg = self.binding_power(1, depth + 1)?;
+                self.expect(")")?;
+                self.node(start, ExprKind::Clog2(Box::new(arg.expr)), arg.height + 1)
+            }
             _ if self.eat("(") => {
                 let inner = self.binding_power(1, depth + 1)?;
                 self.expect(")")?;
@@ -191,28 +197,43 @@ impl<'a> Parser<'a> {
                 )
             }
             _ if self.eat("{") => {
-                let mut items = Vec::new();
-                let mut height = 0;
-                loop {
-                    let member = self.binding_power(1, depth + 1)?;
-                    height = height.max(member.height);
-                    items.push(member.expr);
-                    if !self.eat(",") {
-                        break;
-                    }
-                }
+                let first = self.binding_power(1, depth + 1)?;
                 if self.peek().text == "{" {
-                    return Err(ParseError::new(
-                        ErrorCode::Unsupported,
-                        self.peek().span.clone(),
-                        "replication is unsupported",
-                    ));
+                    let inner = self.bump().span;
+                    let member = self.binding_power(1, depth + 2)?;
+                    let body = self.concat(inner, member, depth + 1)?;
+                    self.expect("}")?;
+                    self.node(
+                        start,
+                        ExprKind::Replicate {
+                            count: Box::new(first.expr),
+                            body: Box::new(body.expr),
+                        },
+                        first.height.max(body.height) + 1,
+                    )
+                } else {
+                    self.concat(start, first, depth)
                 }
-                self.expect("}")?;
-                self.node(start, ExprKind::Concat(items), height + 1)
             }
             _ => Err(self.expected("a primary expression")),
         }
+    }
+
+    fn concat(
+        &mut self,
+        start: SourceSpan,
+        first: Parsed<'a>,
+        depth: usize,
+    ) -> Result<Parsed<'a>, ParseError> {
+        let mut items = vec![first.expr];
+        let mut height = first.height;
+        while self.eat(",") {
+            let member = self.binding_power(1, depth + 1)?;
+            height = height.max(member.height);
+            items.push(member.expr);
+        }
+        self.expect("}")?;
+        self.node(start, ExprKind::Concat(items), height + 1)
     }
 
     fn identifier(&mut self, start: SourceSpan, depth: usize) -> Result<Parsed<'a>, ParseError> {

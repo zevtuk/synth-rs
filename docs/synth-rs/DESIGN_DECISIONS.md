@@ -1,4 +1,4 @@
-# Design decisions through M11.10
+# Design decisions through M12
 
 [Resume guide](RESUME.md) · [M3 completion](M3_REMAINING.md) · [Curriculum](CURRICULUM.md) · [IR contract](IR_SPEC.md)
 
@@ -864,7 +864,49 @@ watch loop checks the partner table only for learned clauses. This
 reduced measured overhead on the short-clause stream test. Archived
 logs and the offline audit cover the ordinary and profiled flows.
 
-## 14. Rules for extensions
+## 14. M12 · External RTL compatibility
+
+Freeze [17 upstream tops](M12.md#m122--frozen-corpus) before measuring
+native support. Pin Git revisions and verify every RTL file and notice
+against its SHA-256. Use the same file order, explicit top and default
+parameters for each reference run. Track separately any later wrappers,
+specializations, preprocessing or source edits. The two one-bit Gray
+converters are smoke tests. Reference elaboration alone establishes
+no native acceptance, functional correctness or mapping result.
+
+[M12.3–4](M12.md#m123--native-compatibility-baseline) run all
+17 tops through the unchanged release CLI. Keep the full first
+diagnostic and last completed command. Three native designs pass
+the required proofs and exhaustive two-state simulation, including
+two smoke tests. Keep cumulative source edits confined to separate
+word-level probes. Prioritize the observed directive forms, port
+declarations and replication based on the measured blockers.
+
+[M12.5–6](M12.md#m125--directives-and-multiple-files) combine parsed
+file items into one ordered compilation unit. Preserve each declaration’s
+own path and span. The supported directives do not introduce implicit
+nets or timing behavior. Freeze inputs after synthesis to keep active
+proofs tied to the loaded RTL. Treat `wire logic` as a net. Lower positive
+constant replication through existing unsigned concatenation after a
+checked width product. An unknown bitblast proof still blocks mapping.
+
+[M12.7–8](M12.md#m127--clocked-processes-and-constant-expressions)
+use the existing register checks for legacy clocked processes. Resolve
+the reset by its guard and compare the clock and reset signal IDs
+after hierarchy binding. Evaluate `$clog2` only on constant bit vectors.
+For multipliers, follow structural SAT branching with the existing
+simulation-guided decisions. The bitmap proof completes on the full
+query with unchanged limits. Require all nine mappings in the runner
+and keep independent simulation coverage separate.
+
+[M12.9–10](M12.md#m129--independent-verification) require the
+original RTL and emitted mapping to pass the same self-checking
+bench. Keep Yosys checks independent of those vectors. Record reset,
+startup and comparison windows, including the fixed width input in
+the bounded bitmap query. Keep the 16-workload M11 suite separate
+from corpus coverage and compare the archived mappings directly.
+
+## 15. Rules for extensions
 
 Use the [IR contract](IR_SPEC.md) for invariants and versioning.
 The document version is `0.2.0-draft` and the IR version is `0.2`.

@@ -86,8 +86,10 @@ mod tests {
     #[test]
     fn failed_remap_and_restarts_retain_verified_state() {
         let mut d = Design {
-            filename: Some("m.sv".into()),
-            source: Some("module m(input a,b,output y);assign y=a&b;endmodule".into()),
+            sources: vec![(
+                "m.sv".into(),
+                "module m(input a,b,output y);assign y=a&b;endmodule".into(),
+            )],
             ..Design::default()
         };
         let load = concat!(

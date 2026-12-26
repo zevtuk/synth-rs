@@ -1,0 +1,689 @@
+{
+  "revision": "37ae7139c955ded780273ec5dd3e096dc6de7733",
+  "compiler_changes": "",
+  "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+  "iverilog": "Icarus Verilog version 14.0 (devel) (s20260301-1388-g904417064-dirty)",
+  "vvp": "Icarus Verilog runtime version 14.0 (devel) (s20260301-1388-g904417064-dirty)",
+  "cli_sha256": "6038588cdb7c6c39f6d8416ea21e7d843823229184a5c6a2371c3de636e92b94",
+  "manifest_sha256": "4d8d981991e894108869085e05eb833cb8bbae69a83511bd51d55949c5b6ebf1",
+  "runner_sha256": "a5ed62cede3f9e87289cbe68831b575fe987b882810797d7742a58c6a082eaa4",
+  "library_sha256": "d66eb10be6f626d93bbd0f010c40225dbe5816b48e23ff9f84b69d1b669461c1",
+  "models_sha256": "001f1e2368522c2fac4a8fcf026e8e5808a8c545e1a50102a229fb2885bb9de0",
+  "timeout_s": 60,
+  "cases": {
+    "cc_binary_to_gray": {
+      "inputs": {
+        "src/cc_binary_to_gray.sv": "1194d14306408bc594cafb3a0c2f5af557644465b661ce3b6738d9f35923d79c"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog src/cc_binary_to_gray.sv; synth -top cc_binary_to_gray; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 0,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'src/cc_binary_to_gray.sv' (1003 bytes)\nsynth: validated word netlist for 'cc_binary_to_gray'\ntop: cc_binary_to_gray  ports: 2  signals: 7  word cells: 6  dffs: 0\nbitblast: word cells 6 bits 9 -> bit cells 8 bits 9 registers 0 depth 5 max_bits 1000000 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 10 variables 31 clauses 89\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 49 watch_visits 145 watch_moves 36\nconst_prop: cells 8 -> 8 bits 9 -> 9 registers 0 -> 0 depth 5 -> 1 changes 6 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 18 clauses 34\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 26 watch_visits 40 watch_moves 2\ndce: cells 8 -> 1 bits 9 -> 2 registers 0 -> 0 depth 1 -> 1 changes 7 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 11 clauses 19\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 16 watch_visits 20 watch_moves 0\nhashing: cells 1 -> 1 bits 2 -> 2 registers 0 -> 0 depth 1 -> 1 changes 0 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 9\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 6 watch_visits 8 watch_moves 0\naig: inputs 1 outputs 1 registers 0 ANDs 0 literals 1 complemented 0 depth 0 from 1 bit cells proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 8\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 5 watch_visits 4 watch_moves 0\nbalance: inputs 1 outputs 1 registers 0 ANDs 0 -> 0 literals 1 -> 1 complemented 0 -> 0 depth 0 -> 0 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 5\n  search: decisions 0/1000000 conflicts 1/100000 learned_literals 0/4000000 learned_clauses 0 nonchronological_jumps 0\n  propagation: implications 4 watch_visits 2 watch_moves 0\nrewrite: inputs 1 outputs 1 registers 0 ANDs 0 -> 0 literals 1 -> 1 complemented 0 -> 0 depth 0 -> 0 replacements 0 local decisions 0 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 5\n  search: decisions 0/1000000 conflicts 1/100000 learned_literals 0/4000000 learned_clauses 0 nonchronological_jumps 0\n  propagation: implications 4 watch_visits 2 watch_moves 0\nsweep: inputs 1 outputs 1 registers 0 ANDs 0 -> 0 literals 1 -> 1 complemented 0 -> 0 depth 0 -> 0 candidates 0 merges 0 rejected 0 local decisions 0 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 5\n  search: decisions 0/1000000 conflicts 1/100000 learned_literals 0/4000000 learned_clauses 0 nonchronological_jumps 0\n  propagation: implications 4 watch_visits 2 watch_moves 0\ncover: AIG nodes 2 k 4 pruned false proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 5\n  search: decisions 0/1000000 conflicts 1/100000 learned_literals 0/4000000 learned_clauses 0 nonchronological_jumps 0\n  propagation: implications 4 watch_visits 2 watch_moves 0\ntechmap: library educational instances 0 bits 1 registers 0 area 0 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 8\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 5 watch_visits 4 watch_moves 0\nsource: src/cc_binary_to_gray.sv (1003 bytes, 25 lines)\nequiv: bitblast -> active mapped proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 11 clauses 23\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 15 watch_visits 24 watch_moves 4\nwrite_verilog: wrote 'mapped.v' (166 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 206900 ok\nM10_PASS 2 read_verilog 14400 ok\nM10_PASS 3 synth 129700 ok\nM10_PASS 4 bitblast 148000 ok\nM10_SAT 4 1 UNSAT 16600 31 89 1 2 49 145 36 1 1 0 1000000 100000 4000000\nM10_PROP 4 1 4000 3 27 0 11 0 36 36 33 2 0 0 0 0\nM10_PASS 5 const_prop 50700 ok\nM10_SAT 5 1 UNSAT 6000 18 34 1 2 26 40 2 1 1 0 1000000 100000 4000000\nM10_PROP 5 1 1300 3 13 0 17 0 4 2 2 2 0 0 0 0\nM10_PASS 6 dce 28100 ok\nM10_SAT 6 1 UNSAT 3900 11 19 1 2 16 20 0 1 1 0 1000000 100000 4000000\nM10_PROP 6 1 600 3 8 0 10 0 0 0 0 2 0 0 0 0\nM10_PASS 7 hashing 16800 ok\nM10_SAT 7 1 UNSAT 2800 4 9 1 2 6 8 0 1 1 0 1000000 100000 4000000\nM10_PROP 7 1 300 3 2 0 4 0 0 0 0 2 0 0 0 0\nM10_PASS 8 aig 32400 ok\nM10_SAT 8 1 UNSAT 12700 4 8 1 2 5 4 0 1 1 0 1000000 100000 4000000\nM10_PROP 8 1 200 3 0 0 2 0 0 0 0 2 0 0 0 0\nM10_PASS 9 balance 20200 ok\nM10_SAT 9 1 UNSAT 1600 4 5 0 1 4 2 0 0 0 0 1000000 100000 4000000\nM10_PROP 9 1 200 1 0 0 1 1 0 0 0 0 0 0 0 0\nM10_PASS 10 rewrite 19300 ok\nM10_SAT 10 1 UNSAT 1500 4 5 0 1 4 2 0 0 0 0 1000000 100000 4000000\nM10_PROP 10 1 100 1 0 0 1 1 0 0 0 0 0 0 0 0\nM10_PASS 11 sweep 18800 ok\nM10_SAT 11 1 UNSAT 1600 4 5 0 1 4 2 0 0 0 0 1000000 100000 4000000\nM10_PROP 11 1 100 1 0 0 1 1 0 0 0 0 0 0 0 0\nM10_PASS 12 techmap 150000 ok\nM10_SAT 12 1 UNSAT 1600 4 5 0 1 4 2 0 0 0 0 1000000 100000 4000000\nM10_PROP 12 1 100 1 0 0 1 1 0 0 0 0 0 0 0 0\nM10_SAT 12 2 UNSAT 1800 4 8 1 2 5 4 0 1 1 0 1000000 100000 4000000\nM10_PROP 12 2 200 3 0 0 2 0 0 0 0 2 0 0 0 0\nM10_PASS 13 stat 43500 ok\nM10_PASS 14 equiv 65300 ok\nM10_SAT 14 1 UNSAT 4900 11 23 1 2 15 24 4 1 1 0 1000000 100000 4000000\nM10_PROP 14 1 900 3 5 0 7 2 2 4 4 0 0 0 0 0\nM10_PASS 15 write_verilog 3635400 ok\n"
+      },
+      "last_completed": "write_verilog mapped.v",
+      "first_failure": null,
+      "diagnostic": null,
+      "status": "mapped",
+      "metrics": {
+        "word_cells": 6,
+        "bit_cells": 8,
+        "aig_ands": 0,
+        "aig_depth": 0,
+        "instances": 0,
+        "registers": 0,
+        "area": 0.0,
+        "proofs": 11,
+        "stage_decisions": 7,
+        "local_decisions": 0,
+        "stage_conflicts": 18
+      },
+      "mapped_sha256": "6a950b5ea01a7736e74445ea3d925f0c21b51b88b82ef390b30c18af6b27605e",
+      "mapped_verilog": "// synth-rs: mapped structural netlist (library educational)\nmodule \\cc_binary_to_gray (\n  input wire \\a_i ,\n  output wire \\z_o \n);\n  assign \\z_o  = \\a_i ;\nendmodule\n",
+      "simulation": {
+        "bench": "tb_gray.sv",
+        "sha256": "347aae5f36a18d90188c4f81ea713fa94e58b3cbc2d1bac7313427578d839b80",
+        "calls": [
+          {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-s",
+              "tb",
+              "-o",
+              "rtl.sim",
+              "src/cc_binary_to_gray.sv",
+              "tb_gray.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "command": [
+              "vvp",
+              "-N",
+              "rtl.sim"
+            ],
+            "exit_code": 0,
+            "stdout": "PASS 2\n",
+            "stderr": ""
+          },
+          {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-s",
+              "tb",
+              "-o",
+              "mapped.sim",
+              "mapped.v",
+              "../educational.v",
+              "tb_gray.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "command": [
+              "vvp",
+              "-N",
+              "mapped.sim"
+            ],
+            "exit_code": 0,
+            "stdout": "PASS 2\n",
+            "stderr": ""
+          }
+        ],
+        "passed": true
+      }
+    },
+    "cc_gray_to_binary": {
+      "inputs": {
+        "src/cc_gray_to_binary.sv": "af6ea8c7bccc71783330e3f251f91bffb00ce8ec17e7546c9e7b5cbb7535674d"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog src/cc_gray_to_binary.sv; synth -top cc_gray_to_binary; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 0,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'src/cc_gray_to_binary.sv' (982 bytes)\nsynth: validated word netlist for 'cc_gray_to_binary'\ntop: cc_gray_to_binary  ports: 2  signals: 5  word cells: 4  dffs: 0\nbitblast: word cells 4 bits 5 -> bit cells 4 bits 5 registers 0 depth 4 max_bits 1000000 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 6 variables 18 clauses 48\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 32 watch_visits 91 watch_moves 25\nconst_prop: cells 4 -> 4 bits 5 -> 5 registers 0 -> 0 depth 4 -> 1 changes 3 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 10 clauses 21\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 18 watch_visits 32 watch_moves 2\ndce: cells 4 -> 1 bits 5 -> 2 registers 0 -> 0 depth 1 -> 1 changes 3 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 7 clauses 15\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 12 watch_visits 20 watch_moves 0\nhashing: cells 1 -> 1 bits 2 -> 2 registers 0 -> 0 depth 1 -> 1 changes 0 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 9\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 6 watch_visits 8 watch_moves 0\naig: inputs 1 outputs 1 registers 0 ANDs 0 literals 1 complemented 0 depth 0 from 1 bit cells proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 8\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 5 watch_visits 4 watch_moves 0\nbalance: inputs 1 outputs 1 registers 0 ANDs 0 -> 0 literals 1 -> 1 complemented 0 -> 0 depth 0 -> 0 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 5\n  search: decisions 0/1000000 conflicts 1/100000 learned_literals 0/4000000 learned_clauses 0 nonchronological_jumps 0\n  propagation: implications 4 watch_visits 2 watch_moves 0\nrewrite: inputs 1 outputs 1 registers 0 ANDs 0 -> 0 literals 1 -> 1 complemented 0 -> 0 depth 0 -> 0 replacements 0 local decisions 0 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 5\n  search: decisions 0/1000000 conflicts 1/100000 learned_literals 0/4000000 learned_clauses 0 nonchronological_jumps 0\n  propagation: implications 4 watch_visits 2 watch_moves 0\nsweep: inputs 1 outputs 1 registers 0 ANDs 0 -> 0 literals 1 -> 1 complemented 0 -> 0 depth 0 -> 0 candidates 0 merges 0 rejected 0 local decisions 0 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 5\n  search: decisions 0/1000000 conflicts 1/100000 learned_literals 0/4000000 learned_clauses 0 nonchronological_jumps 0\n  propagation: implications 4 watch_visits 2 watch_moves 0\ncover: AIG nodes 2 k 4 pruned false proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 5\n  search: decisions 0/1000000 conflicts 1/100000 learned_literals 0/4000000 learned_clauses 0 nonchronological_jumps 0\n  propagation: implications 4 watch_visits 2 watch_moves 0\ntechmap: library educational instances 0 bits 1 registers 0 area 0 proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 4 clauses 8\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 5 watch_visits 4 watch_moves 0\nsource: src/cc_gray_to_binary.sv (982 bytes, 23 lines)\nequiv: bitblast -> active mapped proof Equivalent (UNSAT)\n  SAT: sources 1 observables 1 variables 7 clauses 14\n  search: decisions 1/1000000 conflicts 2/100000 learned_literals 1/4000000 learned_clauses 1 nonchronological_jumps 0\n  propagation: implications 11 watch_visits 20 watch_moves 2\nwrite_verilog: wrote 'mapped.v' (166 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 212100 ok\nM10_PASS 2 read_verilog 15300 ok\nM10_PASS 3 synth 148700 ok\nM10_PASS 4 bitblast 112600 ok\nM10_SAT 4 1 UNSAT 13300 18 48 1 2 32 91 25 1 1 0 1000000 100000 4000000\nM10_PROP 4 1 2700 3 16 0 10 0 20 25 18 2 0 0 0 0\nM10_PASS 5 const_prop 29600 ok\nM10_SAT 5 1 UNSAT 4400 10 21 1 2 18 32 2 1 1 0 1000000 100000 4000000\nM10_PROP 5 1 1200 3 12 0 14 2 0 2 2 0 0 0 0 0\nM10_PASS 6 dce 22800 ok\nM10_SAT 6 1 UNSAT 3300 7 15 1 2 12 20 0 1 1 0 1000000 100000 4000000\nM10_PROP 6 1 700 3 8 0 10 0 0 0 0 2 0 0 0 0\nM10_PASS 7 hashing 16600 ok\nM10_SAT 7 1 UNSAT 2700 4 9 1 2 6 8 0 1 1 0 1000000 100000 4000000\nM10_PROP 7 1 200 3 2 0 4 0 0 0 0 2 0 0 0 0\nM10_PASS 8 aig 20100 ok\nM10_SAT 8 1 UNSAT 2100 4 8 1 2 5 4 0 1 1 0 1000000 100000 4000000\nM10_PROP 8 1 200 3 0 0 2 0 0 0 0 2 0 0 0 0\nM10_PASS 9 balance 20100 ok\nM10_SAT 9 1 UNSAT 1700 4 5 0 1 4 2 0 0 0 0 1000000 100000 4000000\nM10_PROP 9 1 100 1 0 0 1 1 0 0 0 0 0 0 0 0\nM10_PASS 10 rewrite 19500 ok\nM10_SAT 10 1 UNSAT 1600 4 5 0 1 4 2 0 0 0 0 1000000 100000 4000000\nM10_PROP 10 1 100 1 0 0 1 1 0 0 0 0 0 0 0 0\nM10_PASS 11 sweep 28300 ok\nM10_SAT 11 1 UNSAT 1700 4 5 0 1 4 2 0 0 0 0 1000000 100000 4000000\nM10_PROP 11 1 100 1 0 0 1 1 0 0 0 0 0 0 0 0\nM10_PASS 12 techmap 151500 ok\nM10_SAT 12 1 UNSAT 1600 4 5 0 1 4 2 0 0 0 0 1000000 100000 4000000\nM10_PROP 12 1 100 1 0 0 1 1 0 0 0 0 0 0 0 0\nM10_SAT 12 2 UNSAT 1800 4 8 1 2 5 4 0 1 1 0 1000000 100000 4000000\nM10_PROP 12 2 200 3 0 0 2 0 0 0 0 2 0 0 0 0\nM10_PASS 13 stat 42300 ok\nM10_PASS 14 equiv 54500 ok\nM10_SAT 14 1 UNSAT 3400 7 14 1 2 11 20 2 1 1 0 1000000 100000 4000000\nM10_PROP 14 1 700 3 4 0 6 2 4 2 2 0 0 0 0 0\nM10_PASS 15 write_verilog 3340900 ok\n"
+      },
+      "last_completed": "write_verilog mapped.v",
+      "first_failure": null,
+      "diagnostic": null,
+      "status": "mapped",
+      "metrics": {
+        "word_cells": 4,
+        "bit_cells": 4,
+        "aig_ands": 0,
+        "aig_depth": 0,
+        "instances": 0,
+        "registers": 0,
+        "area": 0.0,
+        "proofs": 11,
+        "stage_decisions": 7,
+        "local_decisions": 0,
+        "stage_conflicts": 18
+      },
+      "mapped_sha256": "f0c48c5f19d5584f511f3cfb8ad3c8bd37fe5113511f324e8420b75359fcde97",
+      "mapped_verilog": "// synth-rs: mapped structural netlist (library educational)\nmodule \\cc_gray_to_binary (\n  input wire \\a_i ,\n  output wire \\z_o \n);\n  assign \\z_o  = \\a_i ;\nendmodule\n",
+      "simulation": {
+        "bench": "tb_gray.sv",
+        "sha256": "cbadcf36c6ca0abbf8beafe26183c109ecf7cf960daa45333b4ceb3b5b068de6",
+        "calls": [
+          {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-s",
+              "tb",
+              "-o",
+              "rtl.sim",
+              "src/cc_gray_to_binary.sv",
+              "tb_gray.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "command": [
+              "vvp",
+              "-N",
+              "rtl.sim"
+            ],
+            "exit_code": 0,
+            "stdout": "PASS 2\n",
+            "stderr": ""
+          },
+          {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-s",
+              "tb",
+              "-o",
+              "mapped.sim",
+              "mapped.v",
+              "../educational.v",
+              "tb_gray.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "command": [
+              "vvp",
+              "-N",
+              "mapped.sim"
+            ],
+            "exit_code": 0,
+            "stdout": "PASS 2\n",
+            "stderr": ""
+          }
+        ],
+        "passed": true
+      }
+    },
+    "cc_stream_filter": {
+      "inputs": {
+        "src/cc_stream_filter.sv": "e62bd1c2445db65fa870b2ce59bb3982b9b621a0490b54366bfa131355512f1b"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog src/cc_stream_filter.sv; synth -top cc_stream_filter; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 0,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'src/cc_stream_filter.sv' (1117 bytes)\nsynth: validated word netlist for 'cc_stream_filter'\ntop: cc_stream_filter  ports: 5  signals: 9  word cells: 6  dffs: 0\nbitblast: word cells 6 bits 9 -> bit cells 6 bits 9 registers 0 depth 2 max_bits 1000000 proof Equivalent (UNSAT)\n  SAT: sources 3 observables 11 variables 34 clauses 93\n  search: decisions 24/1000000 conflicts 17/100000 learned_literals 23/4000000 learned_clauses 16 nonchronological_jumps 0\n  propagation: implications 163 watch_visits 456 watch_moves 154\nconst_prop: cells 6 -> 6 bits 9 -> 9 registers 0 -> 0 depth 2 -> 2 changes 1 proof Equivalent (UNSAT)\n  SAT: sources 3 observables 2 variables 18 clauses 39\n  search: decisions 17/1000000 conflicts 6/100000 learned_literals 8/4000000 learned_clauses 5 nonchronological_jumps 0\n  propagation: implications 96 watch_visits 253 watch_moves 74\ndce: cells 6 -> 5 bits 9 -> 8 registers 0 -> 0 depth 2 -> 2 changes 1 proof Equivalent (UNSAT)\n  SAT: sources 3 observables 2 variables 17 clauses 37\n  search: decisions 17/1000000 conflicts 6/100000 learned_literals 8/4000000 learned_clauses 5 nonchronological_jumps 0\n  propagation: implications 95 watch_visits 251 watch_moves 72\nhashing: cells 5 -> 5 bits 8 -> 8 registers 0 -> 0 depth 2 -> 2 changes 0 proof Equivalent (UNSAT)\n  SAT: sources 3 observables 2 variables 16 clauses 36\n  search: decisions 17/1000000 conflicts 6/100000 learned_literals 8/4000000 learned_clauses 5 nonchronological_jumps 0\n  propagation: implications 94 watch_visits 251 watch_moves 72\naig: inputs 3 outputs 2 registers 0 ANDs 2 literals 6 complemented 4 depth 1 from 5 bit cells proof Equivalent (UNSAT)\n  SAT: sources 3 observables 2 variables 17 clauses 37\n  search: decisions 21/1000000 conflicts 5/100000 learned_literals 5/4000000 learned_clauses 4 nonchronological_jumps 0\n  propagation: implications 124 watch_visits 329 watch_moves 72\nbalance: inputs 3 outputs 2 registers 0 ANDs 2 -> 2 literals 6 -> 6 complemented 4 -> 4 depth 1 -> 1 proof Equivalent (UNSAT)\n  SAT: sources 3 observables 2 variables 18 clauses 38\n  search: decisions 13/1000000 conflicts 5/100000 learned_literals 5/4000000 learned_clauses 4 nonchronological_jumps 0\n  propagation: implications 94 watch_visits 234 watch_moves 40\nrewrite: inputs 3 outputs 2 registers 0 ANDs 2 -> 2 literals 6 -> 6 complemented 4 -> 4 depth 1 -> 1 replacements 0 local decisions 0 proof Equivalent (UNSAT)\n  SAT: sources 3 observables 2 variables 18 clauses 38\n  search: decisions 13/1000000 conflicts 5/100000 learned_literals 5/4000000 learned_clauses 4 nonchronological_jumps 0\n  propagation: implications 94 watch_visits 234 watch_moves 40\nsweep: inputs 3 outputs 2 registers 0 ANDs 2 -> 2 literals 6 -> 6 complemented 4 -> 4 depth 1 -> 1 candidates 0 merges 0 rejected 0 local decisions 0 proof Equivalent (UNSAT)\n  SAT: sources 3 observables 2 variables 18 clauses 38\n  search: decisions 13/1000000 conflicts 5/100000 learned_literals 5/4000000 learned_clauses 4 nonchronological_jumps 0\n  propagation: implications 94 watch_visits 234 watch_moves 40\ncover: AIG nodes 6 k 4 pruned false proof Equivalent (UNSAT)\n  SAT: sources 3 observables 2 variables 20 clauses 43\n  search: decisions 9/1000000 conflicts 5/100000 learned_literals 5/4000000 learned_clauses 4 nonchronological_jumps 0\n  propagation: implications 70 watch_visits 173 watch_moves 34\ntechmap: library educational instances 3 bits 6 registers 0 area 2.75 proof Equivalent (UNSAT)\n  SAT: sources 3 observables 2 variables 19 clauses 42\n  search: decisions 21/1000000 conflicts 5/100000 learned_literals 5/4000000 learned_clauses 4 nonchronological_jumps 0\n  propagation: implications 140 watch_visits 363 watch_moves 73\nsource: src/cc_stream_filter.sv (1117 bytes, 26 lines)\nequiv: bitblast -> active mapped proof Equivalent (UNSAT)\n  SAT: sources 3 observables 2 variables 20 clauses 44\n  search: decisions 21/1000000 conflicts 5/100000 learned_literals 5/4000000 learned_clauses 4 nonchronological_jumps 0\n  propagation: implications 141 watch_visits 366 watch_moves 75\nwrite_verilog: wrote 'mapped.v' (395 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 222800 ok\nM10_PASS 2 read_verilog 14700 ok\nM10_PASS 3 synth 103000 ok\nM10_PASS 4 bitblast 184700 ok\nM10_SAT 4 1 UNSAT 41900 34 93 24 17 163 456 154 16 23 0 1000000 100000 4000000\nM10_PROP 4 1 12800 41 58 0 49 7 85 154 93 10 0 0 0 0\nM10_PASS 5 const_prop 64000 ok\nM10_SAT 5 1 UNSAT 20000 18 39 17 6 96 253 74 5 8 0 1000000 100000 4000000\nM10_PROP 5 1 5800 23 48 0 36 2 39 74 50 4 0 0 0 0\nM10_PASS 6 dce 57400 ok\nM10_SAT 6 1 UNSAT 18500 17 37 17 6 95 251 72 5 8 0 1000000 100000 4000000\nM10_PROP 6 1 5100 23 48 0 44 2 39 72 42 4 0 0 0 0\nM10_PASS 7 hashing 55100 ok\nM10_SAT 7 1 UNSAT 17900 16 36 17 6 94 251 72 5 8 0 1000000 100000 4000000\nM10_PROP 7 1 4900 23 48 0 44 2 39 72 42 4 0 0 0 0\nM10_PASS 8 aig 96700 ok\nM10_SAT 8 1 UNSAT 39800 17 37 21 5 124 329 72 4 5 0 1000000 100000 4000000\nM10_PROP 8 1 6800 26 86 0 65 2 49 72 52 3 0 0 0 0\nM10_PASS 9 balance 70800 ok\nM10_SAT 9 1 UNSAT 16700 18 38 13 5 94 234 40 4 5 0 1000000 100000 4000000\nM10_PROP 9 1 4600 18 69 0 53 3 33 40 34 2 0 0 0 0\nM10_PASS 10 rewrite 85500 ok\nM10_SAT 10 1 UNSAT 16200 18 38 13 5 94 234 40 4 5 0 1000000 100000 4000000\nM10_PROP 10 1 4000 18 69 0 53 3 33 40 34 2 0 0 0 0\nM10_PASS 11 sweep 65900 ok\nM10_SAT 11 1 UNSAT 14800 18 38 13 5 94 234 40 4 5 0 1000000 100000 4000000\nM10_PROP 11 1 3400 18 69 0 53 3 33 40 34 2 0 0 0 0\nM10_PASS 12 techmap 352900 ok\nM10_SAT 12 1 UNSAT 19400 20 43 9 5 70 173 34 4 5 0 1000000 100000 4000000\nM10_PROP 12 1 3100 14 47 0 41 2 24 34 22 3 0 0 0 0\nM10_SAT 12 2 UNSAT 32700 19 42 21 5 140 363 73 4 5 0 1000000 100000 4000000\nM10_PROP 12 2 6900 26 95 0 79 3 57 73 54 2 0 0 0 0\nM10_PASS 13 stat 42300 ok\nM10_PASS 14 equiv 124000 ok\nM10_SAT 14 1 UNSAT 37000 20 44 21 5 141 366 75 4 5 0 1000000 100000 4000000\nM10_PROP 14 1 6700 26 87 0 70 3 66 75 63 2 0 0 0 0\nM10_PASS 15 write_verilog 3265500 ok\n"
+      },
+      "last_completed": "write_verilog mapped.v",
+      "first_failure": null,
+      "diagnostic": null,
+      "status": "mapped",
+      "metrics": {
+        "word_cells": 6,
+        "bit_cells": 6,
+        "aig_ands": 2,
+        "aig_depth": 1,
+        "instances": 3,
+        "registers": 0,
+        "area": 2.75,
+        "proofs": 11,
+        "stage_decisions": 186,
+        "local_decisions": 0,
+        "stage_conflicts": 70
+      },
+      "mapped_sha256": "f9ae568667a0729badd438005097ab3aa2868693edc6d66c81c22326a3b8cc57",
+      "mapped_verilog": "// synth-rs: mapped structural netlist (library educational)\nmodule \\cc_stream_filter (\n  input wire \\valid_i ,\n  output wire \\ready_o ,\n  input wire \\drop_i ,\n  output wire \\valid_o ,\n  input wire \\ready_i \n);\n  wire _n3;\n  \\INV _u0 (.\\A (\\valid_i ), .\\Y (_n3));\n  \\NOR2 _u1 (.\\A (_n3), .\\B (\\drop_i ), .\\Y (\\valid_o ));\n  \\OR2 _u2 (.\\A (\\drop_i ), .\\B (\\ready_i ), .\\Y (\\ready_o ));\nendmodule\n",
+      "simulation": {
+        "bench": "tb_filter.sv",
+        "sha256": "3b85548b17383cdc900896ae42e0737d0b49b8a255ce9e904ec49325f3f7d566",
+        "calls": [
+          {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-s",
+              "tb",
+              "-o",
+              "rtl.sim",
+              "src/cc_stream_filter.sv",
+              "tb_filter.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "command": [
+              "vvp",
+              "-N",
+              "rtl.sim"
+            ],
+            "exit_code": 0,
+            "stdout": "PASS 8\n",
+            "stderr": ""
+          },
+          {
+            "command": [
+              "iverilog",
+              "-g2012",
+              "-gstrict-expr-width",
+              "-s",
+              "tb",
+              "-o",
+              "mapped.sim",
+              "mapped.v",
+              "../educational.v",
+              "tb_filter.sv"
+            ],
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "command": [
+              "vvp",
+              "-N",
+              "mapped.sim"
+            ],
+            "exit_code": 0,
+            "stdout": "PASS 8\n",
+            "stderr": ""
+          }
+        ],
+        "passed": true
+      }
+    },
+    "cc_onehot": {
+      "inputs": {
+        "src/cc_onehot.sv": "e68efe28e677819cd434a32700733b11cb192c935094750a906ceec2041cf19c"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog src/cc_onehot.sv; synth -top cc_onehot; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'src/cc_onehot.sv' (1943 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 200300 ok\nM10_PASS 2 read_verilog 26200 ok\nM10_PASS 3 synth 20400 error\nerror: src/cc_onehot.sv:28:36: E_UNSUPPORTED: character outside the synthesis subset, found \"$\"\n"
+      },
+      "last_completed": "read_verilog src/cc_onehot.sv",
+      "first_failure": "synth -top cc_onehot",
+      "diagnostic": {
+        "code": "E_UNSUPPORTED",
+        "location": {
+          "path": "src/cc_onehot.sv",
+          "line": 28,
+          "column": 36
+        },
+        "message": "character outside the synthesis subset, found \"$\""
+      },
+      "status": "unsupported"
+    },
+    "cc_popcount": {
+      "inputs": {
+        "src/cc_popcount.sv": "144a713362cfdbc56600b4144612ada00df921dec832e20a68061543f7954f54"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog src/cc_popcount.sv; synth -top cc_popcount; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'src/cc_popcount.sv' (1656 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 179800 ok\nM10_PASS 2 read_verilog 13700 ok\nM10_PASS 3 synth 13600 error\nerror: src/cc_popcount.sv:24:45: E_UNSUPPORTED: character outside the synthesis subset, found \"$\"\n"
+      },
+      "last_completed": "read_verilog src/cc_popcount.sv",
+      "first_failure": "synth -top cc_popcount",
+      "diagnostic": {
+        "code": "E_UNSUPPORTED",
+        "location": {
+          "path": "src/cc_popcount.sv",
+          "line": 24,
+          "column": 45
+        },
+        "message": "character outside the synthesis subset, found \"$\""
+      },
+      "status": "unsupported"
+    },
+    "cc_edge_propagator_tx": {
+      "inputs": {
+        "src/cc_edge_propagator_tx.sv": "d7322999d9e68f4c6decbf65f644895281b016f11c21864e71ba8b8e178f0409"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog src/cc_edge_propagator_tx.sv; synth -top cc_edge_propagator_tx; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'src/cc_edge_propagator_tx.sv' (1344 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 191000 ok\nM10_PASS 2 read_verilog 16500 ok\nM10_PASS 3 synth 14000 error\nerror: src/cc_edge_propagator_tx.sv:28:5: E_UNSUPPORTED: keyword outside the synthesis subset, found \"always\"\n"
+      },
+      "last_completed": "read_verilog src/cc_edge_propagator_tx.sv",
+      "first_failure": "synth -top cc_edge_propagator_tx",
+      "diagnostic": {
+        "code": "E_UNSUPPORTED",
+        "location": {
+          "path": "src/cc_edge_propagator_tx.sv",
+          "line": 28,
+          "column": 5
+        },
+        "message": "keyword outside the synthesis subset, found \"always\""
+      },
+      "status": "unsupported"
+    },
+    "lfsr": {
+      "inputs": {
+        "lib/maths/lfsr.sv": "743197214faf97143fd1cfeda8d5e5a2254d2d8e5b960d41ea00b7376d4a7af4"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog lib/maths/lfsr.sv; synth -top lfsr; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'lib/maths/lfsr.sv' (901 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 212500 ok\nM10_PASS 2 read_verilog 13900 ok\nM10_PASS 3 synth 8400 error\nerror: lib/maths/lfsr.sv:5:1: E_UNSUPPORTED: unsupported directive or macro, found \"`default_nettype\"\n"
+      },
+      "last_completed": "read_verilog lib/maths/lfsr.sv",
+      "first_failure": "synth -top lfsr",
+      "diagnostic": {
+        "code": "E_UNSUPPORTED",
+        "location": {
+          "path": "lib/maths/lfsr.sv",
+          "line": 5,
+          "column": 1
+        },
+        "message": "unsupported directive or macro, found \"`default_nettype\""
+      },
+      "status": "unsupported"
+    },
+    "sqrt_int": {
+      "inputs": {
+        "lib/maths/sqrt_int.sv": "bac64cf240a148d08cbe58182c13d8eeeafddb31a08e7a8fd320ecd3385ce802"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog lib/maths/sqrt_int.sv; synth -top sqrt_int; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'lib/maths/sqrt_int.sv' (2044 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 211500 ok\nM10_PASS 2 read_verilog 15400 ok\nM10_PASS 3 synth 8400 error\nerror: lib/maths/sqrt_int.sv:5:1: E_UNSUPPORTED: unsupported directive or macro, found \"`default_nettype\"\n"
+      },
+      "last_completed": "read_verilog lib/maths/sqrt_int.sv",
+      "first_failure": "synth -top sqrt_int",
+      "diagnostic": {
+        "code": "E_UNSUPPORTED",
+        "location": {
+          "path": "lib/maths/sqrt_int.sv",
+          "line": 5,
+          "column": 1
+        },
+        "message": "unsupported directive or macro, found \"`default_nettype\""
+      },
+      "status": "unsupported"
+    },
+    "bitmap_addr": {
+      "inputs": {
+        "lib/display/bitmap_addr.sv": "ec532fb52de2bfd43b884a75fc4462a41bcc2a21a657e2a83beffcca652f550f"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog lib/display/bitmap_addr.sv; synth -top bitmap_addr; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'lib/display/bitmap_addr.sv' (1736 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 201300 ok\nM10_PASS 2 read_verilog 14900 ok\nM10_PASS 3 synth 8200 error\nerror: lib/display/bitmap_addr.sv:5:1: E_UNSUPPORTED: unsupported directive or macro, found \"`default_nettype\"\n"
+      },
+      "last_completed": "read_verilog lib/display/bitmap_addr.sv",
+      "first_failure": "synth -top bitmap_addr",
+      "diagnostic": {
+        "code": "E_UNSUPPORTED",
+        "location": {
+          "path": "lib/display/bitmap_addr.sv",
+          "line": 5,
+          "column": 1
+        },
+        "message": "unsupported directive or macro, found \"`default_nettype\""
+      },
+      "status": "unsupported"
+    },
+    "uart_baud": {
+      "inputs": {
+        "lib/uart/uart_baud.sv": "a7be1787a0cb578e8b863c2826246b0e9ad5aa84e93a10a8a771d41a318bf222"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog lib/uart/uart_baud.sv; synth -top uart_baud; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'lib/uart/uart_baud.sv' (1079 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 195700 ok\nM10_PASS 2 read_verilog 28500 ok\nM10_PASS 3 synth 10000 error\nerror: lib/uart/uart_baud.sv:5:1: E_UNSUPPORTED: unsupported directive or macro, found \"`default_nettype\"\n"
+      },
+      "last_completed": "read_verilog lib/uart/uart_baud.sv",
+      "first_failure": "synth -top uart_baud",
+      "diagnostic": {
+        "code": "E_UNSUPPORTED",
+        "location": {
+          "path": "lib/uart/uart_baud.sv",
+          "line": 5,
+          "column": 1
+        },
+        "message": "unsupported directive or macro, found \"`default_nettype\""
+      },
+      "status": "unsupported"
+    },
+    "display_480p": {
+      "inputs": {
+        "lib/display/display_480p.sv": "729b2a634735651925e37b02e3e51db035d149d035340c1c237c87e27ad68e50"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog lib/display/display_480p.sv; synth -top display_480p; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'lib/display/display_480p.sv' (3494 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 219700 ok\nM10_PASS 2 read_verilog 14600 ok\nM10_PASS 3 synth 7900 error\nerror: lib/display/display_480p.sv:5:1: E_UNSUPPORTED: unsupported directive or macro, found \"`default_nettype\"\n"
+      },
+      "last_completed": "read_verilog lib/display/display_480p.sv",
+      "first_failure": "synth -top display_480p",
+      "diagnostic": {
+        "code": "E_UNSUPPORTED",
+        "location": {
+          "path": "lib/display/display_480p.sv",
+          "line": 5,
+          "column": 1
+        },
+        "message": "unsupported directive or macro, found \"`default_nettype\""
+      },
+      "status": "unsupported"
+    },
+    "priority_encoder": {
+      "inputs": {
+        "rtl/priority_encoder.v": "df28220d95b47df349a72803a9751aad331eb8e1435416e8686d00572a974dd5"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog rtl/priority_encoder.v; synth -top priority_encoder; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'rtl/priority_encoder.v' (3253 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 198900 ok\nM10_PASS 2 read_verilog 13900 ok\nM10_PASS 3 synth 10200 error\nerror: rtl/priority_encoder.v:27:1: E_UNSUPPORTED: unsupported directive or macro, found \"`resetall\"\n"
+      },
+      "last_completed": "read_verilog rtl/priority_encoder.v",
+      "first_failure": "synth -top priority_encoder",
+      "diagnostic": {
+        "code": "E_UNSUPPORTED",
+        "location": {
+          "path": "rtl/priority_encoder.v",
+          "line": 27,
+          "column": 1
+        },
+        "message": "unsupported directive or macro, found \"`resetall\""
+      },
+      "status": "unsupported"
+    },
+    "arbiter": {
+      "inputs": {
+        "rtl/priority_encoder.v": "df28220d95b47df349a72803a9751aad331eb8e1435416e8686d00572a974dd5",
+        "rtl/arbiter.v": "d54d337db4812f927b2e9b5788dfa39f9bd578ad01b7846c5fa7f2610b0923fa"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog rtl/priority_encoder.v; read_verilog rtl/arbiter.v; synth -top arbiter; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'rtl/priority_encoder.v' (3253 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 193600 ok\nM10_PASS 2 read_verilog 17800 ok\nM10_PASS 3 read_verilog 200 error\nerror: E_CLI: only one read_verilog is allowed per session\n"
+      },
+      "last_completed": "read_verilog rtl/priority_encoder.v",
+      "first_failure": "read_verilog rtl/arbiter.v",
+      "diagnostic": {
+        "code": "E_CLI",
+        "location": null,
+        "message": "only one read_verilog is allowed per session"
+      },
+      "status": "multiple_sources"
+    },
+    "axis_register": {
+      "inputs": {
+        "rtl/axis_register.v": "599fde2d6c2d806643bbffb7c444297e69a71871f962d4b741ec1914342e0d39"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog rtl/axis_register.v; synth -top axis_register; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'rtl/axis_register.v' (10298 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 200500 ok\nM10_PASS 2 read_verilog 23000 ok\nM10_PASS 3 synth 8200 error\nerror: rtl/axis_register.v:27:1: E_UNSUPPORTED: unsupported directive or macro, found \"`resetall\"\n"
+      },
+      "last_completed": "read_verilog rtl/axis_register.v",
+      "first_failure": "synth -top axis_register",
+      "diagnostic": {
+        "code": "E_UNSUPPORTED",
+        "location": {
+          "path": "rtl/axis_register.v",
+          "line": 27,
+          "column": 1
+        },
+        "message": "unsupported directive or macro, found \"`resetall\""
+      },
+      "status": "unsupported"
+    },
+    "axis_srl_fifo": {
+      "inputs": {
+        "rtl/axis_srl_fifo.v": "b657b6592e9a31a5f88289cfd34b1504b2114443a1c4df0ba89d10b4235a3104"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog rtl/axis_srl_fifo.v; synth -top axis_srl_fifo; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'rtl/axis_srl_fifo.v' (6015 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 194800 ok\nM10_PASS 2 read_verilog 14900 ok\nM10_PASS 3 synth 10500 error\nerror: rtl/axis_srl_fifo.v:27:1: E_UNSUPPORTED: unsupported directive or macro, found \"`resetall\"\n"
+      },
+      "last_completed": "read_verilog rtl/axis_srl_fifo.v",
+      "first_failure": "synth -top axis_srl_fifo",
+      "diagnostic": {
+        "code": "E_UNSUPPORTED",
+        "location": {
+          "path": "rtl/axis_srl_fifo.v",
+          "line": 27,
+          "column": 1
+        },
+        "message": "unsupported directive or macro, found \"`resetall\""
+      },
+      "status": "unsupported"
+    },
+    "uart_tx": {
+      "inputs": {
+        "rtl/uart_tx.v": "e9559ddebf124f8fbface06bf7091296baa78c7acab95a36b40a919663349d34"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog rtl/uart_tx.v; synth -top uart_tx; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'rtl/uart_tx.v' (3077 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 193800 ok\nM10_PASS 2 read_verilog 30100 ok\nM10_PASS 3 synth 31400 error\nerror: rtl/uart_tx.v:78:1: E_UNSUPPORTED: keyword outside the synthesis subset, found \"always\"\n"
+      },
+      "last_completed": "read_verilog rtl/uart_tx.v",
+      "first_failure": "synth -top uart_tx",
+      "diagnostic": {
+        "code": "E_UNSUPPORTED",
+        "location": {
+          "path": "rtl/uart_tx.v",
+          "line": 78,
+          "column": 1
+        },
+        "message": "keyword outside the synthesis subset, found \"always\""
+      },
+      "status": "unsupported"
+    },
+    "picorv32": {
+      "inputs": {
+        "picorv32.v": "0836050971b3c6cdd28ac3b1e5719a67fb645161912bef1e472e63995ceb0622"
+      },
+      "native": {
+        "command": [
+          "../../../target/release/synth-rs",
+          "--profile",
+          "-p",
+          "read_liberty ../educational.lib; read_verilog picorv32.v; synth -top picorv32; bitblast; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; stat; equiv; write_verilog mapped.v"
+        ],
+        "exit_code": 1,
+        "stdout": "read_liberty: educational cells 24\nread_verilog: loaded 'picorv32.v' (94657 bytes)\n",
+        "stderr": "M10_PASS 1 read_liberty 185600 ok\nM10_PASS 2 read_verilog 82100 ok\nM10_PASS 3 synth 12600 error\nerror: picorv32.v:32:1: E_UNSUPPORTED: unsupported directive or macro, found \"`ifdef\"\n"
+      },
+      "last_completed": "read_verilog picorv32.v",
+      "first_failure": "synth -top picorv32",
+      "diagnostic": {
+        "code": "E_UNSUPPORTED",
+        "location": {
+          "path": "picorv32.v",
+          "line": 32,
+          "column": 1
+        },
+        "message": "unsupported directive or macro, found \"`ifdef\""
+      },
+      "status": "unsupported"
+    }
+  }
+}

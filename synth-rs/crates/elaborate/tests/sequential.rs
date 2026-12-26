@@ -127,3 +127,38 @@ fn explicit_reset_levels_and_shadowed_clock() {
         "E_CLOCK"
     );
 }
+
+#[test]
+fn clocked_always_uses_guard_to_resolve_event_order() {
+    for keyword in ["always", "always_ff"] {
+        for events in ["negedge rst or posedge clk", "posedge clk, negedge rst"] {
+            let src=format!("module m(input clk,rst,d,output reg q); {keyword} @({events}) if (~rst) q<=0; else q<=d; endmodule");
+            let net = elaborate(&parse_file("order.sv", &src).unwrap()).unwrap();
+            let m = &net.module;
+            assert!(m.cells.iter().any(|c| matches!(&c.kind, CellKind::Dff {
+                clk, clk_edge:Edge::Posedge, reset:Some(r), ..
+            } if *clk==m.ports[0].signal && r.rst==m.ports[1].signal && r.kind==ResetKind::Async && r.active==Polarity::Low)));
+        }
+    }
+    let child="module m(input clk,rst,d,output reg q); always @(negedge rst or posedge clk) if (!rst) q<=0; else q<=d; endmodule";
+    let src = format!("{child} module top(input a,d,output q); m u(a,a,d,q); endmodule");
+    assert_eq!(
+        elaborate_top(&parse_file("alias", &src).unwrap(), "top")
+            .unwrap_err()
+            .code,
+        "E_RESET"
+    );
+    for (bad, code) in [
+        ("if (rst) q<=0; else q<=d;", "E_RESET"),
+        ("if (!rst) q<=d; else q<=0;", "E_RESET"),
+        ("if (!rst) q<=0; else q=d;", "E_STATE"),
+    ] {
+        let src = child.replace("if (!rst) q<=0; else q<=d;", bad);
+        assert_eq!(
+            elaborate(&parse_file("bad", &src).unwrap())
+                .unwrap_err()
+                .code,
+            code
+        );
+    }
+}

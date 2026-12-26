@@ -13,6 +13,7 @@ state, setup, test results, recovery and a prompt for a new session.
 | If you want to… | Read |
 |---|---|
 | Review Phase 2 performance and known limits | [M10 measurements and handoff](docs/synth-rs/M10.md#m1010--handoff) |
+| Review the 17 external RTL designs | [M12 verification and handoff](docs/synth-rs/M12.md#m129--independent-verification) |
 | Audit all 16 regression cases | [M11 handoff](docs/synth-rs/M11.md#m1110--handoff) |
 | Reproduce the tag comparison proofs | [M11 SAT analysis](docs/synth-rs/M11.md) |
 | Build and run the CLI | [Workspace README](synth-rs/README.md) |

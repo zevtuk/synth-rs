@@ -20,6 +20,17 @@ records its name, source span and widths in `Scope::truncations`.
   arithmetic, bitwise operations, shift data and conditional arms. Comparison
   inputs share a type. Logical operands, selectors, shift amounts and
   concatenation members use their own widths.
+- `$clog2` evaluates a self-determined constant as an unsigned bit vector.
+  It returns a signed 32-bit integer, zero for zero or one and otherwise
+  the bit length of `argument - 1`.
+  A runtime argument fails with `E_PARAM`.
+- A replication count must evaluate to a positive constant. The body is
+  an unsigned concatenation. Check the width product against 65,536 bits
+  before folding or emitting a concatenation of repeated signal IDs.
+  Only the body remains in the typed data operands.
+- Explicit `wire logic` declarations have the same driver restrictions as
+  `wire`. The frontend preserves file directives. The two-state compiler
+  has no timing controls or implicit net creation to reset.
 - A `TypedExpr` records the natural type, operation type, ordered conversions,
   final type and optional folded value. Static selects record a bit offset.
   Dynamic selects retain the index expression, declared range, stride and
@@ -62,15 +73,18 @@ The CLI selects a top with `synth -top <name>` and emits the validated result wi
 Each nonblocking target becomes a word DFF. Every right-hand side reads
 pre-edge values. A later write takes priority and a missing write holds state.
 Nested if and plain case statements can infer independent enables per register.
-Blocking writes in `always_ff` fail with `E_STATE`.
+Edge-triggered `always` and `always_ff` share these inference rules.
+Blocking writes in either form fail with `E_STATE`.
 
-- The first event must name a one-bit unsigned top input, possibly passed
+- The clock event must name a one-bit unsigned top input, possibly passed
   directly through one or more input ports. Both clock edges are supported.
 - A leading if with constant assignments in its first arm and a normal else
   arm maps to synchronous reset. Other clock-only conditionals become ordinary
   data or enable logic. No signal naming convention is required.
-- A second event denotes asynchronous reset. Its polarity must match the
-  leading if, with a constant reset assignment for every register. Active-low
+- In a two-edge list the leading if identifies the asynchronous reset
+  in either event order. Its polarity must match the reset edge,
+  and its resolved signal must be distinct from the clock. The reset arm
+  must assign a constant to every register. Active-low
   guards can use `!`, `~` or an explicit comparison to a binary level.
   Reset takes priority over enable. A DFF without reset has no assumed
   power-up value.
@@ -112,7 +126,7 @@ cargo test -p elaborate --test icarus -- --ignored --nocapture
 
 Use [memory.sv](../../examples/memory.sv) as the top-level template.
 The module may contain parameters, one unsigned `logic` or `reg` array
-and one or two `always_ff` processes on a shared dedicated rising-edge
+and one or two clocked processes on a shared dedicated rising-edge
 clock. Use direct ports for an unconditional registered read and a
 guarded nonblocking full-word write. The index range starts or ends
 at zero, with 2, 4, 8, 16 or 32 entries and exact unsigned addresses.
