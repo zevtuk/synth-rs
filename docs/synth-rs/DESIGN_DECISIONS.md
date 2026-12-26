@@ -1,4 +1,4 @@
-# Design decisions through M10.10
+# Design decisions through M11.10
 
 [Resume guide](RESUME.md) · [M3 completion](M3_REMAINING.md) · [Curriculum](CURRICULUM.md) · [IR contract](IR_SPEC.md)
 
@@ -824,7 +824,47 @@ retains both changes and identifies long-clause work as a follow-up.
 The [offline audit](../../synth-rs/benchmarks/audit.py) checks archived
 evidence separately from fresh release builds and simulations.
 
-## 13. Rules for extensions
+## 13. M11.1–10 · Tag comparison proof analysis
+
+Replay the first SAT query against the archived M10 inputs and compare
+all deterministic work counts. Retain both unknowns as regression
+evidence. Keep the candidate builder private and inspect the exact
+matched boundary in tests. Compare output-only checks, equivalent
+equality representations and optional simulation probes independently.
+The [M11 measurements](M11.md) show that the existing probes can
+prove both blocked formulas with no change to the CNF. M11.7 evaluates a structural alternative.
+
+The [branching study](M11.md#m114--which-hints-matter) instruments
+the existing CDCL loop in unit tests only. Compare actual decisions,
+conflict levels and learned-clause widths on the same formulas.
+Complementary matches and apparent constants with nearby splits
+were sufficient for these proofs. Keep full and one-split policies
+as controls. Neither the cost of generating plans nor performance
+on unrelated workloads follows from the measured search counts.
+
+[M11.5–6](M11.md#m115--long-clause-propagation) cache the exact
+partner of a long learned watch and store immutable learned clauses
+as boxed slices. Preserve clause IDs, watch order, counters and proof
+limits. Keep first-UIP minimization in tests. It shortened clauses
+but left both wide structural proofs unresolved and increased watch
+visits on the widest case.
+
+[M11.7–8](M11.md#m117--complementary-matches-and-decomposition)
+track the phase of local truth tables in the word proof when the
+design contains Eq or Ne. The planner can follow XOR/XNOR pairs
+through dual reductions. Both polarities remain ordinary SAT decisions.
+Keep one query over all signals and sinks. Splitting by observable
+repeated clause construction and lost shared learning on these cases.
+All four tags passed the full flow with the original budgets.
+
+[M11.9–10](M11.md#m119--full-regression) retain all 16 cases as the
+extended suite. Compare prior successful mappings byte for byte and
+keep M10 limit records separate from completed timings. The final
+watch loop checks the partner table only for learned clauses. This
+reduced measured overhead on the short-clause stream test. Archived
+logs and the offline audit cover the ordinary and profiled flows.
+
+## 14. Rules for extensions
 
 Use the [IR contract](IR_SPEC.md) for invariants and versioning.
 The document version is `0.2.0-draft` and the IR version is `0.2`.

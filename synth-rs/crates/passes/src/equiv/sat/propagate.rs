@@ -1,5 +1,30 @@
 use super::{Lit, Solver};
 
+// XOR of two distinct literal indices. Given either watch, recover the
+// other in one word without loading the clause or its watch positions.
+// Zero denotes no pair. Variable indices fit because each has two lists.
+#[derive(Clone, Copy, Default)]
+pub(super) struct Pair(usize);
+
+impl Pair {
+    fn index(l: Lit) -> usize {
+        2 * l.var.index() + usize::from(l.negated)
+    }
+
+    pub(super) fn new(a: Lit, b: Lit) -> Self {
+        debug_assert_ne!(a.var, b.var);
+        Self(Self::index(a) ^ Self::index(b))
+    }
+
+    pub(super) fn other(self, l: Lit) -> Lit {
+        let index = self.0 ^ Self::index(l);
+        Lit {
+            var: super::Var(index / 2),
+            negated: index & 1 != 0,
+        }
+    }
+}
+
 impl Solver<'_> {
     pub(super) fn initialize(&mut self) {
         for (id, clause) in self.cnf.clauses().iter().enumerate() {
@@ -54,7 +79,23 @@ impl Solver<'_> {
             while i < self.list(false_lit).len() {
                 let id = self.list(false_lit)[i];
                 self.stats.watch_visits += 1;
-                let clause = self.clause(id);
+                // Original clauses never use the learned watch cache.
+                let original = self.cnf.clauses();
+                let clause = if id < original.len() {
+                    original[id].as_slice()
+                } else {
+                    let learned = id - original.len();
+                    if let Some(&pair) = self.partners.get(learned) {
+                        if pair.0 != 0 && self.value(pair.other(false_lit)) == Some(true) {
+                            if let Some(w) = widths.as_deref_mut() {
+                                w[2].satisfied += 1;
+                            }
+                            i += 1;
+                            continue;
+                        }
+                    }
+                    &self.learned[learned]
+                };
                 let visits = widths
                     .as_deref_mut()
                     .map(|w| &mut w[clause.len().min(4) - 2]);
@@ -84,6 +125,11 @@ impl Solver<'_> {
                         if let Some(pos) = replacement {
                             // Undo can only make a non-false literal unassigned.
                             let replacement = clause[pos];
+                            if clause.len() > 3 && id >= original.len() {
+                                if let Some(pair) = self.partners.get_mut(id - original.len()) {
+                                    *pair = Pair::new(remaining, replacement);
+                                }
+                            }
                             self.watched[id][slot] = pos;
                             self.list(false_lit).swap_remove(i);
                             self.list(replacement).push(id);

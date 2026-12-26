@@ -23,6 +23,28 @@ pub(crate) fn verify(
     limits: Limits,
 ) -> Result<ProofStats> {
     let (reference, values) = evaluate(word, order)?;
+    let mut boundary = match_signals(word, &reference, values, candidate, wires)?;
+    // Equality uses dual reductions in the two independent encodings.
+    // Match opposite phases for branching without changing the query.
+    boundary.match_complements = word.module.cells.iter().any(|c| {
+        matches!(
+            c.kind,
+            C::Compare {
+                op: P::Eq | P::Ne,
+                ..
+            }
+        )
+    });
+    stats::verify("bitblast", Ok(boundary), limits)
+}
+
+fn match_signals<'a>(
+    word: &WordNetlist,
+    reference: &'a BitNetlist,
+    values: Values,
+    candidate: &'a BitNetlist,
+    wires: &Values,
+) -> Result<Boundary<'a>> {
     if values.len() != word.module.signals.len() || wires.len() != values.len() {
         return Err(error("incomplete word signal correspondence"));
     }
@@ -54,11 +76,12 @@ pub(crate) fn verify(
             });
         }
     }
-    let boundary = Boundary::matched(&reference, candidate, Some(&q_map)).map(|mut pair| {
-        pair.observables.extend(signals);
-        pair
-    });
-    stats::verify("bitblast", boundary, limits)
+    let mut pair = Boundary::matched(reference, candidate, Some(&q_map)).map_err(|mut e| {
+        e.message = format!("bitblast verification: {}", e.message);
+        e
+    })?;
+    pair.observables.extend(signals);
+    Ok(pair)
 }
 
 fn evaluate(word: &WordNetlist, order: &[CellId]) -> Result<(BitNetlist, Values)> {
@@ -380,6 +403,9 @@ impl Symbols {
         }
     }
 }
+
+#[cfg(test)]
+mod tag_tests;
 
 #[cfg(test)]
 mod tests {

@@ -46,7 +46,10 @@ impl<'a> Boundary<'a> {
         let result = sat::solve_with_probes(
             cnf,
             limits,
-            miter.probes(&query).map(sat::Probe::all).chain(extra),
+            miter
+                .probes(&query, self.match_complements)
+                .map(sat::Probe::all)
+                .chain(extra),
         )?;
         timer.restart();
         let verdict = match result.outcome {

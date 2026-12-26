@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""M10: run the release CLI serially and check the RTL and mapped outputs."""
+"""M10–11: run the release CLI serially and check the RTL and mapped outputs."""
 
 import argparse
 import hashlib
@@ -20,6 +20,7 @@ import profiling
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "benchmarks/cases.json"
+EXTRA = {"tag_match": (4, 8, 16, 64), "masked_bank": (8, 32, 64)}
 FLOW = ("read_liberty ../educational.lib; read_verilog input.sv; synth; bitblast; "
         "const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4; "
         "stat; equiv; write_verilog mapped.v")
@@ -30,9 +31,13 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def cases():
+def cases(extended=False):
     result = {}
-    for entry in json.loads(MANIFEST.read_text()):
+    entries = json.loads(MANIFEST.read_text())
+    if extended:
+        entries.extend(dict(top=top, rtl=f"benchmarks/{top}.sv", bench=f"benchmarks/tb_{top}.sv",
+                            widths=widths) for top, widths in EXTRA.items())
+    for entry in entries:
         top = entry["top"]
         for width in entry.get("widths", [None]):
             name = top if width is None else f"{top}_{width}"
@@ -161,13 +166,16 @@ def output(*cmd):
 
 
 def main():
-    suite = cases()
+    suite = cases(extended=True)
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--extended", action="store_true", help="include tag and masked bank cases")
     parser.add_argument("--case", choices=suite, action="append", help="repeat to select cases")
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--timeout", type=int, default=60, help="seconds per command")
     parser.add_argument("--profile", action="store_true", help="measure command and SAT query times")
     args = parser.parse_args()
+    if not args.extended and not args.case:
+        suite = cases()
     if args.repeats < 1 or args.timeout < 1:
         parser.error("repeats and timeout must be positive")
     if platform.system() != "Linux":
@@ -180,7 +188,7 @@ def main():
                    cwd=ROOT, check=True)
     binary = ROOT / os.environ.get("CARGO_TARGET_DIR", "target") / "release/synth-rs"
     (ROOT / "build").mkdir(exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix="m10.", dir=ROOT / "build"))
+    work = Path(tempfile.mkdtemp(prefix="m11." if args.extended else "m10.", dir=ROOT / "build"))
     print(f"Artifacts: {work}", flush=True)
     for name in ("educational.lib", "educational.v"):
         shutil.copyfile(ROOT / "examples/techlib" / name, work / name)

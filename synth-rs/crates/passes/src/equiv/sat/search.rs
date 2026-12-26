@@ -131,6 +131,8 @@ impl Solver<'_> {
                     }
                     if let Some(choices) = &plan {
                         if let Some(choice) = self.probe_choice(choices) {
+                            #[cfg(test)]
+                            self.observations.branch(choices, choice);
                             self.decide(choice)?;
                             continue;
                         }
@@ -141,6 +143,12 @@ impl Solver<'_> {
                     }
                 }
                 State::Conflict(id) => {
+                    #[cfg(test)]
+                    self.observations.conflict(
+                        self.level(),
+                        id >= self.cnf.clauses().len(),
+                        plan.is_none(),
+                    );
                     if self.stats.conflicts > limits.max_conflicts {
                         return Err(exhausted("max_conflicts", self.stats));
                     }

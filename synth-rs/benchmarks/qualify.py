@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """M10.9–10: compare two isolated changes on workloads outside the tuning suite."""
 
+import io
 import itertools
 import json
 import os
@@ -19,8 +20,9 @@ import profiling
 import run
 
 EVIDENCE = run.ROOT.parent / "docs/synth-rs/m10"
+M10 = "5cd4712d8deba6601a53505f2d775bb11959cf8b"
 VARIANTS = ("original", "sweep", "both")
-CASES = {"tag_match": (4, 8, 16, 64), "masked_bank": (8, 32, 64)}
+CASES = run.EXTRA
 LIMITS = {"tag_match_16": "max_conflicts", "tag_match_64": "max_learned_literals"}
 TIMEOUT = 60
 
@@ -29,20 +31,23 @@ def build_variants(work):
     # Keep the same profiling code in all builds. Replace only the algorithm
     # under test in an isolated workspace. Never write into the user's crates.
     src = work / "source"
-    shutil.copytree(run.ROOT / "crates", src / "crates")
-    for name in ("Cargo.toml", "Cargo.lock"):
-        shutil.copyfile(run.ROOT / name, src / name)
+    # This historical comparison requires the M10 solver layout and policy.
+    snapshot = subprocess.check_output(
+        ["git", "archive", M10 + ":synth-rs", "crates", "Cargo.toml", "Cargo.lock"],
+        cwd=run.ROOT.parent)
+    with tarfile.open(fileobj=io.BytesIO(snapshot)) as tar:
+        tar.extractall(src, filter="data")
     substitutions = {}
     for archive, relative in (("sweep", "aig/sweep.rs"),
                               ("propagation", "equiv/sat/propagate.rs")):
         path = src / "crates/passes/src" / relative
         with tarfile.open(EVIDENCE / f"{archive}.tar.gz") as tar:
-            substitutions[path] = tar.extractfile(f"./before/{path.name}").read()
+            substitutions[path] = tar.extractfile(f"./before/{path.name}").read(), path.read_bytes()
     binaries = {}
     for variant in VARIANTS:
-        for path, old in substitutions.items():
+        for path, (old, current) in substitutions.items():
             optimized = variant == "both" or (variant == "sweep" and path.name == "sweep.rs")
-            path.write_bytes((run.ROOT / path.relative_to(src)).read_bytes() if optimized else old)
+            path.write_bytes(current if optimized else old)
         subprocess.run(["cargo", "build", "--release", "--locked", "-p", "synth-rs-cli",
                         "--target-dir", str(src / "target")], cwd=src, check=True)
         binary = work / variant
@@ -167,7 +172,7 @@ def evaluate(work, binaries):
     files.extend((root / "both" / n for n in ("educational.v", "educational.lib")))
     files.extend(run.ROOT / "benchmarks" / f"{prefix}{top}.sv"
                  for top in CASES for prefix in ("", "tb_"))
-    report = dict(python=platform.python_version(), revision=run.output("git", "rev-parse", "HEAD"), rustc=run.output("rustc", "-V"),
+    report = dict(python=platform.python_version(), revision=M10, rustc=run.output("rustc", "-V"),
                   system=platform.platform(), iverilog=run.output("iverilog", "-V").splitlines()[0],
                   flow=run.FLOW, timeout_s=TIMEOUT, order=list(itertools.permutations(VARIANTS)),
                   sha256={p.name: run.digest(p) for p in files},

@@ -46,7 +46,13 @@ pub struct Stats {
 pub struct Solver<'a> {
     cnf: &'a Cnf,
     // Original IDs never move. Learned clause IDs follow the original range.
-    learned: Vec<Vec<Lit>>,
+    learned: Vec<Box<[Lit]>>,
+    // Indexed by learned ID, allocated only once a long clause appears.
+    partners: Vec<propagate::Pair>,
+    #[cfg(test)]
+    uncached: bool,
+    #[cfg(test)]
+    minimize: bool,
     assignments: Vec<Option<Assignment>>,
     // Each entry is the literal made true, in assignment order.
     trail: Vec<Lit>,
@@ -62,6 +68,8 @@ pub struct Solver<'a> {
     lists: Vec<[Vec<usize>; 2]>,
     stats: Stats,
     propagation: Option<profile::Propagation>,
+    #[cfg(test)]
+    observations: study::Observations,
 }
 
 impl<'a> Solver<'a> {
@@ -75,6 +83,11 @@ impl<'a> Solver<'a> {
         let mut solver = Self {
             cnf,
             learned: Vec::new(),
+            partners: Vec::new(),
+            #[cfg(test)]
+            uncached: false,
+            #[cfg(test)]
+            minimize: false,
             assignments: vec![None; n],
             trail: Vec::new(),
             starts: Vec::new(),
@@ -85,6 +98,8 @@ impl<'a> Solver<'a> {
             lists: vec![Default::default(); n],
             stats: Stats::default(),
             propagation: profile.then(profile::Propagation::default),
+            #[cfg(test)]
+            observations: study::Observations::default(),
         };
         solver.initialize();
         solver
@@ -182,5 +197,7 @@ impl<'a> Solver<'a> {
     }
 }
 
+#[cfg(test)]
+pub(super) mod study;
 #[cfg(test)]
 mod tests;

@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 #[derive(Clone, Copy)]
 enum Input {
-    Wire(BitId),
+    Wire(BitId, bool),
     Constant(u64),
 }
 
@@ -14,6 +14,7 @@ impl Miter {
     pub(super) fn probes<'a>(
         &'a self,
         encoding: &'a Encoding,
+        match_complements: bool,
     ) -> impl Iterator<Item = Vec<Lit>> + 'a {
         let net = self.netlist();
         let lit = move |id| encoding.variable(id).unwrap().positive();
@@ -23,12 +24,12 @@ impl Miter {
         net.module.cells.iter().flat_map(move |c| {
             let id = c.kind.output();
             let y = lit(id);
-            let source = |i| aliases.get(&i).copied().unwrap_or(Input::Wire(i));
+            let source = |i| aliases.get(&i).copied().unwrap_or(Input::Wire(i, false));
             let mut args: Vec<_> = c
                 .kind
                 .inputs()
                 .filter_map(|i| match source(i) {
-                    Input::Wire(x) => Some(x),
+                    Input::Wire(x, _) => Some(x),
                     Input::Constant(_) => None,
                 })
                 .collect();
@@ -42,7 +43,14 @@ impl Miter {
                 0xf0f0_f0f0_f0f0_f0f0,
             ];
             let v = |i| match source(i) {
-                Input::Wire(x) => patterns[args.binary_search(&x).unwrap()],
+                Input::Wire(x, inverted) => {
+                    let value = patterns[args.binary_search(&x).unwrap()];
+                    if inverted {
+                        !value
+                    } else {
+                        value
+                    }
+                }
                 Input::Constant(value) => value,
             };
             let table = evaluate(c.kind, v);
@@ -51,15 +59,23 @@ impl Miter {
                 aliases.insert(id, Input::Constant(table));
                 plans.push(vec![if table == 0 { y } else { !y }]);
             } else {
-                let other = if let Some(i) = patterns[..args.len()].iter().position(|&p| p == table)
-                {
-                    args[i]
+                // An inverted representative lets a De Morgan dual match
+                // its counterpart at the next gate. These aliases are only
+                // for planning decisions, never substitutions in the CNF.
+                let projection = patterns[..args.len()]
+                    .iter()
+                    .position(|&p| p == table || (match_complements && p == !table));
+                let (other, inverted) = if let Some(i) = projection {
+                    (args[i], patterns[i] != table)
                 } else {
-                    *first.entry((args, table)).or_insert(id)
+                    let inverted = match_complements && table > !table;
+                    let key = if inverted { !table } else { table };
+                    let (prior, phase) = *first.entry((args, key)).or_insert((id, inverted));
+                    (prior, phase != inverted)
                 };
-                aliases.insert(id, Input::Wire(other));
+                aliases.insert(id, Input::Wire(other, inverted));
                 if id != other {
-                    let a = lit(other);
+                    let a = if inverted { !lit(other) } else { lit(other) };
                     plans.push(vec![a, !y]);
                     plans.push(vec![!a, y]);
                 }

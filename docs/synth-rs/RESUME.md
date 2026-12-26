@@ -1,7 +1,52 @@
 # Start here after clearing the chat
 
-**2026-12-26 · M10.1–M10.10 complete.** Run Git
-at the root and Cargo in `synth-rs/`. The M10 baseline used M9 at `58838b4`.
+**2026-12-26 · M11.1–M11.10 complete.** Run Git
+at the root and Cargo in `synth-rs/`. M11 builds on M10 at `5cd4712`.
+
+[M11](M11.md) isolates the first tag comparison proof. The
+[CLI replay](m11/baseline.json) matched M10 on all four searches.
+Widths 16 and 64 were unknown at M11.1. All original clauses
+have at most three literals. The long clauses are learned. In a
+[test-only experiment](m11/controls.txt), enabling the existing
+simulation probes on the unchanged full formulas proved both widths
+in 239 and 851 conflicts respectively. No search policy, IR or
+budget changes were made.
+
+M11.3–4 compared [40 deterministic searches](m11/search.csv).
+At 16 bits, 99,925 of 100,001 structural conflicts occurred after
+the probes ran out. With simulation hints, no fallback decisions
+were needed and all learned clauses had at most three literals.
+Keeping just the first optional split per plan matched every recorded
+counter of the full policy across all four widths. All 14 policies
+detected a deliberate double-hit fault at width 8.
+
+M11.5–6 added a watched-pair cache for long learned clauses and
+boxed storage in production. The [36 searches](m11/learning.csv)
+show matching counters with caching on and off. Propagation time fell
+from 27.69 to 4.21 seconds at width 16 and 5.79 to 1.12 at width 64
+in one release comparison. First-UIP minimization stays test-only.
+It still exhausted conflicts at width 16 and exhausted decisions at 64.
+
+M11.7–8 resolved both tags in production. The structural probe
+generator tracks polarity for word designs containing equality or
+inequality. The single full query used 225 conflicts at width 16
+and 849 at width 64. All four widths passed eleven stage proofs
+and RTL, bit and mapped simulation. See [results](m11/resolved.json)
+and [raw evidence](m11/resolved.tar.gz).
+
+M11.9–10 completed the [16-case handoff](M11.md#m1110--handoff).
+All 96 ordinary and profiled trials passed. The 14 prior mappings
+are byte-identical. The [comparison](m11/comparison.csv) separates
+the two new results from historical timing and RSS. The final
+paired stream_stage_512 median was 0.6% above M10 after restricting
+watch cache lookups to learned clauses. The [archive](m11/regression.tar.gz)
+contains both comparisons and full suite evidence.
+
+No M12 scope has been agreed.
+Preserve the original limit archives and use all 16 workloads for
+future regression checks.
+
+## M10 handoff baseline
 
 [M10](M10.md) starts Phase 2 with an initial workload suite and a
 measurement contract. Nine cases passed three synthesis trials each,
@@ -31,14 +76,10 @@ in six alternating pairs. Nine Python tests passed.
 M10.9–10 closed the [M10 handoff](M10.md#m1010--handoff). Five
 [additional cases](m10/qualification.json) mapped identically across
 three builds. Both changes together reduced the 128-register bank
-median by 9.1%. The tag comparison at 16 and 64 bits remains unknown
-on all builds. The initial bitblast proof hit the conflict and learned
-literal budgets respectively. No mapped design exists for either.
+median by 9.1%. The tag comparison at 16 and 64 bits was unknown
+on all M10 builds. The initial bitblast proof hit the conflict and learned
+literal budgets respectively. M10 emitted neither mapping.
 Eleven Python tests and the offline audit of eleven reports passed.
-
-Suggested next investigation is the 16-bit tag comparison with the
-8-bit case as a control. Long clauses accounted for 96.97% of watch
-visits in the 16-bit proof. Preserve the current budgets and proofs.
 
 ## M9 handoff baseline
 
@@ -282,11 +323,23 @@ python3 -B benchmarks/run.py --profile
 python3 -B benchmarks/qualify.py
 ```
 
+To audit the full M11 handoff, run `python3 -B benchmarks/audit_m11.py`.
+To repeat it, run `python3 -B benchmarks/run.py --extended` and then
+`python3 -B benchmarks/run.py --extended --profile`.
+
+For the [current tag proofs](M11.md#m118--production-tag-proofs), run
+`python3 -B benchmarks/tag_proof.py` and
+`cargo test --release --locked -p passes --lib tag_tests -- --nocapture --test-threads=1`.
+Run `python3 -B benchmarks/tag_search.py` for the M11.3–4 release
+study including the expensive structural baselines. The Python suite
+now has 21 tests. See [M11.5](M11.md#m115--long-clause-propagation)
+for the learning comparison and counter replay.
+
 ## Verification baseline at handoff
 
 The build, listed formatting and Clippy checks, shell regressions and
 `git diff --check` passed. The full release workspace run including
-simulator tests summed to **271 passed, 0 failed, 0 ignored**. Selected output follows.
+simulator tests summed to **285 passed, 0 failed, 0 ignored**. Selected output follows.
 
 ```text
 PASS: 6 files accepted by both parsers, 14 expected frontend failures
@@ -558,7 +611,7 @@ requiring both cover and full proofs in each case. Entries are instances
 
 ## Reading order
 
-1. [Design decisions and implementation map](DESIGN_DECISIONS.md) records the outcomes and rationale through M10.10.
+1. [Design decisions and implementation map](DESIGN_DECISIONS.md) records the outcomes and rationale through M11.10.
 2. [M3 completion notes](M3_REMAINING.md) retain the original acceptance criteria.
 3. [Curriculum](CURRICULUM.md) §§1–5, 7–10 give the learning plan, research topics, milestone briefs, reading list and non-goals.
 4. [IR specification](IR_SPEC.md) §§1–8 and 9.4–11 define the contracts. Its M0 status paragraphs are historical.

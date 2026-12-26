@@ -117,14 +117,19 @@ fn conflict_in_watch_list_preserves_unvisited_clauses() {
 
 // Deliberately slow independent oracle. Start over from the decisions and
 // rescan every clause until no unit remains. None means a false clause.
-fn scan(f: &Cnf, learned: &[Vec<Lit>], decisions: &[Lit]) -> Option<Vec<Option<bool>>> {
+fn scan(f: &Cnf, learned: &[Box<[Lit]>], decisions: &[Lit]) -> Option<Vec<Option<bool>>> {
     let mut values = vec![None; f.variable_count()];
     for &l in decisions {
         values[l.var.index()] = Some(!l.negated);
     }
     loop {
         let mut changed = false;
-        'clauses: for clause in f.clauses().iter().chain(learned) {
+        'clauses: for clause in f
+            .clauses()
+            .iter()
+            .map(Vec::as_slice)
+            .chain(learned.iter().map(AsRef::as_ref))
+        {
             let mut unit = None;
             for &l in clause {
                 match values[l.var.index()] {
@@ -249,7 +254,13 @@ fn seeded_mixed_formulas_match_full_scans() {
 // Independently enumerate every model of the input and check that every
 // learned clause follows from it, including clauses learned from other reasons.
 fn check_search(f: &Cnf) {
+    check_learning(f, false);
+    check_learning(f, true);
+}
+
+fn check_learning(f: &Cnf, minimize: bool) {
     let mut s = Solver::new(f);
+    s.minimize = minimize;
     let outcome = s.search(Limits::default(), std::iter::empty()).unwrap();
     // Reverse unit propagation checks derivations even when the original
     // formula has no models. Use only earlier clauses to justify each step.
@@ -265,19 +276,26 @@ fn check_search(f: &Cnf) {
     }
     let mut satisfiable = false;
     for bits in 0usize..1 << f.variable_count() {
-        let holds = |clause: &Vec<Lit>| {
+        let holds = |clause: &[Lit]| {
             clause
                 .iter()
                 .any(|l| (bits >> l.var.index() & 1 != 0) != l.negated)
         };
-        if f.clauses().iter().all(holds) {
+        if f.clauses().iter().all(|c| holds(c)) {
             satisfiable = true;
-            assert!(s.learned.iter().all(holds), "{f:?} {bits} {:?}", s.learned);
+            assert!(
+                s.learned.iter().all(|c| holds(c)),
+                "{f:?} {bits} {:?}",
+                s.learned
+            );
         }
     }
     assert_eq!(satisfiable, matches!(outcome, Outcome::Sat(_)), "{f:?}");
     if let Outcome::Sat(model) = &outcome {
         assert!(f.is_satisfied_by(model).unwrap());
+    }
+    if minimize {
+        return;
     }
     let repeated = solve(f, Limits::default()).unwrap();
     assert_eq!(outcome, repeated.outcome);
@@ -457,4 +475,76 @@ fn propagation_profile_counts_root_work_and_interrupted_scans() {
     assert_eq!(p.widths[0].conflict, 1);
     assert_eq!(observed.stats.watch_visits, 3);
     assert_eq!(observed.stats.implications, 2);
+}
+
+#[test]
+fn minimization_resolves_chains_but_keeps_missing_antecedents() {
+    let [a, b, c, d, e, t] = [0, 1, 2, 3, 4, 5].map(lit);
+    for include_a in [true, false] {
+        let mut f = Cnf::new(6);
+        f.push([!a, b]);
+        f.push([!b, c]);
+        for sign in [t, !t] {
+            if include_a {
+                f.push([!a, !b, !c, !d, !e, sign]);
+            } else {
+                f.push([!b, !c, !d, !e, sign]);
+            }
+        }
+        let mut s = Solver::new(&f);
+        s.minimize = true;
+        for decision in [a, d, e] {
+            s.decide(decision).unwrap();
+        }
+        let State::Conflict(id) = s.state() else {
+            panic!()
+        };
+        let (clause, jump) = s.analyze(id).unwrap();
+        assert_eq!(jump, 2);
+        assert_eq!(clause, [!e, !d, if include_a { !a } else { !b }]);
+        assert!(scan(&f, &[], &clause.iter().map(|&p| !p).collect::<Vec<_>>()).is_none());
+        s.learn(clause, jump).unwrap();
+        assert_eq!(s.assignment(e.var).unwrap().reason, Some(4));
+    }
+}
+
+#[test]
+fn learned_pair_follows_both_watches_across_undo() {
+    let [a, b, c, d, t] = [0, 1, 2, 3, 4].map(lit);
+    let mut f = Cnf::new(5);
+    for sign in [t, !t] {
+        f.push([!a, b, !c, d, sign]);
+    }
+    let mut s = Solver::new(&f);
+    for decision in [a, !b, c, !d] {
+        s.decide(decision).unwrap();
+    }
+    let State::Conflict(id) = s.state() else {
+        panic!()
+    };
+    let (clause, jump) = s.analyze(id).unwrap();
+    s.learn(clause, jump).unwrap();
+    s.backtrack(0).unwrap();
+    let check = |s: &Solver<'_>| {
+        let [x, y] = s.watched[2].map(|i| s.clause(2)[i]);
+        assert_eq!(s.partners[0].other(x), y);
+        assert_eq!(s.partners[0].other(y), x);
+    };
+    check(&s);
+    let initial = s.watched[2];
+    for decision in [!d, c] {
+        s.decide(decision).unwrap();
+        check(&s);
+    }
+    assert!(s.watched[2].iter().all(|p| !initial.contains(p)));
+    s.backtrack(0).unwrap();
+    s.decide(!a).unwrap();
+    s.decide(!b).unwrap();
+    check(&s);
+    s.backtrack(0).unwrap();
+    for decision in [a, !b, c] {
+        s.decide(decision).unwrap();
+        check(&s);
+    }
+    assert_eq!(s.assignment(d.var).unwrap().reason, Some(2));
 }

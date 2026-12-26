@@ -250,6 +250,50 @@ To check the archived [M10 handoff](../docs/synth-rs/M10.md#m1010--handoff)
 offline, run `python3 -B benchmarks/audit.py`. To rerun the additional
 workloads, run `python3 -B benchmarks/qualify.py` on Linux. It builds
 three release binaries in a fresh `build/qualify.*` directory using the
-archived sweep and propagation sources. The comparison distinguishes
+M10 Git snapshot at `5cd4712` and archived sweep and propagation sources. The comparison distinguishes
 five successful mappings from two known SAT budget limits. An unexpected
 result exits nonzero. Inspect `evidence/results.json` for each verdict.
+
+## M11 tag comparison proofs
+
+Run the [isolated replay](../docs/synth-rs/M11.md) with the same
+dependencies as the M10 benchmarks.
+
+```sh
+python3 -B benchmarks/tag_proof.py
+cargo test --release --locked -p passes --lib tag_tests -- --nocapture --test-threads=1
+```
+
+The [production replay](../docs/synth-rs/M11.md#m118--production-tag-proofs)
+requires four successful lowerings, all mapped proofs and matching RTL,
+bit and mapped simulations. Word designs containing equality or inequality
+use complementary gate matches to guide decisions. The Python tests also
+validate the original archived failures.
+
+Run `python3 -B benchmarks/tag_search.py` to regenerate the
+[conflict and branching study](../docs/synth-rs/M11.md#m113--conflict-and-learned-clause-measurements).
+It runs all 40 searches in release mode, including both expensive
+limit exits. The CSV and test log go to a fresh `build/tag-search.*`
+directory. The Python tests check the archived CSV without rerunning
+the solver.
+
+The [M11.5–6 comparison](../docs/synth-rs/M11.md#m115--long-clause-propagation)
+covers cached watch partners, learned storage and experimental clause
+minimization. Run all 36 searches with
+`cargo test --release --locked -p passes --lib tag_tests::learning -- --include-ignored --nocapture --test-threads=1`.
+
+## M11 full regression
+
+The [handoff](../docs/synth-rs/M11.md#m1110--handoff) covers all 16
+workloads. From this workspace, check the frozen evidence offline or
+rerun the ordinary and profiled suites serially on Linux.
+
+```sh
+python3 -B benchmarks/audit_m11.py
+python3 -B benchmarks/run.py --extended
+python3 -B benchmarks/run.py --extended --profile
+```
+
+Each extended run writes a new `build/m11.*` directory. Without
+`--extended` the default remains the nine initial cases. Use
+`--case tag_match_64` to select a single additional case.

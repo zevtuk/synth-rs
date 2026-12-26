@@ -31,7 +31,7 @@ def digest(data):
 
 
 def check_case(files, name, row, count):
-    top = run.cases()[name][0]["top"]
+    top = run.cases(extended=True)[name][0]["top"]
     prefix = name + "/"
     for file, key in (("mapped.v", "mapped_sha256"), ("input.sv", "rtl_sha256"),
                       ("bench.sv", "bench_sha256")):

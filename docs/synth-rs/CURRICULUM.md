@@ -759,6 +759,32 @@ Record runtime, peak memory, structural size and area, and keep failed
 cases visible. Reuse the existing correctness requirements and retain
 the [M9 production limits](m9/production-gaps.md).
 
+### Phase 2 · M11 SAT scalability and proof convergence
+
+[M11.1–4](M11.md) reproduce a passing and a blocked lowering proof,
+inventory the reference and candidate encodings and isolate effects of
+the proof boundary and decision hints. Preserve independent semantics,
+witness replay and per-query budgets. Measure conflict origins,
+fallback decisions and learned widths. Vary matching, nearby splits
+and polarity separately. Check each experimental policy on a faulty
+design before selecting a production change.
+
+[M11.5–6](M11.md#m115--long-clause-propagation) isolate the cost of
+long-clause propagation with a cached partner. Check stable work counts
+across watch moves and backtracking. Measure unused learned capacity,
+test first-UIP minimization with independent derivation checks and
+compare searches at the original limits.
+
+[M11.7–8](M11.md#m117--complementary-matches-and-decomposition)
+compare polarity-aware matching, simulation and per-observable
+decomposition. Resolve both blocked lowerings with one full query
+each. Check counterexample replay, limits, mapping and simulation.
+
+[M11.9–10](M11.md#m119--full-regression) compare the complete
+16-workload suite with M10. Check the proof chain, replay simulations,
+compare outputs and investigate short-clause overhead with alternating
+trials. Archive the measurements and reconstruct the comparison offline.
+
 ## 6. Rust architecture and crate responsibilities
 
 Only the workspace location (`synth-rs/Cargo.toml`), crate names, and binary

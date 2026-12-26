@@ -35,6 +35,7 @@ pub struct Pair<T> {
 pub struct Boundary<'a> {
     pub(super) reference: &'a BitNetlist,
     pub(super) implementation: &'a BitNetlist,
+    pub(super) match_complements: bool,
     pub(crate) simulation_probes: bool,
     sources: Vec<Pair<Source<'a>>>,
     pub(super) observables: Vec<Pair<Observable<'a>>>,
@@ -194,6 +195,7 @@ impl<'a> Boundary<'a> {
             }
         }
         Ok(Self {
+            match_complements: false,
             simulation_probes: false,
             reference,
             implementation,

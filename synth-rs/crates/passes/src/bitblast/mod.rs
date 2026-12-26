@@ -60,6 +60,25 @@ impl BitLowerPass {
         limits: Limits,
     ) -> Result<(BitNetlist, BitLowerStats), BitError> {
         let order = net.validate()?;
+        let (result, wires, word_bits) = self.candidate(net)?;
+        let proof_stats = word::verify(net, &order, &result, &wires, limits)?;
+        let measured = NetlistStats::measure(&result);
+        let stats = BitLowerStats {
+            options: *self,
+            word_cells: net.module.cells.len(),
+            word_bits,
+            bit_cells: measured.cells,
+            bits: measured.bits,
+            registers: measured.registers,
+            depth: measured.depth,
+            proof: ProofStatus::Equivalent,
+            proof_stats,
+        };
+        Ok((result, stats))
+    }
+
+    // Keep the unproved candidate private until the independent word check succeeds.
+    fn candidate(&self, net: &WordNetlist) -> Result<(BitNetlist, Wires, usize), BitError> {
         let m = &net.module;
         let mut builder = BitBuilder::new(&m.name);
         let mut wires = Wires::new();
@@ -99,21 +118,14 @@ impl BitLowerPass {
             };
             gates.lower(&wires, &signals)?;
         }
-        let result = builder.finish()?;
-        let proof_stats = word::verify(net, &order, &result, &wires, limits)?;
-        let measured = NetlistStats::measure(&result);
-        let stats = BitLowerStats {
-            options: *self,
-            word_cells: m.cells.len(),
-            word_bits,
-            bit_cells: measured.cells,
-            bits: measured.bits,
-            registers: measured.registers,
-            depth: measured.depth,
-            proof: ProofStatus::Equivalent,
-            proof_stats,
-        };
-        Ok((result, stats))
+        Ok((builder.finish()?, wires, word_bits))
+    }
+
+    #[cfg(test)]
+    pub(crate) fn candidate_for_test(&self, net: &WordNetlist) -> (BitNetlist, Wires) {
+        net.validate().unwrap();
+        let (bits, wires, _) = self.candidate(net).unwrap();
+        (bits, wires)
     }
 }
 

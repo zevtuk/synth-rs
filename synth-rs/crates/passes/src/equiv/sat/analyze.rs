@@ -46,6 +46,29 @@ impl Solver<'_> {
                 .ok_or_else(|| error("missing trail pivot"))?;
             pending -= 1;
             if pending == 0 {
+                #[cfg(test)]
+                if self.minimize {
+                    // Every non-root antecedent of a lower-level implication
+                    // is also below the current level. At those levels seen
+                    // marks exactly the clause and any visited root facts.
+                    // Dependencies point strictly backwards on the trail.
+                    lower.retain(|lit| {
+                        let Some(id) = self.assignment(lit.var).unwrap().reason else {
+                            return true;
+                        };
+                        self.clause(id).iter().any(|p| {
+                            !seen[p.var.index()] && self.assignment(p.var).unwrap().level != 0
+                        })
+                    });
+                    jump = 0;
+                    for i in 0..lower.len() {
+                        let level = self.assignment(lower[i].var).unwrap().level;
+                        if level > jump {
+                            jump = level;
+                            lower.swap(0, i);
+                        }
+                    }
+                }
                 lower.insert(0, !pivot);
                 return Ok((lower, jump));
             }
@@ -85,7 +108,22 @@ impl Solver<'_> {
         }
         self.stats.learned_clauses += 1;
         self.stats.learned_literals += clause.len();
-        self.learned.push(clause);
+        if clause.len() >= 4 {
+            #[cfg(test)]
+            let cache = !self.uncached;
+            #[cfg(not(test))]
+            let cache = true;
+            if cache {
+                self.partners.resize(self.learned.len(), Default::default());
+                self.partners
+                    .push(super::propagate::Pair::new(asserting, clause[1]));
+            }
+        }
+        #[cfg(test)]
+        {
+            self.observations.spare += clause.capacity() - clause.len();
+        }
+        self.learned.push(clause.into_boxed_slice());
         id
     }
 }
