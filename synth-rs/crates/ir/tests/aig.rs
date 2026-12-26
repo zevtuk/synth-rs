@@ -156,7 +156,7 @@ fn malformed_headers_ids_and_references() {
     bad.kind = BIT_KIND.into();
     assert_eq!(bad.validate().unwrap_err().code, "E_UNSUPPORTED");
     bad.kind = AIG_KIND.into();
-    bad.ir_version = "0.2".into();
+    bad.ir_version = "0.3".into();
     assert_eq!(bad.validate().unwrap_err().code, "E_UNSUPPORTED");
     reject(&g, |m| m.inputs[0].node = NodeId(0), "input node");
     reject(

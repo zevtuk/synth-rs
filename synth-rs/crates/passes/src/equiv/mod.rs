@@ -6,6 +6,7 @@ mod cnf;
 mod encode;
 pub(crate) mod evaluate;
 mod miter;
+pub(crate) use miter::copy_logic;
 mod probe;
 pub mod sat;
 pub(crate) mod word;

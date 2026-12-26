@@ -131,7 +131,7 @@ header     = "#" "(" [ [ param_kw ] param_group { "," param_kw param_group } ] "
 ports      = "(" [ port_group { "," port_group } ] ")"
 port_group = ( "input" | "output" ) [ net_kind ] [ sign ] { range } names
 item       = instance | conditional | loop | "genvar" names ";"
-           | parameters | net_kind [ sign ] { range } names ";"
+           | parameters | net_kind [ sign ] { range } net_names ";"
            | "assign" target "=" expression ";"
            | "always_comb" statement
            | "always_ff" "@" "(" edge expression [ ( "or" | "," ) edge identifier ] ")" statement
@@ -140,6 +140,7 @@ net_kind   = "wire" | "reg" | "logic"
 sign       = "signed" | "unsigned"
 range      = "[" expression ":" expression "]"
 names      = identifier { "," identifier }
+net_names  = identifier [ range ] { "," identifier [ range ] }
 parameters = param_kw param_group ";"
 param_kw   = "parameter" | "localparam"
 param_group = param_type binding { "," binding }
@@ -156,7 +157,9 @@ Clock expressions remain unresolved until elaboration.
 A second edge is reserved for asynchronous reset and requires an outer
 `if`, optionally wrapped in single-statement blocks. Elaboration checks
 its guard, polarity, direct input source and assigned constants.
-Non-ANSI ports, unpacked dimensions, declaration initializers, additional
+One unpacked range is allowed on a module-level `logic` or `reg` declarator
+for the [synchronous memory subset](../elaborate/README.md#synchronous-arrays-m7).
+Non-ANSI ports, unpacked ports or wires, declaration initializers, additional
 events and procedural timing controls produce errors.
 The CLI invokes this parser during `synth` before elaboration.
 

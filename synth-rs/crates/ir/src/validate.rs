@@ -145,6 +145,52 @@ pub fn validate(net: &WordNetlist) -> Result<Vec<CellId>, WordError> {
             ));
         }
     }
+    if let Some(mem) = &m.memory {
+        let invalid = |reason| WordError::new("word", "E_MEMORY", reason, span);
+        let depth = mem.entries.len();
+        if !matches!(depth, 2 | 4 | 8 | 16 | 32) {
+            return Err(invalid("invalid memory depth"));
+        }
+        let width = signals
+            .get(&mem.read_data)
+            .ok_or_else(|| invalid("missing memory output"))?
+            .width;
+        if !(1..=32).contains(&width) || !ports.contains_key(&mem.read_data) {
+            return Err(invalid("invalid memory output"));
+        }
+        let unsigned =
+            |id: &SignalId, w| signals.get(id).is_some_and(|s| !s.signed && s.width == w);
+        for (id, w) in [
+            (mem.clock, 1),
+            (mem.write_enable, 1),
+            (mem.write_data, width),
+            (mem.read_address, depth.ilog2()),
+            (mem.write_address, depth.ilog2()),
+        ] {
+            if !inputs.contains(&id) || !unsigned(&id, w) {
+                return Err(invalid("invalid memory input"));
+            }
+        }
+        let mut state = BTreeSet::new();
+        for &q in mem.entries.iter().chain([&mem.read_data]) {
+            if !state.insert(q) || !unsigned(&q, width) {
+                return Err(invalid("invalid memory state"));
+            }
+            let Some(CellKind::Dff {
+                clk,
+                clk_edge: Edge::Posedge,
+                reset: None,
+                en,
+                ..
+            }) = drivers.get(&q).map(|id| &cells[id].kind)
+            else {
+                return Err(invalid("invalid memory register"));
+            };
+            if *clk != mem.clock || en.is_some() != (q != mem.read_data) {
+                return Err(invalid("wrong memory clock or write enable"));
+            }
+        }
+    }
     topological_order(&cells, &drivers, &signals, span)
 }
 

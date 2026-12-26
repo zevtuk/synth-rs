@@ -127,6 +127,26 @@ fn evaluate(word: &WordNetlist, order: &[CellId]) -> Result<(BitNetlist, Values)
         b.net
             .add_port(&p.name, p.direction, values[&p.signal].clone());
     }
+    // For memories, derive D/enable from the contract, independently of
+    // the word mux tree and write decoding being checked.
+    let mut memory = BTreeMap::new();
+    if let Some(mem) = &m.memory {
+        let ra = &values[&mem.read_address];
+        let wa = &values[&mem.write_address];
+        let we = values[&mem.write_enable][0];
+        let mut read = vec![b.zero; values[&mem.read_data].len()];
+        for (index, q) in mem.entries.iter().enumerate() {
+            let addr: Vec<_> = (0..ra.len())
+                .map(|j| if index & (1 << j) != 0 { b.one } else { b.zero })
+                .collect();
+            let hit = b.compare(P::Eq, wa, &addr, false)?;
+            let enable = b.gate(|y| And2 { a: we, b: hit, y })?;
+            memory.insert(*q, (values[&mem.write_data].clone(), Some(enable)));
+            let selected = b.compare(P::Eq, ra, &addr, false)?;
+            read = b.select(selected, &values[q], &read)?;
+        }
+        memory.insert(mem.read_data, (read, None));
+    }
     for cell in cells.values() {
         let C::Dff {
             q,
@@ -140,6 +160,10 @@ fn evaluate(word: &WordNetlist, order: &[CellId]) -> Result<(BitNetlist, Values)
             continue;
         };
         let pin = |s: SignalId| values[&s][0];
+        let (data, enable) = match memory.get(q) {
+            Some((bus, write)) => (bus, *write),
+            None => (&values[d], en.map(pin)),
+        };
         let mut digits = reset.as_ref().map(|r| r.value.bytes().rev());
         for (i, &bit) in values[q].iter().enumerate() {
             let reset = reset.as_ref().map(|r| BitReset {
@@ -151,10 +175,10 @@ fn evaluate(word: &WordNetlist, order: &[CellId]) -> Result<(BitNetlist, Values)
             b.net.add_cell(
                 Dff {
                     q: bit,
-                    d: values[d][i],
+                    d: data[i],
                     clk: pin(*clk),
                     clk_edge: *clk_edge,
-                    en: en.map(pin),
+                    en: enable,
                     reset,
                 },
                 None,

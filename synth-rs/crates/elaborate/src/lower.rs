@@ -107,7 +107,7 @@ pub(crate) type Env = BTreeMap<SignalId, Option<Value>>;
 
 pub(crate) struct Lower {
     pub scope: Scope,
-    builder: WordBuilder,
+    pub(crate) builder: WordBuilder,
     pub signals: BTreeMap<String, Value>,
     pub wires: BTreeSet<SignalId>,
     pub inputs: BTreeSet<SignalId>,

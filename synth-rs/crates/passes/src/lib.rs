@@ -1,5 +1,6 @@
 //! Pure netlist transformations for the bit, AIG and mapped layers (IR_SPEC §§5–7).
 pub mod aig;
+pub mod sequential;
 pub mod techmap;
 pub use aig::{aig, AigPass, AigPassStats, AigStats};
 mod bitblast;

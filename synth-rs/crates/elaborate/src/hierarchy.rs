@@ -20,8 +20,21 @@ const MAX_EXPANSIONS: usize = 16384;
 
 impl Lower {
     pub fn items(&mut self, file: &Ast<'_>, items: &[ModuleItem<'_>]) -> Result<()> {
+        if let Some(array) = items.iter().find_map(|item| match &item.kind {
+            Item::Net(n) if n.unpacked.is_some() => Some(n),
+            _ => None,
+        }) {
+            return self.memory(array, items);
+        }
         for item in region_items(items) {
             if let Item::Net(n) = &item.kind {
+                if n.unpacked.is_some() {
+                    return Err(Error::at(
+                        "E_MEMORY",
+                        &n.span,
+                        "unsupported generated memory",
+                    ));
+                }
                 self.declare(&n.name, n.net_kind == NetKind::Wire)?;
             }
         }

@@ -1,4 +1,4 @@
-# Design decisions through M6.10
+# Design decisions through M7.10
 
 [Resume guide](RESUME.md) · [M3 completion](M3_REMAINING.md) · [Curriculum](CURRICULUM.md) · [IR contract](IR_SPEC.md)
 
@@ -684,10 +684,33 @@ measures mapped area after each AIG stage. Balancing the AND chain lowers
 graph depth but increases mapped area. No timing cost or production PDK
 is assumed.
 
-## 9. Rules for extensions
+## 9. M7 · Sequential logic and small memories
+
+The [approved scope and results](M7.md) fix reset, encoding and collision
+semantics. The [sequential passes](../../synth-rs/crates/passes/src/sequential/)
+retain DFF identity for feedback normalization. A separate effective-load
+proof permits moving the hold mux across the enable boundary. Ordinary
+bit passes still compare D and enable independently. Asynchronous assertion
+is checked by matching event controls and by simulation between edges.
+
+Treat the whole eligible register bank as a binary state vector. Encoding
+all codes avoids a reachability assumption. Exact decoding defines illegal
+states at extra area cost. The [CLI](../../synth-rs/crates/cli/src/sequential.rs)
+retains the proved state boundary so later AIG and library proofs can use
+their existing one-step correspondence. A bounded trace alone cannot
+authorize a state change.
+
+The [array elaborator](../../synth-rs/crates/elaborate/src/memory.rs)
+builds ordinary word logic plus a typed port and state contract. This
+keeps existing emission, optimization and exact FF mapping available.
+The [word reference](../../synth-rs/crates/passes/src/equiv/word.rs)
+derives reads and writes from that contract independently of the mux
+tree. The CLI checks the relation before publishing even a word design.
+
+## 10. Rules for extensions
 
 Use the [IR contract](IR_SPEC.md) for invariants and versioning.
-The document version is `0.1.0-draft` and the IR version is `0.1`.
+The document version is `0.2.0-draft` and the IR version is `0.2`.
 New opcodes or required fields need a schema version change, tests and
 an explicit spec update. Diagnostics carry a layer, stable code, message,
 optional source location and notes. Use spans or origins when available.

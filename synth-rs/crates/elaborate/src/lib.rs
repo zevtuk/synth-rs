@@ -17,6 +17,7 @@ mod constant;
 mod expr;
 mod hierarchy;
 mod lower;
+mod memory;
 mod sequential;
 pub use lower::{elaborate, elaborate_top};
 mod scope;

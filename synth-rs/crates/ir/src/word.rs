@@ -1,7 +1,7 @@
 //! In-memory word IR (IR_SPEC §§2 and 4). IDs are local to a single design.
 //! Vector positions and display names are never used for connectivity.
 
-pub const IR_VERSION: &str = "0.1";
+pub const IR_VERSION: &str = "0.2";
 pub const WORD_KIND: &str = "word_netlist";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -34,6 +34,7 @@ pub struct Module {
     pub ports: Vec<Port>,
     pub signals: Vec<Signal>,
     pub cells: Vec<Cell>,
+    pub memory: Option<SyncMemory>,
     pub span: Option<SourceSpan>,
 }
 
@@ -230,4 +231,18 @@ impl CellKind {
         }
         pins.into_iter().flatten().chain(parts.iter().copied())
     }
+}
+
+/// A 1R1W read-first array lowered to ordinary DFFs. Entries are in
+/// numeric address order. The bitblast proof checks the lowering against
+/// this contract for arbitrary prior contents.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SyncMemory {
+    pub clock: SignalId,
+    pub read_address: SignalId,
+    pub read_data: SignalId,
+    pub write_address: SignalId,
+    pub write_data: SignalId,
+    pub write_enable: SignalId,
+    pub entries: Vec<SignalId>,
 }

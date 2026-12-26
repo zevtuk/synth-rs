@@ -26,9 +26,14 @@ impl WordBuilder {
                 ports: vec![],
                 signals: vec![],
                 cells: vec![],
+                memory: None,
                 span: None,
             },
         }
+    }
+
+    pub fn set_memory(&mut self, memory: SyncMemory) {
+        self.module.memory = Some(memory);
     }
 
     pub fn set_span(&mut self, span: SourceSpan) {

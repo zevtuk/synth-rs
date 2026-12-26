@@ -362,3 +362,15 @@ fn mapped_session_restarts_proves_and_preserves_targets_on_failure() {
     }
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+#[ignore = "requires bash, iverilog and vvp"]
+fn sequential_differential() {
+    assert!(Command::new("bash")
+        .arg("scripts/sequential_test.sh")
+        .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
+        .env("SYNTH_RS", env!("CARGO_BIN_EXE_synth-rs"))
+        .status()
+        .unwrap()
+        .success());
+}

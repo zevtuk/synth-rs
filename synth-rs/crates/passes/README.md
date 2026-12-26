@@ -524,3 +524,15 @@ independent behavioral simulation are later steps.
 ```sh
 cargo test --release --locked -p passes --test mapped -- --nocapture
 ```
+
+## Sequential proofs (M7)
+
+[Sequential passes](src/sequential/mod.rs) use the existing SAT limits.
+`normalize_ff` returns the transformed bits, extraction count and
+effective-transition proof. `extract_fsm` reports ordered state bits,
+reset code and next-state/output cones. `recode_one_hot` returns an
+inductively checked design and state correspondence. The CLI additionally
+runs `check_trace` from reset. A trace witness records initial state,
+non-clock input frames and the first mismatch by zero-based frame and
+edge phase. See [M7](../../../docs/synth-rs/M7.md) for restrictions,
+proof obligations and reproduction commands.

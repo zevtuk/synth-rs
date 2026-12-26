@@ -69,7 +69,7 @@ A successful `synth` clears all derived designs. Before mapping,
 literal inversion and the original clocked register boundaries.
 
 Use `stat` to inspect proof sizes and solver counters. Run `equiv` to
-compare the active bit, AIG or mapped design directly with the latest bitblast result. The check
+compare the active bit, AIG or mapped design with the latest bitblast result or the proved sequential boundary below. The one-step check
 covers outputs and matched register inputs for arbitrary shared state.
 Lowering also checks every word signal against independent symbolic
 evaluation. General sequential equivalence remains outside this scope.
@@ -85,6 +85,31 @@ via a sibling temporary file. A failed command stops the script. Earlier
 successful writes remain in place. Unmapped simulation output uses escaped public identifiers,
 canonical packed widths, continuous assignments and clocked processes.
 See the [IR contracts](../docs/synth-rs/IR_SPEC.md) for semantics.
+
+## Sequential logic and memories
+
+Run these commands after building the release CLI.
+
+```sh
+target/release/synth-rs -p "read_verilog examples/feedback.sv; synth; bitblast; normalize_ff; stat; equiv"
+target/release/synth-rs -p "read_verilog examples/fsm.sv; synth; bitblast; fsm; onehot; seqcheck 16 reset; stat; equiv"
+target/release/synth-rs -p "read_verilog examples/memory.sv; synth; bitblast; stat; equiv"
+scripts/sequential_test.sh
+```
+
+Use these commands in bit mode before `aig`. `normalize_ff` proves
+feedback-to-enable conversion for arbitrary matched state. `fsm` reports
+the entire eligible 1–4 bit state bank. `onehot [depth]` requires both
+induction from synchronous reset and a bounded trace. `seqcheck [depth]
+[reset|arbitrary]` compares the current bits with bitblast for 16 edges
+by default. It assumes reset after recoding and arbitrary matched state
+otherwise. It requires one dedicated clock and excludes async resets.
+After either transform, `equiv` rechecks the sequential relation before
+checking subsequent passes. Restart with `bitblast` to discard recoding.
+
+The [memory wrapper](crates/elaborate/README.md#synchronous-arrays-m7)
+lowers during `synth`. See [M7](../docs/synth-rs/M7.md) for examples,
+limits, proof assumptions and Icarus results.
 
 ## Standard-cell mapping
 
@@ -106,7 +131,7 @@ vvp -N build/controls.vvp
 - `stat` reports both proofs, pruning, instance count, registers and total
   area. Educational areas are illustrative. Pruning can discard cheaper covers.
 - `equiv` checks the mapped document and actual library against the original
-  bitblast. `write_verilog` emits named instances, including real tie cells,
+  bitblast or the proved sequential boundary. `write_verilog` emits named instances, including real tie cells,
   with wire-only aliases for passthroughs and repeated output loads.
   Compile with matching cell models.
 - Restart with `aig`, `bitblast` or `synth` before changing a mapped library

@@ -102,6 +102,7 @@ pub struct ParamDecl<'a> {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NetDecl<'a> {
+    pub unpacked: Option<Box<PackedRange<'a>>>,
     pub name: Name<'a>,
     pub net_kind: NetKind,
     pub signed: Option<bool>,

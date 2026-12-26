@@ -159,11 +159,20 @@ impl<'a> Parser<'a> {
         let dimensions: std::sync::Arc<[_]> = self.dimensions()?.into();
         let mut nets = vec![];
         loop {
-            let name = self.declarator()?;
+            let name = self.name()?;
+            if net_kind == NetKind::Wire && self.peek().text == "[" {
+                return Err(self.unsupported("unpacked dimensions are unsupported"));
+            }
+            let mut ranges = self.dimensions()?;
+            if ranges.len() > 1 {
+                return Err(self.unsupported("only one memory index dimension is supported"));
+            }
+            let unpacked = ranges.pop().map(Box::new);
             if self.peek().text == "=" {
                 return Err(self.unsupported("declaration initializers are unsupported"));
             }
             nets.push(NetDecl {
+                unpacked,
                 name,
                 net_kind,
                 signed,

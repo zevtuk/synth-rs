@@ -1,4 +1,4 @@
-//! Layered intermediate representations. Word, bit and AIG layers implement IR v0.1.
+//! Layered intermediate representations. Word, bit and AIG layers implement IR v0.2.
 pub mod aig;
 mod aig_builder;
 mod aig_validate;

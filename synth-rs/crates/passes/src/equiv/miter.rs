@@ -93,7 +93,7 @@ impl Boundary<'_> {
 
 // Only explicitly paired sources share IDs. Even identical internal IDs
 // belong to separate namespaces. DFF outputs were bound before this walk.
-fn copy_logic(
+pub(crate) fn copy_logic(
     builder: &mut BitBuilder,
     net: &BitNetlist,
     side: &str,

@@ -2,9 +2,9 @@
 
 | Field | Value |
 | --- | --- |
-| Document status | Draft, aligned with milestone M0 |
-| Document version | `0.1.0-draft` |
-| Serialized envelope version | `ir_version: "0.1"` |
+| Document status | Draft, updated through M7 |
+| Document version | `0.2.0-draft` |
+| Serialized envelope version | `ir_version: "0.2"` |
 | Companion curriculum | [`CURRICULUM.md`](CURRICULUM.md) |
 | Scope | IR layers, invariants, lowering and pass contracts for the educational `synth-rs` synthesizer |
 
@@ -43,15 +43,13 @@ testbench.
 
 ### 1.2 Status
 
-This is a **draft contract for M0**. Only the M0 CLI behavior in section 9 is
-expected to work at M0, and its `write_verilog` is a byte-exact passthrough.
-Every other layer, validator, pass, and lowerer described here is a planned
-contract. Do not cite this document as evidence that a feature exists; cite
-tests and executed commands for that.
+This draft includes contracts through M7 and planned timing targets.
+The M0 status in section 9 is historical. Use the [handoff guide](RESUME.md)
+and [M7 evidence](M7.md) for tested capabilities and commands.
 
 ### 1.3 Versioning and extension rules
 
-- Every serialized IR document MUST contain `"ir_version": "0.1"`. Readers MUST
+- Every serialized IR document MUST contain `"ir_version": "0.2"`. Readers MUST
   reject a missing version or a version whose major/minor they do not implement.
 - While the major version is `0`, a breaking schema change bumps the minor
   version (`0.1` to `0.2`); editorial or backwards-compatible clarifications
@@ -252,8 +250,8 @@ an opcode not defined for that layer.
 | AIG | Node 0 constant 0; primary-input nodes; 2-input AND nodes; inversion on edges |
 | Mapped | Library cell names from the parsed Liberty subset; no unmapped primitives |
 
-`mem_read` and `mem_write` are **reserved** names for a future M7 extension and
-MUST NOT be accepted under `ir_version: "0.1"`. Division/remainder and other
+`mem_read` and `mem_write` are **reserved** names and
+MUST NOT be accepted under `ir_version: "0.2"`. Division/remainder and other
 undefined word opcodes are unsupported and MUST return `E_UNSUPPORTED` (or the
 layer's unsupported-code error), never approximate logic.
 
@@ -269,7 +267,7 @@ A serialized debug document has the common envelope:
 
 ```json
 {
-  "ir_version": "0.1",
+  "ir_version": "0.2",
   "kind": "word_netlist",
   "top": "example",
   "...": "layer-specific fields"
@@ -340,7 +338,7 @@ represented by separate documents; every synthesis operation targets one top.
 
 ```text
 WordDesign {
-  ir_version: "0.1",
+  ir_version: "0.2",
   kind: "word_netlist",
   module: Module
 }
@@ -350,6 +348,7 @@ Module {
   ports: [Port],          // source port order preserved
   signals: [Signal],
   cells: [Cell],
+  memory?: SyncMemory,
   span?: SourceSpan
 }
 
@@ -389,6 +388,25 @@ Cell {
   represented by a cell (usually `copy`).
 - A word signal is indivisible for driver legality: one cell drives all `W`
   bits of the signal. Partial bit drivers require lowering to the bit layer.
+
+#### Synchronous memory contract (0.2)
+
+The optional word module field `memory` records the semantics of one
+lowered 1R1W array. Its fields `clock`, `read_address`, `write_address`,
+`write_data`, `write_enable` and `read_data` are signal IDs for direct
+unsigned ports. Only `read_data` is an output. The first and fifth
+fields are single bits. The `entries` vector contains distinct unsigned
+register Q signal IDs in numeric address order. Its length is 2, 4, 8, 16
+or 32. Both addresses have exactly log2(length) bits. All entries and
+both data ports have identical width in 1..32.
+
+All registers use the rising edge of `clock` without reset. Initial values
+are arbitrary. The separate read register always loads the old entry at
+`read_address`, including on collisions. Entry i loads `write_data` iff
+`write_enable && write_address == i`, otherwise it holds. Ordinary word
+cells implement these equations. Structural validation checks shape and
+register controls. The lowering miter MUST independently check their
+functions using shared arbitrary Q values. No memory opcode is required.
 
 ### 4.2 Combinational and sequential cell catalogue
 
@@ -443,7 +461,7 @@ Semantics: `y[k] = bits[Wy-1-k]` (bit 0 is LSB). No input operands.
 | `shr_arith` | `Wa = Wy = W`, `Wb = A >= 1` | `a.signed = true`, `y.signed = true` | arithmetic right shift; if amount `>= W`, every result bit equals `a[W-1]` |
 
 Division, remainder, power, wildcard equality, and other operators are not
-supported under `ir_version: "0.1"`; they MUST error, not approximate. The
+supported under `ir_version: "0.2"`; they MUST error, not approximate. The
 elaborator is responsible for inserting width extensions before arithmetic so
 that the equal-width rule holds.
 
@@ -623,7 +641,7 @@ conversions MUST NOT appear.
 
 ```text
 BitDesign {
-  ir_version: "0.1",
+  ir_version: "0.2",
   kind: "bit_netlist",
   module: BitModule
 }
@@ -775,7 +793,7 @@ the boundary.
 
 ```text
 AigDocument {
-  ir_version: "0.1",
+  ir_version: "0.2",
   kind: "aig",
   inputs: [ AigInput { name: string, node: NodeId } ],     // nodes 1..P in order
   outputs: [ AigOutput { name: string, literal: Literal } ],
@@ -812,7 +830,7 @@ design identity of each input as `AigSource::Port(BitId)` or
 clock source is retained as a bit ID in boundary metadata. The optional
 reset record groups the literal, kind, polarity and value. These are
 in-memory representations of the correspondence described above.
-The serialized v0.1 schema is unchanged.
+M7 changes the envelope version only for this layer.
 
 The Rust lift flattens external data and output ports in declaration
 order, LSB first, and appends Q inputs by ascending DFF ID. A clock pin
@@ -968,7 +986,7 @@ FfModel {
 
 ```text
 MappedDesign {
-  ir_version: "0.1",
+  ir_version: "0.2",
   kind: "mapped_netlist",
   library: string,                // must match the loaded Library name
   module: MappedModule,
@@ -1186,6 +1204,14 @@ Sequential transformations such as FSM re-encoding or retiming need a separate
 sequential proof with an explicit reset assumption, invariant, bound, or
 induction argument; bounded depth MUST be reported.
 
+For feedback normalization compare effective loads (enable selects D
+or Q), retaining the reset function, reset metadata and clock checks.
+For one-hot recoding, the reset values MUST satisfy hot = 1 << binary.
+Prove equality of all outputs and preservation of that relation for all
+binary codes and inputs, including subsequent resets. This induction
+applies from the common synchronous reset edge. Pre-reset equality is
+unspecified. Zero-hot and multi-hot vectors decode to binary zero.
+
 Additional rules:
 
 - Output matching and input matching MUST be explicit and total for the
@@ -1220,7 +1246,7 @@ Word-level example for the `and_gate` smoke design:
 
 ```json
 {
-  "ir_version": "0.1",
+  "ir_version": "0.2",
   "kind": "word_netlist",
   "module": {
     "name": "and_gate",
@@ -1245,7 +1271,7 @@ Corresponding AIG example (inputs at nodes 1 and 2, AND at node 3):
 
 ```json
 {
-  "ir_version": "0.1",
+  "ir_version": "0.2",
   "kind": "aig",
   "inputs": [
     { "name": "a", "node": 1 },
@@ -1451,6 +1477,19 @@ is a command error.
 
 ---
 
+### 9.9 M7 sequential flow
+
+In bit mode, `normalize_ff` extracts enables and `fsm` reports a candidate.
+`onehot [depth]` requires induction and a bounded reset trace before
+publication. `seqcheck [depth] [reset|arbitrary]` compares primary outputs
+before and after each of 1–256 edges (default 16). Inputs are shared
+and stable across an edge. Require a dedicated common clock with one
+edge and synchronous logic. Start with matched arbitrary Q by DFF ID
+or immediately after common synchronous reset. Later inputs are free.
+After a sequential change, `equiv` rechecks the relation from bitblast
+and checks the active implementation against the retained state boundary.
+See [M7](M7.md) for the frontend subset, limits and evidence.
+
 ## 10. Assumptions and conformance checklist
 
 ### 10.1 Draft assumptions
@@ -1470,9 +1509,8 @@ this draft, not requirements supplied from outside:
 5. **Word cell opcodes, field names, and typing rules** (including unsigned
    slices/concats, equal-width arithmetic operands, and same-signedness compare
    operands) are this draft's chosen IR contract (sections 2.5 and 4.2).
-6. **Memory opcodes are reserved but not accepted under `0.1`**; memory
-   lowering and any sequential schema additions require an M7 version bump
-   (sections 2.5 and 9.3).
+6. **Memory opcodes remain reserved under `0.2`**. Section 4.1 specifies
+   the optional word memory contract introduced with this version.
 7. **AIG structural equality is not functional equality**; functional claims
    require SAT. DFF boundaries are matched by a state mapping, and one-step
    combinational LEC is not a full sequential proof (sections 6 and 8.3).

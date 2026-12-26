@@ -250,7 +250,7 @@ impl Scope {
         Ok(())
     }
 
-    fn bound(&self, e: &Expr<'_>) -> Result<i64> {
+    pub(crate) fn bound(&self, e: &Expr<'_>) -> Result<i64> {
         let n = self.eval(e).map_err(parameter_error)?;
         n.integer().to_i64().ok_or_else(|| {
             Error::at(

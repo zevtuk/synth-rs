@@ -1,6 +1,7 @@
 //! Script interface to the word, bit, AIG and mapped synthesis pipeline.
 mod aig;
 mod mapped;
+mod sequential;
 use passes::equiv::sat::Limits;
 use std::env;
 use std::fs;
@@ -26,6 +27,11 @@ COMMANDS:
     read_verilog <file>   Read a SystemVerilog file into the design state
     synth [-top <name>]   Elaborate and validate one top (required for multiple modules)
     bitblast              Start or restart bit lowering from the word netlist
+    normalize_ff          Prove and extract enables from feedback muxes
+    fsm                   Inspect a synchronous binary state machine
+    onehot [depth]        Prove and recode after reset (default 16 trace steps)
+    seqcheck [depth] [reset|arbitrary]
+                          Compare bit traces against bitblast at a fixed depth
     const_prop            Simplify constants and aliases after bitblast
     dce                   Remove dead combinational logic after bitblast
     hashing               Share identical combinational gates after bitblast
@@ -64,6 +70,7 @@ struct BitDesign {
     net: Arc<ir::BitNetlist>,
     lowering: passes::BitLowerStats,
     history: Vec<passes::PassStats>,
+    sequential: sequential::History,
     aig: Option<aig::Active>,
     mapped: Option<mapped::Active>,
 }
@@ -145,6 +152,7 @@ fn execute_command(line: &str, design: &mut Design) -> Result<(), String> {
         "synth" => cmd_synth(&args, design),
         "bitblast" | "const_prop" | "dce" | "hashing" => cmd_bit(verb, &args, design),
         "aig" | "balance" | "rewrite" | "sweep" | "cuts" => aig::command(verb, &args, design),
+        "normalize_ff" | "fsm" | "onehot" | "seqcheck" => sequential::command(verb, &args, design),
         "sat_limits" => cmd_sat_limits(&args, design),
         "equiv" => cmd_equiv(&args, design),
         "stat" => cmd_stat(&args, design),
@@ -185,6 +193,19 @@ fn cmd_synth(args: &[&str], design: &mut Design) -> Result<(), String> {
         None => elaborate::elaborate(&ast),
     }
     .map_err(|e| e.to_string())?;
+    if let Some(mem) = &net.module.memory {
+        // A word-stage write must also be guarded by the memory proof.
+        let (_, stats) = passes::BitLowerPass::default()
+            .run_with_limits(&net, design.limits)
+            .map_err(|e| e.to_string())?;
+        println!(
+            "memory: entries {} read-first registers {} proof {}",
+            mem.entries.len(),
+            stats.registers,
+            stats.proof
+        );
+        print_proof(stats.proof_stats);
+    }
     println!("synth: validated word netlist for '{}'", net.module.name);
     design.net = Some(net);
     design.bits = None;
@@ -210,6 +231,7 @@ fn cmd_bit(verb: &str, args: &[&str], design: &mut Design) -> Result<(), String>
                 net,
                 lowering,
                 history: Vec::new(),
+                sequential: Default::default(),
                 aig: None,
                 mapped: None,
             });
@@ -259,11 +281,12 @@ fn cmd_equiv(args: &[&str], design: &Design) -> Result<(), String> {
         .bits
         .as_ref()
         .ok_or("E_CLI: equiv requires bitblast")?;
+    let reference = sequential::reference(bits, design.limits)?;
     let (target, result) = match (&bits.mapped, &bits.aig) {
         (Some(mapped), _) => (
             "active mapped",
             passes::techmap::require_mapped_equivalent(
-                &bits.original,
+                reference,
                 &mapped.net,
                 design.library.as_ref().expect("mapped library"),
                 design.limits,
@@ -271,15 +294,20 @@ fn cmd_equiv(args: &[&str], design: &Design) -> Result<(), String> {
         ),
         (_, Some(active)) => (
             "active AIG",
-            passes::aig::require_aig_equivalent(&bits.original, &active.graph, design.limits),
+            passes::aig::require_aig_equivalent(reference, &active.graph, design.limits),
         ),
         (_, None) => (
             "active",
-            passes::require_equivalent(&bits.original, &bits.net, design.limits),
+            passes::require_equivalent(reference, &bits.net, design.limits),
         ),
     };
     let proof = result.map_err(|e| format!("equiv: {e}"))?;
-    println!("equiv: bitblast -> {target} proof Equivalent (UNSAT)");
+    let from = if bits.sequential.base.is_some() {
+        "proved sequential boundary"
+    } else {
+        "bitblast"
+    };
+    println!("equiv: {from} -> {target} proof Equivalent (UNSAT)");
     print_proof(proof);
     Ok(())
 }
@@ -336,6 +364,7 @@ fn cmd_stat(args: &[&str], design: &Design) -> Result<(), String> {
                 a.depth, b.depth, stats.changes, stats.proof);
             print_proof(stats.proof_stats);
         }
+        bits.sequential.report();
         if let Some(active) = &bits.aig {
             active.print_stats();
         }
