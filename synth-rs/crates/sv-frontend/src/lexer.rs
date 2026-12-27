@@ -8,11 +8,11 @@ pub fn lex<'a>(file: &str, source: &'a str) -> Result<Vec<Token<'a>>, ParseError
         rest: source,
         pos: SourceSpan::start(file),
     };
-    let mut tokens = Vec::new();
+    let mut tokens: Vec<Token<'_>> = Vec::new();
     while !lexer.rest.is_empty() {
         let before = lexer.rest;
         let mut span = lexer.pos.clone();
-        let result = lexer.scan();
+        let result = lexer.scan(tokens.last().is_some_and(|t| t.text == "@"));
         let text = &before[..before.len() - lexer.rest.len()];
         span.end += text.len() as u64;
         let kind = result.map_err(|(code, message)| {
@@ -90,7 +90,7 @@ impl<'a> Lexer<'a> {
         Ok(())
     }
 
-    fn scan(&mut self) -> Result<Option<TokenKind<'a>>, Failure> {
+    fn scan(&mut self, after_at: bool) -> Result<Option<TokenKind<'a>>, Failure> {
         let s = self.rest;
         let first = s.as_bytes()[0];
         if first.is_ascii_whitespace() {
@@ -166,6 +166,11 @@ impl<'a> Lexer<'a> {
             return self
                 .number()
                 .map(|literal| Some(TokenKind::Number(literal)));
+        }
+        // In @(*) the opening parenthesis starts an event, not an attribute.
+        if after_at && s.starts_with("(*") {
+            self.take(1);
+            return Ok(Some(TokenKind::Symbol));
         }
         for op in ["===", "!==", "==?", "!=?", "(*", "%"] {
             if s.starts_with(op) {

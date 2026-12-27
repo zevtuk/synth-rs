@@ -1,4 +1,4 @@
-# Design decisions through M13
+# Design decisions through M14
 
 [Resume guide](RESUME.md) · [M3 completion](M3_REMAINING.md) · [Curriculum](CURRICULUM.md) · [IR contract](IR_SPEC.md)
 
@@ -921,7 +921,35 @@ input weights to the SAT decision heuristic. A full proof remains
 mandatory. Check all three additional mappings against the original RTL
 with separate simulation and unconstrained combinational miters.
 
-## 16. Rules for extensions
+## 16. M14 · Initialization and reset
+
+[M14.1–2](M14.md) require explicit reset qualification and equality of
+all observable outputs from the first reset edge onward. Preserve the
+unspecified physical power-up policy in IR §2.4. Require an inductive
+argument before eliminating an initializer. A one-step transformation
+miter with shared state cannot establish power-up independence.
+The paired RTL study supports arbiter and uart_tx. A post-reset data
+mismatch excludes axis_register under this contract.
+
+[M14.3–4](M14.md#m143--typed-variable-initializers) keep typed initial
+values and target IDs outside the hardware IR. Validate the flat candidate
+and block its release until reset qualification. Wildcard processes use
+blocking combinational lowering with an additional check for a runtime
+event source. No initializer becomes a driver or an inferred reset.
+
+[M14.5–6](M14.md#m145--update-priority-and-reset-recognition) recognize
+trailing synchronous overrides for the contracted reset. The checker
+tries full state equality, then guarded equality, proving base, observation
+and step. Qualified bit lowering expands synchronous controls into data
+logic under a separate proof of every effective next bit. Existing
+unqualified flows and the educational library stay unchanged.
+
+[M14.7–10](M14.md#m147--arbiter) qualify arbiter and uart_tx. Keep the
+independent bounded comparisons distinct from startup induction. The
+unsafe axis_register result remains a negative test. All 12 previous
+mappings and all 16 M11 regression mappings match.
+
+## 17. Rules for extensions
 
 Use the [IR contract](IR_SPEC.md) for invariants and versioning.
 The document version is `0.2.0-draft` and the IR version is `0.2`.

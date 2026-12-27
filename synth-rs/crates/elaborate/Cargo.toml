@@ -8,6 +8,7 @@ name = "elaborate"
 path = "src/lib.rs"
 
 [dependencies]
+passes = { path = "../passes" }
 sv-frontend = { path = "../sv-frontend" }
 ir = { path = "../ir" }
 num-bigint = "0.4"

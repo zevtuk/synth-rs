@@ -819,6 +819,18 @@ M13.7–8 unroll blocking loops, balance independent bit sums and evaluate
 selected diagnostics. M13.9–10 verify 12 original tops and preserve all
 nine M12 mapping hashes and all 16 M11 regression mappings.
 
+### Phase 2 · M14 initialization and reset semantics
+
+[M14.1–2](M14.md) freeze the five remaining blockers and define the
+post-reset observation boundary. Prove independence from arbitrary
+power-up values using paired states and induction. Test the boundary
+with a real output mismatch. [M14.3–4](M14.md#m143--typed-variable-initializers)
+preserve typed initial values privately and lower both wildcard process
+forms. [M14.5–6](M14.md#m145--update-priority-and-reset-recognition)
+recognize reset priority and prove startup independence before publishing
+a qualified candidate. [M14.7–10](M14.md#m147--arbiter) verify two new
+mappings, reject unsafe startup and retain all previous mappings.
+
 ## 6. Rust architecture and crate responsibilities
 
 Only the workspace location (`synth-rs/Cargo.toml`), crate names, and binary

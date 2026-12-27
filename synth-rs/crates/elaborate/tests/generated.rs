@@ -107,3 +107,48 @@ fn loop_limits_and_selected_diagnostics() {
         fail(&format!("module m(input a,output logic [2:0] y);always_comb begin y=0; {stmt} end endmodule"),code);
     }
 }
+
+#[test]
+fn initializer_requires_constant_clocked_state_and_proof() {
+    for (body, code) in [
+        ("reg q=d; always @(posedge clk) q<=d;", "E_PARAM"),
+        ("logic q=0; assign q=d;", "E_STATE"),
+        ("reg q=0; always_comb q=d;", "E_STATE"),
+        (
+            "reg q=0; always @(posedge clk) q<=d; always @(posedge clk) q<=0;",
+            "E_MULTIDRIVER",
+        ),
+        (
+            "reg q=0; always @(posedge clk) if(rst) q<=0; else q<=d;",
+            "E_RESET",
+        ),
+        (
+            "logic q=1; always_ff @(posedge clk) if(rst) q<=0; else q<=d;",
+            "E_RESET",
+        ),
+    ] {
+        fail(
+            &format!("module m(input clk,rst,d,output y); {body} assign y=q; endmodule"),
+            code,
+        );
+    }
+}
+
+#[test]
+fn wildcard_blocks_need_a_trigger_and_complete_blocking_writes() {
+    for (body, code) in [
+        ("always @* q=1;", "E_UNSUPPORTED"),
+        ("always @(*) begin q=0; q=~q; end", "E_UNSUPPORTED"),
+        ("always @* if(d) q=1;", "E_LATCH"),
+        ("always @(*) q=q|d;", "E_LATCH"),
+        ("always @* q<=d;", "E_UNSUPPORTED"),
+        ("always @* q=d; always @(*) q=~d;", "E_MULTIDRIVER"),
+    ] {
+        fail(
+            &format!("module m(input d,output logic q); {body} endmodule"),
+            code,
+        );
+    }
+    let src = "module m(output logic q); always_comb q=1; endmodule";
+    elaborate(&parse_file("comb.sv", src).unwrap()).unwrap();
+}

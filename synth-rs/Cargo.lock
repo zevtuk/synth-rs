@@ -16,6 +16,7 @@ dependencies = [
  "ir",
  "num-bigint",
  "num-traits",
+ "passes",
  "sv-frontend",
 ]
 

@@ -91,6 +91,7 @@ impl Lower {
             return self.constant(c.bits(), node.ty, s);
         }
         if let Some(id) = self.split_id(node.expr) {
+            self.reads_external = true;
             return self.read_lanes(id, node);
         }
         let args = &node.operands;
@@ -110,7 +111,10 @@ impl Lower {
                         ))
                     }
                     Some(Some(current)) => *current,
-                    None => *v,
+                    None => {
+                        self.reads_external = true;
+                        *v
+                    }
                 }
             }
             E::Literal(_) | E::Clog2(_) => {

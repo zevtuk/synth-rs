@@ -70,6 +70,38 @@ impl Lower {
             })
     }
 
+    fn trailing_override<'a, 's>(
+        &self,
+        body: &'s Stmt<'a>,
+    ) -> Result<(&'s Stmt<'a>, &'s [Stmt<'a>])> {
+        let ordinary = (body, &[][..]);
+        let (Some(contract), S::Block(stmts)) = (self.reset_contract, &body.kind) else {
+            return Ok(ordinary);
+        };
+        let Some((last, earlier)) = stmts.split_last() else {
+            return Ok(ordinary);
+        };
+        let S::If {
+            condition,
+            else_branch: None,
+            ..
+        } = &last.kind
+        else {
+            return Ok(ordinary);
+        };
+        let (test, active) = self.guard(condition)?;
+        if let E::Ident(n) = test.kind {
+            if self
+                .signals
+                .get(n)
+                .is_some_and(|v| (v.id, active) == contract)
+            {
+                return Ok((last, earlier));
+            }
+        }
+        Ok(ordinary)
+    }
+
     pub fn sequential(&mut self, p: &Always<'_>) -> Result<()> {
         let AlwaysKind::Ff {
             edge,
@@ -98,11 +130,18 @@ impl Lower {
         }
         let mut resets = BTreeMap::new();
         let mut normal = Some(body);
+        // A final independent constant override has priority over every
+        // earlier update. Only a direct one-bit input qualifies here.
+        let (candidate, mut prefix) = if async_reset.is_none() {
+            self.trailing_override(body)?
+        } else {
+            (body, &[][..])
+        };
         if let S::If {
             condition,
             then_branch,
             else_branch,
-        } = &body.kind
+        } = &candidate.kind
         {
             let (test, active) = self.guard(condition)?;
             let mut constants = BTreeMap::new();
@@ -145,7 +184,7 @@ impl Lower {
                     ));
                 }
                 Some((ResetKind::Async, rst, active))
-            } else if fixed && else_branch.is_some() {
+            } else if fixed && (else_branch.is_some() || !prefix.is_empty()) {
                 // An outer constant-load branch is a synchronous reset. Keep
                 // multi-bit conditions intact before reducing to truth.
                 let typed = self.scope.analyze(test, None)?;
@@ -186,6 +225,13 @@ impl Lower {
         let (clock_name, clock_span, clock_edge) = clock;
         let clk = self.control(clock_name, clock_span, "E_CLOCK")?;
         let mut updates = Updates::new();
+        // A nonconstant final branch falls back to ordinary scheduling.
+        if resets.is_empty() {
+            prefix = &[];
+        }
+        for stmt in prefix {
+            self.schedule(stmt, &mut updates)?;
+        }
         if let Some(stmt) = normal {
             self.schedule(stmt, &mut updates)?;
         }
@@ -198,7 +244,7 @@ impl Lower {
         }
         for (q, mut update) in updates {
             let reset = resets.get(&q).map(|(_, reset)| reset.clone());
-            if reset.is_none() && !resets.is_empty() {
+            if reset.is_none() && !resets.is_empty() && prefix.is_empty() {
                 if async_reset.is_some() {
                     return Err(Error::at(
                         "E_RESET",
@@ -321,7 +367,7 @@ impl Lower {
                 return Err(Error::at(
                     "E_UNSUPPORTED",
                     &stmt.span,
-                    "loop requires always_comb",
+                    "loop requires a combinational process",
                 ))
             }
             S::Case { selector, items } => {

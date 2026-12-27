@@ -27,6 +27,11 @@ fn rejects_invalid_designs_before_writing() {
     let commands = "read_verilog in.sv; synth; write_verilog out.sv";
     for (body, code) in [
         ("always_comb if(clk) q=d;", "E_LATCH"),
+        ("always @(*) if(clk) q=d;", "E_LATCH"),
+        (
+            "reg r=0; always @(posedge clk) if(rst) r<=0; else r<=d; assign q=r;",
+            "E_RESET",
+        ),
         ("assign q=d; assign q=clk;", "E_MULTIDRIVER"),
         ("", "E_UNDRIVEN"),
         ("assign q=~q;", "E_LOOP"),
@@ -491,5 +496,43 @@ fn multiple_sources_share_declarations_but_keep_file_boundaries() {
     fs::write(dir.join("child.sv"), "module top();").unwrap();
     fs::write(dir.join("top.sv"), "endmodule").unwrap();
     reject(&dir, read, "child.sv:1:");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn qualified_startup_is_explicit_and_atomic() {
+    let dir = std::env::temp_dir().join(format!("synth-startup-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(dir.join("in.sv"),"module m(input clk,rst,d,output y); reg q=1; always @(posedge clk) if(rst) q<=0; else q<=d; assign y=q; endmodule").unwrap();
+    let out = dir.join("out.v");
+    fs::write(&out, "previous").unwrap();
+    for (cmd, code) in [
+        ("synth -top m", "E_RESET"),
+        ("synth -top m -assume-reset rst low", "E_RESET"),
+        ("synth -top m -assume-reset rst bad", "E_CLI"),
+        (
+            "sat_limits 0 0 0; synth -top m -assume-reset rst high",
+            "E_LIMIT",
+        ),
+    ] {
+        reject(
+            &dir,
+            &format!("read_verilog in.sv; {cmd}; write_verilog out.v"),
+            code,
+        );
+        assert_eq!(fs::read_to_string(&out).unwrap(), "previous");
+    }
+    let result=script(&dir,"read_verilog in.sv; synth -top m -assume-reset rst high; write_verilog word.v; bitblast; stat; equiv; write_verilog out.v");
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert!(String::from_utf8_lossy(&result.stdout).contains("reset contract: assume rst high"));
+    for name in ["word.v", "out.v"] {
+        assert!(fs::read_to_string(dir.join(name))
+            .unwrap()
+            .starts_with("// assume rst high on first posedge clk."));
+    }
     fs::remove_dir_all(dir).unwrap();
 }

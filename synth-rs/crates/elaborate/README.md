@@ -60,7 +60,7 @@ The CLI selects a top with `synth -top <name>` and emits the validated result wi
   up to 65,536 bits. Split nets require static reads and writes. Every
   consumed bit needs one driver. Inputs cannot be driven internally.
 - Procedural writes require whole variables, full-width selects or
-  concatenations of these. In `always_comb`, a local `for (int ...)` index
+  concatenations of these. In combinational processes, a local `for (int ...)` index
   must be fresh. Iterations share the expansion budget with generate and
   instance expansion. Blocking updates see earlier writes. A single
   independent bit addition into an initialized unsigned accumulator
@@ -73,11 +73,17 @@ The CLI selects a top with `synth -top <name>` and emits the validated result wi
   possible out-of-bounds reads. It rejects unproven bounds with `E_WIDTH`
   because the IR cannot represent an X result. This conservative check can
   reject valid guarded accesses and indices wider than 64 bits.
-- Each `always_comb` block tracks current values in statement order. A read
+- Each `always_comb`, `always @*` or `always @(*)` block tracks current
+  values in statement order. A read
   before a covering assignment or an incomplete final assignment gives
   `E_LATCH`. Conditions use nonzero truthiness. If branches merge through
   muxes. Plain case arms use first-match priority and constant patterns.
   A missing default requires proven coverage of the selector domain.
+
+Wildcard processes require at least one runtime signal read from outside
+the block's write set. This conservative check excludes constant-only
+bodies with an empty event list. The synthesis model compares settled
+values after input changes. It does not simulate time-zero scheduling.
 
 ## Register inference
 
@@ -99,6 +105,23 @@ Blocking writes in either form fail with `E_STATE`.
   guards can use `!`, `~` or an explicit comparison to a binary level.
   Reset takes priority over enable. A DFF without reset has no assumed
   power-up value.
+
+### Variable initializers (M14.3)
+
+For each selected packed `reg` or `logic` declaration, resolve a constant
+initializer in the specialized destination type. Keep the bits, expression
+span and signal ID in a private [candidate](src/lower.rs). The ordinary
+driver validator and a DFF check run before publication. Default elaboration
+returns `E_RESET` for initialized state. An initializer neither drives
+a net nor infers a reset.
+
+`elaborate_with_reset` requires an explicit top, reset input, polarity
+and SAT limits. It returns the netlist together with its [reset independence
+proof](../../../docs/synth-rs/M14.md#m146--native-induction-and-publication).
+Callers must preserve the first-edge assumption. A final independent
+constant override on the selected reset input takes priority over
+earlier writes. Registers absent from that override retain their
+scheduled updates.
 
 ## Hierarchy
 

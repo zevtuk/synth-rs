@@ -104,8 +104,14 @@ pub struct ParamDecl<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DeclAssignment<'a> {
+    Continuous(Box<Expr<'a>>),
+    Initial(Box<Expr<'a>>),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NetDecl<'a> {
-    pub driver: Option<Box<Expr<'a>>>,
+    pub assignment: Option<DeclAssignment<'a>>,
     pub unpacked: Option<Box<PackedRange<'a>>>,
     pub name: Name<'a>,
     pub net_kind: NetKind,
@@ -143,6 +149,8 @@ pub enum Edge {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AlwaysKind<'a> {
     Comb,
+    /// Legacy always @* or @(*), with no implicit time-zero event.
+    Wildcard,
     Ff {
         edge: Spanned<Edge>,
         sensitivity: Expr<'a>,

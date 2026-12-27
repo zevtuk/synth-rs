@@ -47,7 +47,7 @@ pub fn bitblast(net: &WordNetlist) -> Result<(BitNetlist, BitLowerStats), BitErr
     BitLowerPass::default().run(net)
 }
 
-type Wires = BTreeMap<SignalId, Vec<BitId>>;
+pub(crate) type Wires = BTreeMap<SignalId, Vec<BitId>>;
 
 impl BitLowerPass {
     pub fn run(&self, net: &WordNetlist) -> Result<(BitNetlist, BitLowerStats), BitError> {
@@ -59,6 +59,15 @@ impl BitLowerPass {
         net: &WordNetlist,
         limits: Limits,
     ) -> Result<(BitNetlist, BitLowerStats), BitError> {
+        let (result, stats, _) = self.run_with_wires(net, limits)?;
+        Ok((result, stats))
+    }
+
+    pub(crate) fn run_with_wires(
+        &self,
+        net: &WordNetlist,
+        limits: Limits,
+    ) -> Result<(BitNetlist, BitLowerStats, Wires), BitError> {
         let order = net.validate()?;
         let (result, wires, word_bits) = self.candidate(net)?;
         let proof_stats = word::verify(net, &order, &result, &wires, limits)?;
@@ -74,7 +83,7 @@ impl BitLowerPass {
             proof: ProofStatus::Equivalent,
             proof_stats,
         };
-        Ok((result, stats))
+        Ok((result, stats, wires))
     }
 
     // Keep the unproved candidate private until the independent word check succeeds.

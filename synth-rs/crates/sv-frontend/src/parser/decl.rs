@@ -168,17 +168,23 @@ impl<'a> Parser<'a> {
                 return Err(self.unsupported("only one memory index dimension is supported"));
             }
             let unpacked = ranges.pop().map(Box::new);
-            let driver = if self.peek().text == "=" {
-                if net_kind != NetKind::Wire || unpacked.is_some() {
-                    return Err(self.unsupported("declaration initializers are unsupported"));
+            let assignment = if self.peek().text == "=" {
+                if unpacked.is_some() {
+                    return Err(
+                        self.unsupported("unpacked declaration assignments are unsupported")
+                    );
                 }
                 self.bump();
-                Some(Box::new(self.assignment_rhs()?))
+                let rhs = Box::new(self.assignment_rhs()?);
+                Some(match net_kind {
+                    NetKind::Wire => DeclAssignment::Continuous(rhs),
+                    NetKind::Logic | NetKind::Reg => DeclAssignment::Initial(rhs),
+                })
             } else {
                 None
             };
             nets.push(NetDecl {
-                driver,
+                assignment,
                 unpacked,
                 name,
                 net_kind,

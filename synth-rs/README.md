@@ -42,7 +42,7 @@ cargo build --release --locked -p synth-rs-cli
 target/release/synth-rs -p "read_verilog examples/aig_bench.sv; synth; bitblast; const_prop; dce; hashing; aig; balance; cuts; rewrite; sweep; stat; equiv; write_verilog build/aig.v"
 ```
 
-Load one RTL source per script. Use `synth -top <name>` when it contains multiple
+Load one or more RTL files before synthesis. Use `synth -top <name>` when it contains multiple
 modules. The script language splits statements at semicolons and arguments
 at whitespace. Paths with whitespace or semicolons are unsupported.
 Before synthesis, `stat` reports source size. After synthesis it also reports
@@ -338,6 +338,28 @@ and all 96 M11 regression trials offline.
 
 [The M13 results](../docs/synth-rs/M13.md) cover 12 mappings on the same
 17 tops. Use `python3 -B benchmarks/audit_m13.py` to check the archive
-offline. Run `python3 -B benchmarks/m13.py` for a fresh build, mapping,
+offline. At M13, run `python3 -B benchmarks/m13.py` for a fresh build, mapping,
 simulation and formal comparison. This requires Icarus, Yosys with the
 Slang plugin, and yosys-abc. It writes to a fresh `build/m13.*` directory.
+
+## M14 reset-qualified synthesis
+
+The [M14 results](../docs/synth-rs/M14.md) cover 14 of the same 17
+external designs. For a design with initialized registers, explicitly
+state which reset input will be asserted on the first rising clock edge.
+For example, from a directory containing the pinned arbiter sources, use
+the following script with the CLI on PATH.
+
+```sh
+synth-rs -p "read_verilog rtl/priority_encoder.v; read_verilog rtl/arbiter.v; synth -top arbiter -assume-reset rst high; bitblast; stat; write_verilog arbiter_bits.v"
+```
+
+Use `low` for an active-low reset. The assumption is required in hardware.
+The tool proves equality of all outputs from that edge onward for arbitrary
+power-up state. Qualified bit lowering verifies synchronous controls as
+data logic before mapping. Without an explicit contract, initialized state
+still fails synthesis. Initial blocks remain outside the subset.
+
+Run `python3 -B benchmarks/m14.py` with the M13 tools for fresh simulation
+and formal evidence. Run `python3 -B benchmarks/audit_m14.py` offline to
+verify the archived results and the 96 regression trials.

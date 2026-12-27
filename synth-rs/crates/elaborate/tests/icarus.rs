@@ -473,3 +473,35 @@ fn generated_lane_order_and_loop_dependencies() {
     endmodule"#,
     );
 }
+
+#[test]
+#[ignore = "requires iverilog and vvp"]
+fn wildcard_processes_settle_after_input_changes() {
+    let src = "module m(input [3:0] d, output reg [1:0] y);
+        reg [1:0] tmp;
+        always @* begin
+            tmp=d[1:0];
+            if(d[2]) tmp=~tmp;
+        end
+        always @(*) begin
+            y=tmp;
+            if(d[3]) y=y+1;
+        end
+        endmodule";
+    let net = elaborate::elaborate(&parse_file("wild.sv", src).unwrap()).unwrap();
+    compare_simulations(
+        "wild",
+        src,
+        &net,
+        r#"module tb;
+        reg [3:0] d; wire [1:0] y; m dut(.*);
+        initial begin
+            for(integer i=0;i<16;i++) begin
+                d=i; #1;
+                if(y!==((d[1:0]^{2{d[2]}})+d[3])) $fatal;
+            end
+            $display("PASS");
+        end
+    endmodule"#,
+    );
+}

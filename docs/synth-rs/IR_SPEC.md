@@ -1596,6 +1596,27 @@ for the named examples only. The [production gap register](m9/production-gaps.md
 lists outstanding external checks. M9 adds no serialized fields or CLI
 commands.
 
+### 9.12 M14 reset-qualified synthesis
+
+`synth -top NAME -assume-reset PORT high|low` requires the specified
+one-bit unsigned input at the named level on the first rising edge of
+the single dedicated clock. This option applies to initialized designs
+with synchronous reset. Before publishing the candidate, prove that
+independent arbitrary register values produce related states at that
+edge, equal settled outputs in all related states under shared inputs,
+and related successors for all shared inputs including later resets.
+See [M14](M14.md) for the supported relations. Preserve the assumption
+and proof result in the session and Verilog comments. The hardware IR
+continues to have unspecified power-up state. No implicit initialization
+is added. Missing qualification or an inconclusive proof blocks emission.
+
+Qualified bit lowering MAY implement synchronous reset and enable on
+the data path before ordinary mapping. Require a separate proof comparing
+all outputs and effective next bits with arbitrary matched state and
+inputs, matching the clock, edge and register identities. Preserve all
+external ports. Asynchronous controls cannot use this transformation.
+The resulting proved bit boundary is the basis of later comparisons.
+
 ## 10. Assumptions and conformance checklist
 
 ### 10.1 Draft assumptions

@@ -297,14 +297,68 @@ fn net_directives_are_explicit_file_items() {
 }
 
 #[test]
-fn legacy_always_requires_edge_events() {
+fn legacy_always_rejects_explicit_level_and_excess_events() {
     for event in [
-        "@*",
-        "@(*)",
         "@(a)",
         "@(a or b)",
         "@(posedge a or posedge b or posedge c)",
     ] {
         assert!(parse(&format!("module m; always {event} q<=d; endmodule")).is_err());
+    }
+}
+
+#[test]
+fn declaration_rhs_keeps_driver_and_startup_semantics_distinct() {
+    let src = "module m(input d); wire w=d; reg [2:0] a=1,b,c='1; logic v=0; endmodule";
+    let file = parse(src).unwrap();
+    let FileItemKind::Module(m) = &file.items[0].kind else {
+        panic!()
+    };
+    let expected = [("w", "d"), ("a", "1"), ("b", ""), ("c", "'1"), ("v", "0")];
+    assert_eq!(m.items.len(), expected.len());
+    for (item, (name, text)) in m.items.iter().zip(expected) {
+        let ModuleItemKind::Net(net) = &item.kind else {
+            panic!()
+        };
+        assert_eq!(net.name.kind, name);
+        let rhs = match &net.assignment {
+            Some(DeclAssignment::Continuous(e)) if name == "w" => e,
+            Some(DeclAssignment::Initial(e)) if name != "w" => e,
+            None if text.is_empty() => continue,
+            _ => panic!("wrong assignment kind for {name}"),
+        };
+        assert_eq!(&src[rhs.span.start as usize..rhs.span.end as usize], text);
+    }
+    for bad in [
+        "reg a[1:0]=0;",
+        "wire a[1:0]=0;",
+        "logic a=;",
+        "reg a=#1 0;",
+    ] {
+        assert!(parse(&format!("module m; {bad} endmodule")).is_err());
+    }
+}
+
+#[test]
+fn wildcard_event_is_distinct_from_always_comb_and_edges() {
+    for event in ["@*", "@(*)", "@ ( * )", "@ /*comment*/ (* /*comment*/ )"] {
+        let src = format!("module m; always {event} q=d; endmodule");
+        let f = parse(&src).unwrap();
+        let FileItemKind::Module(m) = &f.items[0].kind else {
+            panic!()
+        };
+        let ModuleItemKind::Always(p) = &m.items[0].kind else {
+            panic!()
+        };
+        assert_eq!(p.kind, AlwaysKind::Wildcard);
+    }
+    for bad in [
+        "always_ff @*",
+        "always_ff @(*)",
+        "always @(* or d)",
+        "always @(**)",
+        "always @(*",
+    ] {
+        assert!(parse(&format!("module m; {bad} q=d; endmodule")).is_err());
     }
 }

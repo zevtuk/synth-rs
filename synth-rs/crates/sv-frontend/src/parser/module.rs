@@ -194,31 +194,7 @@ impl<'a> Parser<'a> {
         let kind = if token.text == "always_comb" {
             AlwaysKind::Comb
         } else {
-            self.expect("@")?;
-            self.expect("(")?;
-            let edge = self.event_edge()?;
-            let sensitivity = self.expression()?;
-            let async_reset = if matches!(self.peek().text, "," | "or") {
-                let start = self.bump().span;
-                let edge = self.event_edge()?;
-                let signal = self.name()?;
-                if matches!(self.peek().text, "," | "or") {
-                    return Err(self.unsupported("at most one asynchronous reset is supported"));
-                }
-                Some(Box::new(AsyncEvent {
-                    edge,
-                    signal,
-                    span: self.through_previous(start),
-                }))
-            } else {
-                None
-            };
-            self.expect(")")?;
-            AlwaysKind::Ff {
-                edge,
-                sensitivity,
-                async_reset,
-            }
+            self.event_control(token.text == "always")?
         };
         let body = Box::new(self.statement(1)?);
         if let AlwaysKind::Ff {
@@ -245,6 +221,41 @@ impl<'a> Parser<'a> {
             kind,
             body,
             span: self.through_previous(token.span),
+        })
+    }
+
+    fn event_control(&mut self, legacy: bool) -> Result<AlwaysKind<'a>, ParseError> {
+        self.expect("@")?;
+        if legacy && self.eat("*") {
+            return Ok(AlwaysKind::Wildcard);
+        }
+        self.expect("(")?;
+        if legacy && self.eat("*") {
+            self.expect(")")?;
+            return Ok(AlwaysKind::Wildcard);
+        }
+        let edge = self.event_edge()?;
+        let sensitivity = self.expression()?;
+        let async_reset = if matches!(self.peek().text, "," | "or") {
+            let start = self.bump().span;
+            let edge = self.event_edge()?;
+            let signal = self.name()?;
+            if matches!(self.peek().text, "," | "or") {
+                return Err(self.unsupported("at most one asynchronous reset is supported"));
+            }
+            Some(Box::new(AsyncEvent {
+                edge,
+                signal,
+                span: self.through_previous(start),
+            }))
+        } else {
+            None
+        };
+        self.expect(")")?;
+        Ok(AlwaysKind::Ff {
+            edge,
+            sensitivity,
+            async_reset,
         })
     }
 

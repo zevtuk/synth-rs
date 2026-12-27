@@ -1,11 +1,33 @@
 # Start here after clearing the chat
 
-**2026-12-26 · M13 complete.** Run Git at the root and Cargo in
+**2026-12-26 · M14 complete.** Run Git at the root and Cargo in
+`synth-rs/`. [M14](M14.md) measures the changes on M13 commit
+`6d5ccba`. The [native report](m14/native.json) covers 14/17 verified
+mappings. All 12 M13 mappings retain their hashes. The new arbiter
+and uart_tx mappings require rst high on the first rising edge of clk.
+Use `synth -top NAME -assume-reset rst high` for these targets. The
+[proof](M14.md#m146--native-induction-and-publication) covers arbitrary
+power-up state and all outputs. Ordinary synthesis rejects initialized
+state. The independent Yosys comparisons for the two new mappings
+are bounded to frames 2–12 after reset in frame 1.
+
+axis_register fails full-output equivalence after reset. axis_srl_fifo
+still needs initial array support and picorv32 requires preprocessing.
+No M15 scope has been chosen.
+
+Run `python3 -B benchmarks/audit_m14.py` offline or
+`python3 -B benchmarks/m14.py` for fresh evidence. The
+[handoff](M14.md#m1410--regression-and-handoff) covers 313 Rust tests,
+51 Python tests and 96 matching regression trials.
+
+## M13 handoff baseline
+
+Run Git at the root and Cargo in
 `synth-rs/`. The [M13 handoff](M13.md) measures working-tree changes
 on M12 commit `0c68e7d`. Twelve of 17 original tops map, including
 cc_onehot, priority_encoder and cc_popcount. All nine M12 mappings
 retain their hashes. Five blockers remain in initial state and preprocessing.
-The curriculum ends at M13. No M14 scope has been chosen.
+M14 targets 14 verified mappings.
 
 Run `python3 -B benchmarks/audit_m13.py` offline. Fresh native checks
 use `python3 -B benchmarks/m13.py` with Icarus, Yosys including Slang,
@@ -661,7 +683,7 @@ requiring both cover and full proofs in each case. Entries are instances
 
 ## Reading order
 
-1. [Design decisions and implementation map](DESIGN_DECISIONS.md) records the outcomes and rationale through M13.
+1. [Design decisions and implementation map](DESIGN_DECISIONS.md) records the outcomes and rationale through M14.
 2. [M3 completion notes](M3_REMAINING.md) retain the original acceptance criteria.
 3. [Curriculum](CURRICULUM.md) §§1–5, 7–10 give the learning plan, research topics, milestone briefs, reading list and non-goals.
 4. [IR specification](IR_SPEC.md) §§1–8 and 9.4–11 define the contracts. Its M0 status paragraphs are historical.

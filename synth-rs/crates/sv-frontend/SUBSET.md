@@ -132,7 +132,7 @@ The parser reads the target before consuming the assignment operator. In
 `q <= a <= b;` the first operator is nonblocking assignment and the second
 is comparison. Blocking compound updates expand to an assignment and
 binary expression. Procedural loops use the generate step syntax below
-and require constant bounds in `always_comb`. Null statements, named
+and require constant bounds in a combinational process. Null statements, named
 procedural blocks, other local declarations and timing controls are excluded.
 
 ## Modules and declarations (M1.6)
@@ -152,6 +152,7 @@ item       = instance | conditional | loop | "genvar" names ";"
            | "assign" target "=" expression ";"
            | "$error" "(" string_literal ")" ";"
            | "always_comb" statement
+           | "always" "@" ( "*" | "(" "*" ")" ) statement
            | ( "always_ff" | "always" ) "@" "(" edge expression [ ( "or" | "," ) edge identifier ] ")" statement
 edge       = "posedge" | "negedge"
 net_kind   = "wire" [ "logic" ] | "reg" | "logic"
@@ -177,13 +178,20 @@ Both clocked forms require the same edge list and nonblocking writes.
 A two-edge process requires an outer reset `if`, optionally wrapped
 in single-statement blocks. Either event may come first. Elaboration
 checks the guard, polarity, distinct direct inputs and assigned
-constants. Wildcard and level-sensitive legacy processes are unsupported.
+constants. Both `always @*` and `always @(*)` produce a wildcard process.
+The lexer handles `(*` immediately after an event marker while retaining
+attribute diagnostics elsewhere. Explicit level-sensitive lists remain
+unsupported. Wildcard events cannot be used with `always_ff`.
 One unpacked range is allowed on a module-level `logic` or `reg` declarator
 for the [synchronous memory subset](../elaborate/README.md#synchronous-arrays-m7).
 One unpacked range is also supported on unsigned wires with static
 element accesses. A packed wire declaration can include a continuous
-assignment. Non-ANSI ports, unpacked ports, variable initializers,
-additional events and procedural timing controls produce errors.
+assignment. Each packed `logic` or `reg` declarator may have an initializer.
+The AST distinguishes initial values from wire drivers. Elaboration
+requires a constant and a clocked target. Publishing initialized
+state requires explicit [reset qualification](../../../docs/synth-rs/M14.md). Non-ANSI ports, unpacked
+ports, array initialization, additional events and procedural timing
+controls produce errors.
 An optional endmodule label must match the module name.
 The CLI invokes this parser during `synth` before elaboration.
 

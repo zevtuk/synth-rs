@@ -51,7 +51,7 @@ impl Lower {
                     return Err(Error::at(
                         "E_STATE",
                         &lhs.span,
-                        "always_comb cannot drive a wire",
+                        "procedural assignment cannot drive a wire",
                     ));
                 }
                 out.push(*target);
@@ -157,7 +157,7 @@ impl Lower {
                         return Err(Error::at(
                             "E_UNSUPPORTED",
                             &stmt.span,
-                            "always_comb requires blocking assignments",
+                            "combinational processes require blocking assignments",
                         ));
                     }
                     self.targets(lhs, true, &mut targets)?;
@@ -176,7 +176,15 @@ impl Lower {
             }
         }
         let mut env = targets.into_iter().map(|v| (v.id, None)).collect();
+        self.reads_external = false;
         self.statement(&p.body, &mut env)?;
+        if matches!(p.kind, sv_frontend::ast::AlwaysKind::Wildcard) && !self.reads_external {
+            return Err(Error::at(
+                "E_UNSUPPORTED",
+                &p.span,
+                "always @* requires a nonlocal signal read to trigger the process",
+            ));
+        }
         for (id, value) in env {
             let value = value.ok_or_else(|| {
                 let name = self

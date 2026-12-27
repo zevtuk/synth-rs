@@ -29,6 +29,8 @@ OPTIONS:
 COMMANDS:
     read_verilog <file>   Append a SystemVerilog file before synthesis
     synth [-top <name>]   Elaborate and validate one top (required for multiple modules)
+    synth -top <name> -assume-reset <port> high|low
+                          Prove startup independence after the first reset edge
     bitblast              Start or restart bit lowering from the word netlist
     normalize_ff          Prove and extract enables from feedback muxes
     fsm                   Inspect a synchronous binary state machine
@@ -66,6 +68,7 @@ success, 1 command error, 2 usage error.";
 struct Design {
     sources: Vec<(String, String)>,
     net: Option<ir::WordNetlist>,
+    reset: Option<passes::sequential::ResetProof>,
     bits: Option<BitDesign>,
     library: Option<techlib::TechLibrary>,
     limits: Limits,
@@ -75,6 +78,7 @@ struct BitDesign {
     original: Arc<ir::BitNetlist>,
     net: Arc<ir::BitNetlist>,
     lowering: passes::BitLowerStats,
+    controls: Option<passes::ProofStats>,
     history: Vec<passes::PassStats>,
     sequential: sequential::History,
     aig: Option<aig::Active>,
@@ -193,10 +197,23 @@ fn cmd_read_verilog(args: &[&str], design: &mut Design) -> Result<(), String> {
 }
 
 fn cmd_synth(args: &[&str], design: &mut Design) -> Result<(), String> {
-    let top = match args {
-        [] => None,
-        ["-top", name] => Some(*name),
-        _ => return Err("E_CLI: usage: synth [-top <name>]".into()),
+    let (top, assumption) = match args {
+        [] => (None, None),
+        ["-top", name] => (Some(*name), None),
+        ["-top", name, "-assume-reset", port, level @ ("high" | "low")] => (
+            Some(*name),
+            Some((
+                *port,
+                if *level == "high" {
+                    ir::Polarity::High
+                } else {
+                    ir::Polarity::Low
+                },
+            )),
+        ),
+        _ => {
+            return Err("E_CLI: usage: synth [-top <name> [-assume-reset <port> high|low]]".into())
+        }
     };
     let mut files = design.sources.iter();
     let Some((path, source)) = files.next() else {
@@ -209,9 +226,13 @@ fn cmd_synth(args: &[&str], design: &mut Design) -> Result<(), String> {
         let next = sv_frontend::parse_file(path, source).map_err(|e| e.to_string())?;
         ast.items.extend(next.items);
     }
-    let net = match top {
-        Some(name) => elaborate::elaborate_top(&ast, name),
-        None => elaborate::elaborate(&ast),
+    let (net, proof) = match (top, assumption) {
+        (Some(name), Some((port, active))) => {
+            elaborate::elaborate_with_reset(&ast, name, port, active, design.limits)
+                .map(|(net, proof)| (net, Some(proof)))
+        }
+        (Some(name), None) => elaborate::elaborate_top(&ast, name).map(|net| (net, None)),
+        _ => elaborate::elaborate(&ast).map(|net| (net, None)),
     }
     .map_err(|e| e.to_string())?;
     if let Some(mem) = &net.module.memory {
@@ -228,6 +249,10 @@ fn cmd_synth(args: &[&str], design: &mut Design) -> Result<(), String> {
         print_proof(stats.proof_stats);
     }
     println!("synth: validated word netlist for '{}'", net.module.name);
+    if let Some(p) = &proof {
+        println!("reset: {}", reset_summary(p));
+    }
+    design.reset = proof;
     design.net = Some(net);
     design.bits = None;
     Ok(())
@@ -246,11 +271,20 @@ fn cmd_bit(verb: &str, args: &[&str], design: &mut Design) -> Result<(), String>
             let (net, lowering) = passes::BitLowerPass::default()
                 .run_with_limits(word, design.limits)
                 .map_err(|e| e.to_string())?;
+            let (net, controls) = if design.reset.is_some() {
+                let (plain, stats) = passes::sequential::lower_sync_controls(&net, design.limits)
+                    .map_err(|e| e.to_string())?;
+                println!("sync controls: arbitrary-state outputs and effective loads UNSAT");
+                (plain, Some(stats))
+            } else {
+                (net, None)
+            };
             let net = Arc::new(net);
             design.bits = Some(BitDesign {
                 original: Arc::clone(&net),
                 net,
                 lowering,
+                controls,
                 history: Vec::new(),
                 sequential: Default::default(),
                 aig: None,
@@ -348,6 +382,21 @@ fn print_proof(proof: passes::ProofStats) {
     );
 }
 
+fn reset_summary(p: &passes::sequential::ResetProof) -> String {
+    let level = if p.active == ir::Polarity::High {
+        "high"
+    } else {
+        "low"
+    };
+    let relation = p
+        .guard
+        .as_ref()
+        .map_or("all state equal".to_owned(), |name| {
+            format!("unreset state equal when {name} != 0")
+        });
+    format!("assume {} {level} on first posedge {}. All outputs proven from that edge. {relation}. Attempts {}. Base, observation, step UNSAT",p.reset,p.clock,p.attempts)
+}
+
 fn cmd_stat(args: &[&str], design: &Design) -> Result<(), String> {
     if !args.is_empty() {
         return Err("E_CLI: usage: stat".to_string());
@@ -355,6 +404,9 @@ fn cmd_stat(args: &[&str], design: &Design) -> Result<(), String> {
     if design.sources.is_empty() {
         return Err("E_CLI: stat requires a loaded source (run read_verilog first)".to_string());
     };
+    if let Some(p) = &design.reset {
+        println!("reset contract: {}", reset_summary(p));
+    }
     if let Some(net) = &design.net {
         let m = &net.module;
         let registers = m
@@ -378,6 +430,12 @@ fn cmd_stat(args: &[&str], design: &Design) -> Result<(), String> {
             l.word_cells, l.word_bits, l.bit_cells, l.bits, l.registers, l.depth, l.options.max_bits, l.proof
         );
         print_proof(l.proof_stats);
+        if let Some(p) = bits.controls {
+            println!(
+                "sync controls: {} observables, {} decisions, {} conflicts, effective loads UNSAT",
+                p.observables, p.search.decisions, p.search.conflicts
+            );
+        }
         for stats in &bits.history {
             let (a, b) = (stats.before, stats.after);
             println!("{}: cells {} -> {} bits {} -> {} registers {} -> {} depth {} -> {} changes {} proof {}",
@@ -430,6 +488,9 @@ fn cmd_write_verilog(args: &[&str], design: &Design) -> Result<(), String> {
         .and_then(|m| m.constraints.as_ref())
     {
         timing::annotate(&mut output, sdc);
+    }
+    if let Some(p) = &design.reset {
+        output.insert_str(0, &format!("// {}\n", reset_summary(p)));
     }
     let path = args[0];
     let out_path = Path::new(path);

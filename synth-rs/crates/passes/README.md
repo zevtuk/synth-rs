@@ -558,3 +558,19 @@ runs `check_trace` from reset. A trace witness records initial state,
 non-clock input frames and the first mismatch by zero-based frame and
 edge phase. See [M7](../../../docs/synth-rs/M7.md) for restrictions,
 proof obligations and reproduction commands.
+
+## Reset qualification (M14)
+
+[Startup induction](src/sequential/reset.rs) checks a private bitblast
+against the word design and builds paired combinational comparisons with
+shared inputs. The base uses independent state at the first reset edge.
+Observation and step generate all related pairs. A successful relation
+requires three UNSAT results. A SAT result can refute a candidate relation
+even when all observable outputs agree. A separate post-reset query
+checks for an actual output mismatch on failure.
+
+[Control lowering](src/sequential/normalize.rs) makes synchronous
+reset-over-enable priority explicit in D logic. Its proof compares all
+outputs and effective loads independently of the first-edge assumption.
+It excludes asynchronous events. The [M14 report](../../../docs/synth-rs/M14.md)
+describes the supported guards, proof limits and independent checks.

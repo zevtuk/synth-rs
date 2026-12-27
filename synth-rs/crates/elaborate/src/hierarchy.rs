@@ -1,7 +1,7 @@
 //! Expand selected generate branches and module instances into one builder.
 //! Only lexical bindings change when entering a child, never signal identity.
 use crate::{
-    lower::{Env, Lower, Value},
+    lower::{Env, Initializer, Lower, Value},
     scope::region_items,
     Conversion, ElaborateError as Error, Result, Scope, SymbolKind, Type,
 };
@@ -9,8 +9,9 @@ use num_traits::ToPrimitive;
 use std::collections::{BTreeMap, BTreeSet};
 use sv_frontend::{
     ast::{
-        AlwaysKind, Ast, Direction, FileItemKind, Generate, GenerateBlock, GenerateKind as G,
-        GenerateStep as Step, Instance, ModuleItem, ModuleItemKind as Item, NetKind,
+        AlwaysKind, Ast, DeclAssignment, Direction, FileItemKind, Generate, GenerateBlock,
+        GenerateKind as G, GenerateStep as Step, Instance, ModuleItem, ModuleItemKind as Item,
+        NetKind,
     },
     SourceSpan,
 };
@@ -47,14 +48,35 @@ impl Lower {
         }
         for (ordinal, item) in region_items(items).enumerate() {
             match &item.kind {
-                Item::Net(n) if n.driver.is_some() => {
-                    let lhs = sv_frontend::ast::Spanned {
-                        kind: sv_frontend::ExprKind::Ident(n.name.kind),
-                        span: n.name.span.clone(),
-                    };
-                    self.continuous_expr(&lhs, n.driver.as_deref().unwrap(), &n.span)?;
-                }
-                Item::Net(_) | Item::Parameter(_) | Item::Genvar(_) => {}
+                Item::Net(n) => match &n.assignment {
+                    Some(DeclAssignment::Continuous(rhs)) => {
+                        let lhs = sv_frontend::ast::Spanned {
+                            kind: sv_frontend::ExprKind::Ident(n.name.kind),
+                            span: n.name.span.clone(),
+                        };
+                        self.continuous_expr(&lhs, rhs, &n.span)?;
+                    }
+                    Some(DeclAssignment::Initial(rhs)) => {
+                        let target = self.signals.get(n.name.kind).ok_or_else(|| {
+                            Error::at(
+                                "E_STATE",
+                                &rhs.span,
+                                "initializer requires whole clocked state",
+                            )
+                        })?;
+                        let value = self
+                            .scope
+                            .analyze(rhs, Some(target.ty))?
+                            .require_constant()?;
+                        self.initializers.push(Initializer {
+                            q: target.id,
+                            value,
+                            span: rhs.span.clone(),
+                        });
+                    }
+                    None => {}
+                },
+                Item::Parameter(_) | Item::Genvar(_) => {}
                 Item::Error(message) => {
                     return Err(Error::at(
                         "E_PARAM",
@@ -63,7 +85,9 @@ impl Lower {
                     ))
                 }
                 Item::Assign(a) => self.continuous(a)?,
-                Item::Always(p) if matches!(p.kind, AlwaysKind::Comb) => self.process(p)?,
+                Item::Always(p) if matches!(p.kind, AlwaysKind::Comb | AlwaysKind::Wildcard) => {
+                    self.process(p)?
+                }
                 Item::Always(p) => self.sequential(p)?,
                 Item::Instance(i) => self.instance(file, i)?,
                 Item::Generate(g) => self.generate(file, g, ordinal)?,
