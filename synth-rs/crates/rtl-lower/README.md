@@ -2,7 +2,8 @@
 
 The library depends on `rtl-ir`, `ir` and `passes`. Frontends and Verilog
 emission are development dependencies used by the comparison harness.
-The existing CLI continues to use the direct path.
+The [CLI](../../README.md#selecting-a-frontend) selects shared lowering with
+`synth -frontend native` or `synth -frontend slang`.
 
 ```rust
 use rtl_ir::{IrError, ValidatedDesign};
@@ -22,7 +23,8 @@ Call `finish()` on either producer's design before lowering. Keep the
 returned proof with qualified hardware and enforce its first-edge reset
 assumption. Unqualified initialized designs fail. A failed or inconclusive
 proof releases no hardware. Memory wrappers also pass the existing M7
-read-first miter before publication.
+read-first miter before publication. Use `lower_with_limits` to configure
+its SAT budget. `Hardware.memory_proof` carries the completed check statistics.
 
 ## How the passes work
 

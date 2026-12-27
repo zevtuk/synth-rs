@@ -115,6 +115,8 @@ dependencies = [
  "emit",
  "ir",
  "passes",
+ "rtl-lower",
+ "slang-frontend",
  "sv-frontend",
  "techlib",
 ]

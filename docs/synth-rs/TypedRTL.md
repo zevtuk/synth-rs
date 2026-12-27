@@ -5,10 +5,11 @@
 [Shared lowering](../../synth-rs/crates/rtl-lower/README.md) ·
 [Slang setup](../../synth-rs/crates/slang-sys/README.md)
 
-R0–R11 are implemented for the synthesis subset below. The existing CLI
-continues to use direct elaboration. Both Typed RTL producers are available
-as library APIs. The regression driver exercises both paths without adding
-a serialized IR format or changing the default synthesis flow.
+R0–R11 are implemented for the synthesis subset below. The [CLI](../../synth-rs/README.md#selecting-a-frontend) defaults to direct
+elaboration. Use `synth -frontend native` or, with the optional feature,
+`synth -frontend slang` to run the shared lowering path. Both producers
+remain available as library APIs. The regression driver compares their
+outputs independently of CLI frontend selection.
 
 ## What the tests establish
 

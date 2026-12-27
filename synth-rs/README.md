@@ -42,11 +42,50 @@ cargo build --release --locked -p synth-rs-cli
 target/release/synth-rs -p "read_verilog examples/aig_bench.sv; synth; bitblast; const_prop; dce; hashing; aig; balance; cuts; rewrite; sweep; stat; equiv; write_verilog build/aig.v"
 ```
 
-Load one or more RTL files before synthesis. Use `synth -top <name>` when it contains multiple
-modules. The script language splits statements at semicolons and arguments
+Load RTL with `read_verilog` before synthesis. Use `synth -top <name>` to
+select a module explicitly. The script language splits statements at semicolons and arguments
 at whitespace. Paths with whitespace or semicolons are unsupported.
 Before synthesis, `stat` reports source size. After synthesis it also reports
 the top, port, signal, word cell and DFF counts.
+
+### Selecting a frontend
+
+Each `synth` command selects its own path. Existing scripts keep the direct
+Rust path even in a binary built with slang.
+
+| Command | Path | Source files |
+| --- | --- | --- |
+| `synth` or `synth -frontend direct` | Native Rust AST to word netlist | One or more |
+| `synth -frontend native` | Native Rust AST through [Typed RTL](crates/rtl-lower/README.md) | One or more |
+| `synth -frontend slang` | Slang elaboration through the same Typed RTL lowerer | One file, possibly multiple modules |
+
+Both Rust modes require `-top` when multiple modules are present. Slang
+can infer a unique root. All modes support `-top NAME -assume-reset PORT
+high|low` and respect `sat_limits` during memory and reset proofs.
+Successful synthesis replaces the previous design and clears downstream
+results. An unavailable or unsupported frontend stops the script.
+
+Run native Typed RTL with the ordinary Rust build.
+
+```sh
+cargo run --locked -p synth-rs-cli -- -p "read_verilog benchmarks/r0/accumulator.sv; synth -frontend native; bitblast; equiv"
+```
+
+To enable slang, build the [pinned library](crates/slang-sys/README.md)
+once, then set `SLANG_PREFIX` for Cargo builds.
+
+```sh
+crates/slang-sys/build-slang.sh
+export SLANG_PREFIX="$PWD/build/install"
+cargo build --locked -p synth-rs-cli --features slang
+target/debug/synth-rs -p "read_verilog crates/elaborate/tests/fixtures/bank.sv; synth -frontend slang -top bank; bitblast; aig; equiv"
+```
+
+`equiv` checks the active implementation against its own bitblast result.
+Use the [migration harness](../docs/synth-rs/TypedRTL.md) to compare
+different frontends on the same source.
+
+### Downstream passes
 
 After `synth`, `bitblast` starts a fresh bit netlist from the retained words.
 Run `const_prop`, `dce` and `hashing` individually in the desired order.

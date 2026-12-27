@@ -1,5 +1,6 @@
 //! Script interface to the word, bit, AIG and mapped synthesis pipeline.
 mod aig;
+mod frontend;
 mod mapped;
 mod profile;
 mod sequential;
@@ -28,9 +29,11 @@ OPTIONS:
 
 COMMANDS:
     read_verilog <file>   Append a SystemVerilog file before synthesis
-    synth [-top <name>]   Elaborate and validate one top (required for multiple modules)
-    synth -top <name> -assume-reset <port> high|low
-                          Prove startup independence after the first reset edge
+    synth [-frontend direct|native|slang] [-top <name> [-assume-reset <port> high|low]]
+                          direct (default) uses the original Rust lowering
+                          native uses Rust through Typed RTL
+                          slang uses Typed RTL (requires feature slang, one file)
+                          -assume-reset proves startup independence after reset
     bitblast              Start or restart bit lowering from the word netlist
     normalize_ff          Prove and extract enables from feedback muxes
     fsm                   Inspect a synchronous binary state machine
@@ -197,49 +200,12 @@ fn cmd_read_verilog(args: &[&str], design: &mut Design) -> Result<(), String> {
 }
 
 fn cmd_synth(args: &[&str], design: &mut Design) -> Result<(), String> {
-    let (top, assumption) = match args {
-        [] => (None, None),
-        ["-top", name] => (Some(*name), None),
-        ["-top", name, "-assume-reset", port, level @ ("high" | "low")] => (
-            Some(*name),
-            Some((
-                *port,
-                if *level == "high" {
-                    ir::Polarity::High
-                } else {
-                    ir::Polarity::Low
-                },
-            )),
-        ),
-        _ => {
-            return Err("E_CLI: usage: synth [-top <name> [-assume-reset <port> high|low]]".into())
-        }
-    };
-    let mut files = design.sources.iter();
-    let Some((path, source)) = files.next() else {
-        return Err("E_CLI: synth requires a loaded source (run read_verilog first)".into());
-    };
-    // Parse to EOF independently so tokens and incomplete modules cannot
-    // cross a file boundary. The first file anchors unit-level diagnostics.
-    let mut ast = sv_frontend::parse_file(path, source).map_err(|e| e.to_string())?;
-    for (path, source) in files {
-        let next = sv_frontend::parse_file(path, source).map_err(|e| e.to_string())?;
-        ast.items.extend(next.items);
-    }
-    let (net, proof) = match (top, assumption) {
-        (Some(name), Some((port, active))) => {
-            elaborate::elaborate_with_reset(&ast, name, port, active, design.limits)
-                .map(|(net, proof)| (net, Some(proof)))
-        }
-        (Some(name), None) => elaborate::elaborate_top(&ast, name).map(|net| (net, None)),
-        _ => elaborate::elaborate(&ast).map(|net| (net, None)),
-    }
-    .map_err(|e| e.to_string())?;
-    if let Some(mem) = &net.module.memory {
-        // A word-stage write must also be guarded by the memory proof.
-        let (_, stats) = passes::BitLowerPass::default()
-            .run_with_limits(&net, design.limits)
-            .map_err(|e| e.to_string())?;
+    let frontend::ResultNet {
+        net,
+        proof,
+        memory_proof,
+    } = frontend::synthesize(args, design)?;
+    if let (Some(mem), Some(stats)) = (&net.module.memory, memory_proof) {
         println!(
             "memory: entries {} read-first registers {} proof {}",
             mem.entries.len(),

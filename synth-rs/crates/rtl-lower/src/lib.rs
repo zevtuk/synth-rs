@@ -15,13 +15,19 @@ type Result<T> = std::result::Result<T, IrError>;
 #[derive(Debug)]
 pub struct Hardware {
     pub net: WordNetlist,
+    /// Completed read-first miter, present only for a memory wrapper.
+    pub memory_proof: Option<passes::BitLowerStats>,
     pub bits: Map<SignalId, Map<u32, (Wire, u32)>>,
     pub rows: Map<(SignalId, u32), Wire>,
 }
 /// Infer and validate hardware. A design with a variable initializer
 /// requires [lower_with_reset]. Memory publication includes the M7 miter.
 pub fn lower(design: &ValidatedDesign) -> Result<Hardware> {
-    build(design, None).map(|(net, _)| net)
+    lower_with_limits(design, Limits::default())
+}
+/// Apply the caller's per-query budget to the memory publication check.
+pub fn lower_with_limits(design: &ValidatedDesign, limits: Limits) -> Result<Hardware> {
+    build(design, None, limits).map(|(net, _)| net)
 }
 /// Prove startup independence under the named first-edge assumption.
 /// Retain the returned proof and enforce its assumption when using the net.
@@ -31,7 +37,7 @@ pub fn lower_with_reset(
     active: Polarity,
     limits: Limits,
 ) -> Result<(Hardware, ResetProof)> {
-    let (hw, span) = build(design, Some((port, active)))?;
+    let (hw, span) = build(design, Some((port, active)), limits)?;
     let proof =
         passes::sequential::prove_reset(&hw.net, port, active, limits).map_err(|mut e| {
             e.span.get_or_insert(span);
@@ -79,6 +85,7 @@ fn error(code: &'static str, s: &SourceSpan, msg: &str) -> IrError {
 fn build(
     valid: &ValidatedDesign,
     contract: Option<(&str, Polarity)>,
+    limits: Limits,
 ) -> Result<(Hardware, SourceSpan)> {
     let d = valid.design();
     let top = d.instance(valid.top())?;
@@ -216,9 +223,15 @@ fn build(
         }
     }
     let net = l.builder.finish()?;
-    if net.module.memory.is_some() {
-        passes::bitblast(&net)?;
-    }
+    let memory_proof = if net.module.memory.is_some() {
+        Some(
+            passes::BitLowerPass::default()
+                .run_with_limits(&net, limits)?
+                .1,
+        )
+    } else {
+        None
+    };
     let mut proof_span = span;
     for (id, s) in init.iter().rev() {
         if !l.signals.get(id).is_some_and(|v| {
@@ -250,6 +263,7 @@ fn build(
             net,
             bits,
             rows: l.rows,
+            memory_proof,
         },
         proof_span.clone(),
     ))

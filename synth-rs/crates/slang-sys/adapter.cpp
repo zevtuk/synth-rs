@@ -478,7 +478,8 @@ Snapshot *compile_sv(const char *src, const char *top) noexcept {
       CompilationOptions opts;
       opts.maxInstanceDepth = 32;
       opts.maxGenerateSteps = 16384;
-      opts.topModules.emplace(top);
+      if (*top)
+        opts.topModules.emplace(top);
       Compilation compilation(Bag{opts});
       auto tree = syntax::SyntaxTree::fromText(src, sm);
       compilation.addSyntaxTree(tree);

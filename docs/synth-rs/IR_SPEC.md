@@ -383,6 +383,15 @@ one buffer. The C++ compilation and adapter snapshot MUST be released before
 the caller validates the Rust builder. See the [pinned build and supported
 subset](../../synth-rs/crates/slang-sys/README.md).
 
+The CLI accepts `synth -frontend direct|native|slang`. Selection applies
+to that command only. The default `direct` path retains the M2 behavior
+in section 9.4. The `native` and `slang` paths MUST validate Typed RTL
+and apply the section 3.7 publication checks using the session SAT limits.
+Both support `-top NAME` and the section 9.12 reset option. With no
+explicit top the native path requires a single module and slang requires
+a unique elaborated root. Slang requires a feature-enabled build and one
+source file. An unavailable frontend MUST fail without fallback.
+
 ### 3.4 Design, identity and hierarchy
 
 The following records specify logical fields. Storage layout is private.
@@ -605,8 +614,8 @@ context. A producer unable to represent a construct MUST report
 
 #### R6–R7 correspondence and proof boundary
 
-`rtl_lower::lower` and `rtl_lower::lower_with_reset` accept only a borrowed
-`ValidatedDesign`. Both return hardware with a source signal and bit map.
+`rtl_lower::lower`, `lower_with_limits` and `lower_with_reset` accept only a borrowed
+`ValidatedDesign`. Each returns hardware with a source signal and bit map.
 For static unpacked wire arrays use the distance from the right bound
 times the packed element width plus the element bit offset. Split only
 accessed lanes. A wire array index MUST be constant. Map synchronous

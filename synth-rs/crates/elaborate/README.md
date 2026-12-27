@@ -52,7 +52,7 @@ the parent's destination sign.
 | `unqualified`, `unsafe_start` | Preserve initializers and events. R7 enforces the M14 reset assumption and proof before publishing hardware. |
 
 R5 does not emit a word netlist or establish behavioral equivalence.
-The existing CLI continues to use direct elaboration. [R8](../../../docs/synth-rs/TypedRTL.md) compares direct and shared hardware.
+The [CLI](../../README.md#selecting-a-frontend) uses direct elaboration by default and selects Typed RTL with `synth -frontend native`. [R8](../../../docs/synth-rs/TypedRTL.md) compares direct and shared hardware.
 
 ## Word-level elaboration (M2.3–M2.10)
 

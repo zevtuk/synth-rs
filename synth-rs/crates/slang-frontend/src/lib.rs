@@ -7,8 +7,9 @@ use slang_sys::Node;
 use std::collections::HashMap;
 type Result<T> = std::result::Result<T, IrError>;
 
-/// Compile a single source buffer with the selected top, then destroy all
-/// foreign storage before returning the builder. Call Design::finish to validate.
+/// Compile one buffer. An empty top requests a unique inferred root.
+/// Foreign storage is released before returning the builder.
+/// Call Design::finish to validate.
 pub fn typed_rtl(path: &str, source: &str, top: &str) -> Result<Design> {
     let mut d = Design::new()?;
     let file = d.add_file(path, source.as_bytes())?;

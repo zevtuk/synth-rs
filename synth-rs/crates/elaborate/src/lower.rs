@@ -9,6 +9,11 @@ use sv_frontend::{
 };
 
 pub fn elaborate(ast: &ast::Ast<'_>) -> Result<WordNetlist> {
+    elaborate_top(ast, single_top(ast)?)
+}
+
+/// Return the unambiguous native top when no explicit selection was given.
+pub fn single_top<'a>(ast: &ast::Ast<'a>) -> Result<&'a str> {
     let mut modules = ast.items.iter().filter_map(|item| match &item.kind {
         FileItemKind::Module(m) => Some(m),
         _ => None,
@@ -23,7 +28,7 @@ pub fn elaborate(ast: &ast::Ast<'_>) -> Result<WordNetlist> {
             "multiple modules, select one with elaborate_top",
         ));
     }
-    elaborate_top(ast, m.name.kind)
+    Ok(m.name.kind)
 }
 
 /// Specialize and flatten a named top, then validate the complete netlist.

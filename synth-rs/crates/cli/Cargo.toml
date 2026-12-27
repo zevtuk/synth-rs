@@ -14,3 +14,8 @@ emit = { path = "../emit" }
 sv-frontend = { path = "../sv-frontend" }
 elaborate = { path = "../elaborate" }
 techlib = { path = "../techlib" }
+rtl-lower = { path = "../rtl-lower" }
+slang-frontend = { path = "../slang-frontend", optional = true, features = ["slang"] }
+
+[features]
+slang = ["dep:slang-frontend"]

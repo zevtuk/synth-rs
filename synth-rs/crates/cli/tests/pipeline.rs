@@ -536,3 +536,121 @@ fn qualified_startup_is_explicit_and_atomic() {
     }
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn frontend_selection_is_per_synth_and_checks_options() {
+    let dir = std::env::temp_dir().join(format!("synth-frontends-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(
+        dir.join("child.sv"),
+        "module child(input a,output y); assign y=~a; endmodule",
+    )
+    .unwrap();
+    fs::write(
+        dir.join("top.sv"),
+        "module top(input a,output y); child u(a,y); endmodule",
+    )
+    .unwrap();
+    let read = "read_verilog child.sv; read_verilog top.sv";
+    let result=script(&dir,&format!("{read}; synth -top top -frontend native; bitblast; aig; equiv; synth -frontend direct -top top; write_verilog direct.v; synth -top top; write_verilog default.v"));
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let log = String::from_utf8(result.stdout).unwrap();
+    assert_eq!(log.matches("frontend: native (Typed RTL)").count(), 1);
+    assert!(log.contains("Equivalent (UNSAT)"));
+    assert_eq!(
+        fs::read(dir.join("direct.v")).unwrap(),
+        fs::read(dir.join("default.v")).unwrap()
+    );
+    reject(&dir, &format!("{read}; synth -frontend native"), "E_HIER");
+    for options in [
+        "-frontend",
+        "-frontend nope",
+        "-frontend native -frontend direct",
+        "-top top -top top",
+        "-frontend native -assume-reset rst high",
+    ] {
+        reject(&dir, &format!("{read}; synth {options}"), "E_CLI");
+    }
+    #[cfg(not(feature = "slang"))]
+    reject(
+        &dir,
+        "read_verilog child.sv; synth -frontend slang",
+        "--features slang",
+    );
+    #[cfg(feature = "slang")]
+    {
+        reject(
+            &dir,
+            &format!("{read}; synth -frontend slang -top top"),
+            "exactly one",
+        );
+        fs::write(
+            dir.join("bad.sv"),
+            "module m(input a,output y); assign y=; endmodule",
+        )
+        .unwrap();
+        reject(
+            &dir,
+            "read_verilog bad.sv; synth -frontend slang -top m",
+            "E_SLANG",
+        );
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn typed_frontends_enforce_proofs_before_writing() {
+    let dir = std::env::temp_dir().join(format!("synth-typed-proofs-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(
+        dir.join("startup.sv"),
+        include_str!("../../../benchmarks/r0/startup.sv"),
+    )
+    .unwrap();
+    fs::write(
+        dir.join("memory.sv"),
+        include_str!("../../../examples/memory.sv"),
+    )
+    .unwrap();
+    for frontend in [
+        "native",
+        #[cfg(feature = "slang")]
+        "slang",
+    ] {
+        let mem = format!("read_verilog memory.sv; synth -frontend {frontend}");
+        let init = format!("read_verilog startup.sv; synth -frontend {frontend} -top startup");
+        let reset = format!("{init} -assume-reset rst high");
+        for (command, code) in [
+            (init, "E_RESET"),
+            (format!("sat_limits 0 0 0; {reset}"), "E_LIMIT"),
+            (format!("sat_limits 0 0 0; {mem}"), "E_LIMIT"),
+        ] {
+            reject(&dir, &format!("{command}; write_verilog bad.v"), code);
+            assert!(!dir.join("bad.v").exists());
+        }
+        for (command, expected) in [(&mem, "memory: entries 8 read-first"), (&reset, "reset: ")] {
+            let result = script(
+                &dir,
+                &format!("{command}; bitblast; equiv; write_verilog out.v"),
+            );
+            assert!(
+                result.status.success(),
+                "{command}: {}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+            let log = String::from_utf8(result.stdout).unwrap();
+            assert!(log.contains(&format!("frontend: {frontend} (Typed RTL)")));
+            assert!(log.contains(expected));
+            if command == &reset {
+                assert!(fs::read_to_string(dir.join("out.v"))
+                    .unwrap()
+                    .starts_with("// assume rst high on first posedge clk."));
+            }
+        }
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
