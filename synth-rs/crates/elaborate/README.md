@@ -1,4 +1,60 @@
-# Word-level elaboration (M2.3–M2.10)
+# Native elaboration
+
+## R5 native Typed RTL producer
+
+Use [`typed_rtl`](src/typed/mod.rs) to inspect a selected design before
+hardware inference. From the Cargo workspace, run the example on one or
+more source files. The top name comes first.
+
+```sh
+cargo run --locked -q -p elaborate --example typed_rtl -- accumulator benchmarks/r0/accumulator.sv
+cargo run --locked -q -p elaborate --example typed_rtl -- bank crates/elaborate/tests/fixtures/bank.sv
+cargo test --locked -p elaborate --test typed
+```
+
+The [example](examples/typed_rtl.rs) registers each source using the same
+path and text supplied to `sv_frontend::parse_file`. Pass the combined AST,
+selected top and `&[(&str, &str)]` path/text pairs to `elaborate::typed_rtl`.
+The producer uses the text to register byte locations and distinguish
+edge-triggered `always` from `always_ff`, which share a native AST variant.
+The returned [`rtl_ir::Design`](../rtl-ir/README.md) owns its records.
+Drop the sources and AST, then call `finish()` to validate and freeze the
+result. The dump requires no live frontend state.
+
+The producer shares scope resolution, constant evaluation, expression
+sizing and loop stepping with direct elaboration. It preserves hierarchy,
+qualifies generated declarations with iteration paths and keeps procedural
+updates in execution order. It preserves unpacked array indices and bounds
+until memory or split-wire lowering. Indices must satisfy the R2 bounds
+checks. Packed dynamic writes remain unsupported. The same 32-level
+hierarchy limit and 16,384 expansion budget cover the selected design.
+
+### R0 comparison
+
+The [R5 tests](tests/typed.rs) rebuild all eight positive designs twice,
+check deterministic dumps after dropping the frontend, and compare every
+top port's name, direction, width and sign with direct word elaboration.
+They also check expected continuous driver, process and procedural write
+counts, including expanded instances and loop iterations.
+
+The native accumulator dump allocates IDs in source traversal order. It
+retains a type record per origin and distinct targets for the reset and
+load assignments. Both target the same register. Both eight-bit operands
+extend to nine bits before the addition, as in the hand-built R4 fixture.
+Mixed expressions can require an explicit reinterpretation before unsigned
+extension. Port output conversions follow the child type before applying
+the parent's destination sign.
+
+| R0 negatives | R5 result |
+| --- | --- |
+| `unknown`, `unsupported`, `bad_index`, `missing_child`, `blocking_state` | Parser or producer rejects with the same error class as the direct path. |
+| `latch`, `drivers`, `undriven`, `cycle` | Structurally representable. R6 checks coverage, conflicting or absent drivers and hardware cycles. |
+| `unqualified`, `unsafe_start` | Preserve initializers and events. R7 enforces the M14 reset assumption and proof before publishing hardware. |
+
+R5 does not emit a word netlist or establish behavioral equivalence.
+The existing CLI continues to use direct elaboration. [R8](../../../docs/synth-rs/TypedRTL.md) compares direct and shared hardware.
+
+## Word-level elaboration (M2.3–M2.10)
 
 Start with `Scope::for_module(&ast, top)` to resolve compilation-unit parameters,
 module parameters, ports, nets, genvars and instance names. A dependency graph

@@ -16,7 +16,7 @@ use sv_frontend::{
     SourceSpan,
 };
 
-const MAX_DEPTH: usize = 32;
+pub(crate) const MAX_DEPTH: usize = 32;
 pub(crate) const MAX_EXPANSIONS: usize = 16384;
 
 impl Lower {

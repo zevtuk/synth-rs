@@ -1,0 +1,56 @@
+accumulator native UNSAT state=9
+accumulator slang UNSAT state=9 PASS: accumulator 256 256 0 0 0 1
+ports native UNSAT state=0
+ports slang UNSAT state=0 PASS: ports 64 vectors
+lanes native UNSAT state=0
+lanes slang UNSAT state=0 PASS: lanes 16 vectors
+ordering native UNSAT state=2
+ordering slang UNSAT state=2 PASS: ordering 01 10 01 00
+comb native UNSAT state=0
+comb slang UNSAT state=0 PASS: comb 1024 vectors
+bank native UNSAT state=16
+bank slang UNSAT state=16 PASS: bank 385 samples
+memory native UNSAT state=72
+memory slang UNSAT state=72 PASS: memory 136 reads, 8 collisions
+first rising edge rst=High, base/observation/step UNSAT
+startup native UNSAT state=1
+first rising edge rst=High, base/observation/step UNSAT
+startup slang UNSAT state=1 PASS: startup 0 1 after first reset edge
+casts native UNSAT state=0
+casts slang UNSAT state=0 PASS: casts 256 vectors
+unknown native input.sv:2:10: E_UNSUPPORTED: X/Z and don't-care literals are unsupported, found "1'bx"
+unknown slang input.sv:2:13: E_UNSUPPORTED: four-state literal
+bad_index native input.sv:2:36: E_WIDTH: index may select outside declared range
+bad_index slang input.sv:2:36: E_WIDTH: index may select outside declared range
+latch native input.sv:2:1: E_LATCH: incomplete combinational assignment
+latch slang input.sv:2:1: E_LATCH: incomplete combinational assignment
+drivers native input.sv:2:13: E_MULTIDRIVER: cells 0 and 1 both drive signal 2
+drivers slang input.sv:2:20: E_MULTIDRIVER: cells 0 and 1 both drive signal 2
+undriven native input.sv:2:1: E_UNDRIVEN: signal 3 (z) has no driver
+undriven slang input.sv:2:6: E_UNDRIVEN: signal 3 (z) has no driver
+cycle native input.sv:2:10: E_LOOP: combinational loop through cell 0 driving signal 3
+cycle slang input.sv:2:10: E_LOOP: combinational loop through cell 0 driving signal 3
+missing_child native input.sv:2:1: E_HIER: unknown module missing
+missing_child slang input.sv:2:1: E_SLANG: source:2:1: error: unknown module 'missing'
+blocking_state native input.sv:2:24: E_STATE: clocked processes require nonblocking assignments
+blocking_state slang input.sv:2:24: E_STATE: clocked processes require nonblocking assignments
+unsupported native input.sv:2:1: E_UNSUPPORTED: keyword outside the synthesis subset, found "initial"
+unsupported slang input.sv:2:1: E_UNSUPPORTED: unsupported procedural block
+bad_cast native input.sv:1:50: E_SYNTAX: expected ), found ","
+bad_cast slang input.sv:1:51: E_SLANG: source:1:51: error: too many arguments for '$signed'; expected 1 but 2 were provided
+cast_target native input.sv:1:37: E_SYNTAX: expected assignment target
+cast_target slang input.sv:1:49: E_SLANG: source:1:49: error: expression is not assignable
+unqualified native input.sv:2:11: E_RESET: initialized state and first-edge qualification must be supplied together
+unqualified slang input.sv:2:11: E_RESET: initialized state and first-edge qualification must be supplied together
+unsafe_start native input.sv:2:11: E_EQUIV: post-reset output mismatch: AfterReset replayed counterexample Difference { at: Output("compare", 0), reference: false, implementation: true }, sources=0000100
+unsafe_start slang input.sv:2:11: E_EQUIV: post-reset output mismatch: AfterReset replayed counterexample Difference { at: Output("compare", 0), reference: false, implementation: true }, sources=0000100
+first rising edge rst=High, base/observation/step UNSAT
+arbiter native UNSAT state=11
+first rising edge rst=High, base/observation/step UNSAT
+arbiter slang UNSAT state=11 PASS 769
+first rising edge rst=High, base/observation/step UNSAT
+uart_tx native UNSAT state=35
+first rising edge rst=High, base/observation/step UNSAT
+uart_tx slang UNSAT state=35 PASS 31245
+axis_register native input.sv:95:46: E_EQUIV: post-reset output mismatch: AfterReset replayed counterexample Difference { at: Output("compare", 28), reference: false, implementation: true }, sources=00000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+axis_register slang input.sv:95:46: E_EQUIV: post-reset output mismatch: AfterReset replayed counterexample Difference { at: Output("compare", 28), reference: false, implementation: true }, sources=00000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000

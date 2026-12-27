@@ -153,7 +153,7 @@ impl<'a> Lexer<'a> {
         }
         if first == b'$' {
             return match self.run(ident_byte) {
-                "$clog2" | "$error" => Ok(Some(TokenKind::Keyword)),
+                "$signed" | "$unsigned" | "$clog2" | "$error" => Ok(Some(TokenKind::Keyword)),
                 _ => Err((Unsupported, "unsupported system task or function")),
             };
         }

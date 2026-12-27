@@ -224,6 +224,18 @@ impl Scope {
         Ok(())
     }
 
+    // Direct lowering recognizes synchronous memories before expression
+    // analysis. Typed RTL needs indexed variable reads and writes to pass
+    // through the same selection analysis as unpacked wires.
+    pub(crate) fn type_array(&mut self, n: &ast::NetDecl<'_>) -> Result<()> {
+        self.resolve_signals(vec![(
+            &n.name,
+            n.signed,
+            &n.dimensions,
+            n.unpacked.as_deref(),
+        )])
+    }
+
     fn resolve_signals(&mut self, signals: Vec<SignalDecl<'_>>) -> Result<()> {
         for (name, signed, dims, array) in signals {
             let (mut width, mut dimensions) = self.dimensions(dims)?;
@@ -458,9 +470,10 @@ fn references(e: &Expr<'_>, visit: &mut impl FnMut(&str, &SourceSpan) -> Result<
     match &e.kind {
         E::Ident(name) => visit(name, &e.span)?,
         E::Literal(_) => {}
-        E::Unary { operand, .. } | E::Paren(operand) | E::Clog2(operand) => {
-            references(operand, visit)?
-        }
+        E::SignCast { operand, .. }
+        | E::Unary { operand, .. }
+        | E::Paren(operand)
+        | E::Clog2(operand) => references(operand, visit)?,
         E::Binary { lhs, rhs, .. }
         | E::Replicate {
             count: lhs,

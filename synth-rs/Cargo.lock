@@ -17,6 +17,7 @@ dependencies = [
  "num-bigint",
  "num-traits",
  "passes",
+ "rtl-ir",
  "sv-frontend",
 ]
 
@@ -69,6 +70,38 @@ dependencies = [
  "sv-frontend",
  "techlib",
 ]
+
+[[package]]
+name = "rtl-ir"
+version = "0.1.0"
+dependencies = [
+ "ir",
+]
+
+[[package]]
+name = "rtl-lower"
+version = "0.1.0"
+dependencies = [
+ "elaborate",
+ "emit",
+ "ir",
+ "passes",
+ "rtl-ir",
+ "slang-frontend",
+ "sv-frontend",
+]
+
+[[package]]
+name = "slang-frontend"
+version = "0.1.0"
+dependencies = [
+ "rtl-ir",
+ "slang-sys",
+]
+
+[[package]]
+name = "slang-sys"
+version = "0.1.0"
 
 [[package]]
 name = "sv-frontend"

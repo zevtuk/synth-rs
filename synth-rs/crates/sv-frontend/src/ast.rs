@@ -273,6 +273,10 @@ pub enum ExprKind<'a> {
     Ident(&'a str),
     Paren(Box<Expr<'a>>),
     Clog2(Box<Expr<'a>>),
+    SignCast {
+        signed: bool,
+        operand: Box<Expr<'a>>,
+    },
     Unary {
         op: Spanned<UnaryOp>,
         operand: Box<Expr<'a>>,

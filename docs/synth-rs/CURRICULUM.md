@@ -47,7 +47,7 @@ These names are fixed across this curriculum and `IR_SPEC.md`.
 | M0 example | `synth-rs -p "read_verilog a.sv; synth; write_verilog out.sv"` |
 | Differential harness | `synth-rs/scripts/diff_test.sh` |
 | Smoke example | `synth-rs/examples/and_gate.sv` plus a self-checking testbench |
-| IR contract | `docs/synth-rs/IR_SPEC.md`, version `0.1.0-draft` (`ir_version: "0.1"`) |
+| IR contract | `docs/synth-rs/IR_SPEC.md`, version `0.2.1-draft` (`ir_version: "0.2"`) |
 
 At M0, `write_verilog` is deliberately an **identity passthrough of the source**
 to prove the CLI, file plumbing, build, and differential harness end to end. It
@@ -134,6 +134,10 @@ SystemVerilog source
         v
 Verilog netlist / reports / evidence
 ```
+
+The [Typed RTL implementation track](#typed-rtl-implementation-track) splits
+the AST-to-word step into frontend elaboration and shared hardware inference.
+It preserves the word-level boundary for all later passes.
 
 **Lowering** means a semantics-preserving transformation from a more abstract
 layer to a more concrete layer. A lowering must state:
@@ -831,6 +835,281 @@ recognize reset priority and prove startup independence before publishing
 a qualified candidate. [M14.7–10](M14.md#m147--arbiter) verify two new
 mappings, reject unsafe startup and retain all previous mappings.
 
+### Typed RTL implementation track
+
+R0–R11 extend the frontend work of M1–M2. Follow
+[IR_SPEC.md §§3.3–3.9](IR_SPEC.md#33-typed-rtl-ir) in order, using the
+existing M4 equivalence engine, M7 memory checks and M14 reset proofs.
+R0–R11 are implemented for the documented synthesis subset. See the
+[comparison matrix and reproduction commands](TypedRTL.md). The native
+path builds with Rust alone. R9 introduces the [optional slang dependency](../../synth-rs/crates/slang-sys/README.md).
+R11 adds `$signed` and `$unsigned` with self-determined operand widths.
+
+```text
+R0–R4   Define and validate the Rust-owned representation
+R5–R7   Produce it from native Rust and lower it to WordNetlist
+R8      Compare direct and shared native lowering
+R9–R10  Import slang and compare both producers
+R11     Extend the supported subset one feature at a time
+```
+
+For each AI brief, include the milestone's acceptance criteria and the
+[briefing guidance](#7-briefing-an-ai-for-a-milestone-or-task). Record exact
+commands, fixture names, results and remaining limits. Keep the direct native
+path available as a reference through R8. The track adds no serialized IR
+kind and requires no change to the default CLI.
+
+#### R0 — Freeze the semantic contract
+
+[Native reference, fixture matrix and open decisions](R0.md)
+
+**Goal.** Agree on what each frontend resolves before hardware inference.
+
+**What to build.** Use the existing §3.3–3.9 draft as the baseline. Map each
+rule to its producer, validator or lowerer and a named positive or negative
+fixture. Record direct native results for the migration corpus.
+
+**Mental model.** Two producers can choose different IDs and still describe
+the same behavior.
+
+**Acceptance tests and evidence.** Trace the §3.8 accumulator from source
+through typed operations to expected updates. Include carry, hold and
+asynchronous reset. Record existing diagnostics for unsupported inputs.
+
+**AI brief.** Review the Typed RTL contract, build the fixture matrix and
+capture native reference results. Identify any underspecified semantics
+before changing the compiler.
+
+#### R1 — Design storage, types and constants
+
+[Storage API and checks](../../synth-rs/crates/rtl-ir/README.md) ·
+[Acceptance tests](../../synth-rs/crates/rtl-ir/tests/storage.rs)
+
+**Goal.** Build a safe Rust representation independent of frontend lifetimes.
+
+**What to build.** Create `rtl-ir` with design-local typed IDs, owned tables,
+source spans, packed dimensions, unpacked bounds and exact two-state bits.
+
+**Mental model.** A range determines how source indices map to stored bits.
+
+**Acceptance tests and evidence.** Check both range directions, nested
+dimensions, signed values wider than 64 bits and source byte offsets.
+Reject invalid IDs, zero widths, overflow, malformed constants and X/Z.
+
+**AI brief.** Implement the storage and type rules in §§2.1–2.2 and 3.4–3.5.
+Test checked construction without importing either frontend.
+
+#### R2 — Typed expressions, conversions and targets
+
+[Expression and target API](../../synth-rs/crates/rtl-ir/README.md#r2-expressions-and-assignment-targets) ·
+[Acceptance tests](../../synth-rs/crates/rtl-ir/tests/expressions.rs)
+
+**Goal.** Make expression evaluation independent of source-language context.
+
+**What to build.** Add the expression DAG, ordered conversion steps and
+lvalues from §§3.5–3.6. Represent reads separately from write destinations.
+Preserve the range, direction and stride of dynamic selections.
+
+**Mental model.** Extending both inputs before an addition can preserve a
+carry that extending the result would lose.
+
+**Acceptance tests and evidence.** Check 255 + 1 at widths 8 and 9, mixed
+signs, truncation, unsigned shift counts, concatenated writes and ascending
+selects. Reject malformed conversion chains and unsafe index domains.
+
+**AI brief.** Implement typed expression and target records with operator
+checks. Demonstrate the carry example and a failing misplaced extension.
+
+#### R3 — Instances, bindings and procedural behavior
+
+[Hierarchy and process API](../../synth-rs/crates/rtl-ir/README.md#r3-hierarchy-and-processes) ·
+[Hierarchy tests](../../synth-rs/crates/rtl-ir/tests/hierarchy.rs) ·
+[Process tests](../../synth-rs/crates/rtl-ir/tests/process.rs)
+
+**Goal.** Describe specialized RTL while retaining execution order.
+
+**What to build.** Add instance ownership, ordered ports, directional
+bindings, continuous drivers, initializers, process events and statement
+trees. Keep blocking and nonblocking assignments distinct.
+
+**Mental model.** A process describes updates. Hardware inference decides
+which storage and control logic implements them.
+
+**Acceptance tests and evidence.** Construct two instances of one module
+at different widths. Check both port conversion directions, ordered case
+arms, absent branches, event order and initializer provenance.
+
+**AI brief.** Implement §§3.4 and 3.6 records. Build hierarchical and
+procedural fixtures without inferring registers or flattening instances.
+
+#### R4 — Builder, validator and deterministic dump
+
+[Publication API and validation order](../../synth-rs/crates/rtl-ir/README.md#r4-validation-and-diagnostic-dumps) ·
+[Malformed designs](../../synth-rs/crates/rtl-ir/src/invalid.rs) ·
+[Publication tests](../../synth-rs/crates/rtl-ir/tests/publication.rs) ·
+[Golden accumulator](../../synth-rs/crates/rtl-ir/tests/golden/accumulator.rtl)
+
+**Goal.** Make a validated design the entry point to shared lowering.
+
+**What to build.** Finish the checked builder and whole-design validator.
+Expose immutable validated data and a stable diagnostic dump per §§3.7–3.8.
+
+**Mental model.** Well-formed records can still form an invalid design.
+
+**Acceptance tests and evidence.** Rebuild the same fixture twice and
+compare dumps. Inject dangling IDs, cyclic expressions, illegal cross-scope
+reads, duplicate bindings and mistyped assignments. Check diagnostics and
+ensure no invalid design reaches lowering.
+
+**AI brief.** Validate all tables and relationships, test malformed designs
+and produce a golden accumulator dump independent of allocation addresses.
+
+#### R5 — Native Rust producer
+
+[Producer API and R0 comparison](../../synth-rs/crates/elaborate/README.md#r5-native-typed-rtl-producer) ·
+[Dump example](../../synth-rs/crates/elaborate/examples/typed_rtl.rs) ·
+[Acceptance tests](../../synth-rs/crates/elaborate/tests/typed.rs)
+
+**Goal.** Emit Typed RTL from the existing native AST.
+
+**What to build.** Reuse `elaborate` scope, constant and width analysis.
+Resolve overrides, expand generate constructs and supported loops, and
+translate each specialized instance with explicit conversions and spans.
+
+**Mental model.** Each specialization resolves its own types and bindings.
+
+**Acceptance tests and evidence.** Drop the input buffers and AST before
+validating and dumping the design. Check parameter shadowing, distinct
+generate iterations, expansion limits and preservation of every driver.
+
+**AI brief.** Add a native Typed RTL producer alongside direct elaboration.
+Run the R0 fixtures and explain any differences in resolved types or errors.
+
+#### R6 — Shared combinational lowering
+
+[R6–R7 implementation and API](../../synth-rs/crates/rtl-lower/README.md) ·
+[Regression tests](../../synth-rs/crates/rtl-lower/tests/migration.rs)
+
+**Goal.** Produce a validated flat `ir::WordNetlist` for combinational RTL.
+
+**What to build.** Create `rtl-lower`. Flatten hierarchy, apply bindings,
+lower conversions and continuous assignments, evaluate blocking writes in
+order and merge branches. Retain source and bit correspondence.
+
+**Mental model.** A shared read expression can have different values before
+and after a blocking assignment.
+
+**Acceptance tests and evidence.** Check `x=a; y=x; x=b;` gives `y=a` and
+`x=b`. Compare emitted hardware with source in Icarus. Reject incomplete
+assignments, competing drivers, undriven reads and combinational cycles.
+
+**AI brief.** Lower validated combinational designs under §§4.2–4.5. Exercise
+hierarchy and partial writes. Reject unsupported processes explicitly.
+
+#### R7 — Shared state, reset and memory inference
+
+**Goal.** Preserve register updates and the existing startup contract.
+
+**What to build.** Infer clocks, resets, enables and the §4.1 synchronous
+memory pattern. Retain initializer obligations privately and apply the
+[section 9.12 reset proof](IR_SPEC.md#912-m14-reset-qualified-synthesis)
+before publishing qualified results.
+
+**Mental model.** All nonblocking reads see pre-edge state. The last
+executed write wins, and an unwritten register holds.
+
+**Acceptance tests and evidence.** Test register swaps, priority, both
+asynchronous event orders and old-data memory collisions. Run the memory
+miter and M14 positive and negative cases. Block publication on missing
+qualification, unsafe startup or inconclusive proof.
+
+**AI brief.** Implement stateful lowering with the M7 and M14 obligations.
+Report state mappings, reset assumptions, simulation traces and proof results.
+
+#### R8 — Native migration equivalence
+
+[Boundary comparison](../../synth-rs/crates/passes/src/equiv/migration.rs) ·
+[R8 and R10 harness](../../synth-rs/benchmarks/r0/parity.py)
+
+**Goal.** Establish that introducing Typed RTL preserves native behavior
+before adding a second producer.
+
+**What to build.** Run direct and shared lowering on the same native inputs.
+Match ports and state bits explicitly, then compare the Boolean boundaries
+under §8.3. Retain independent source simulation.
+
+**Mental model.** A proof covers the matched boundary and stated assumptions.
+
+**Acceptance tests and evidence.** Run the R0 corpus, existing regressions
+and negative cases. Require UNSAT for each required mismatch query. Show
+that a deliberately changed update yields a replayable counterexample.
+Missing correspondence, timeout or unknown blocks a parity claim.
+
+**AI brief.** Build the direct-versus-shared regression harness and report
+each comparison, rejection and assumption. Keep failures reproducible.
+
+#### R9 — Optional slang producer
+
+[Pinned build and lifetime](../../synth-rs/crates/slang-sys/README.md) ·
+[Safe Rust importer](../../synth-rs/crates/slang-frontend/src/lib.rs)
+
+**Goal.** Feed slang's elaborated design into the same Rust validator.
+
+**What to build.** Pin slang, isolate the C++ adapter and unsafe bindings in
+`slang-sys`, and implement the safe `slang-frontend` importer. Transfer
+resolved types, conversions, events, targets, spans and diagnostics into
+Rust-owned records. Keep hardware inference in `rtl-lower`.
+
+**Mental model.** The lifetime of a compiled C++ design ends at import.
+
+**Acceptance tests and evidence.** Build with and without slang. Start with
+`and_gate.sv`, then exercise hierarchy and the accumulator. Destroy the
+compilation before validation and lowering. Check invalid handles, compile
+errors and unsupported constructs without publishing partial results.
+
+**AI brief.** Implement the optional importer via a thin FFI adapter. Record
+the pinned revision, build commands, supported subset and lifetime tests.
+
+#### R10 — Cross-frontend regression
+
+[Per-fixture results](TypedRTL.md#regression-matrix)
+
+**Goal.** Detect semantic differences between native and slang elaboration.
+
+**What to build.** Extend R8 to compare both producers on their common
+subset using identical tops, inputs and parameters. Track unsupported cases
+separately from successful comparisons.
+
+**Mental model.** Both paths can agree on the same shared lowering bug.
+
+**Acceptance tests and evidence.** Run §3.9 fixtures through both paths,
+compare mapped state and output functions with SAT, and run independent
+Icarus checks against original RTL. Report exclusions and counterexamples.
+Neither equal dumps nor skipped cases count as proofs.
+
+**AI brief.** Publish a per-fixture comparison matrix covering frontend
+acceptance, lowering, simulation, proof scope and results.
+
+#### R11 — Extend language coverage
+
+[Sign casts and independent expectations](TypedRTL.md#r11-sign-casts)
+
+**Goal.** Add one justified synthesizable construct at a time.
+
+**What to build.** Select a concrete failing RTL example, such as a packed
+struct field access. Specify layout, conversions, legal targets and rejection
+rules. Update the IR contract and affected producers, validator and lowering
+together. Keep unsupported paths explicit.
+
+**Mental model.** Parser acceptance alone says nothing about hardware support.
+
+**Acceptance tests and evidence.** Show the original failure, positive and
+negative fixtures, source simulation and applicable equivalence proofs.
+Rerun R8 and R10 for their supported subsets and document remaining gaps.
+
+**AI brief.** Implement one scoped extension with its contract, evidence and
+regression results. Preserve the two-state and reset policies.
+
 ## 6. Rust architecture and crate responsibilities
 
 Only the workspace location (`synth-rs/Cargo.toml`), crate names, and binary
@@ -862,7 +1141,7 @@ synth-rs/
 | --- | --- | --- | --- |
 | `sv-frontend` | Tokens, AST, spans, syntax/subset diagnostics | Nothing in the synthesis stack | Resolve widths, elaborate hierarchy, optimize, or read Liberty |
 | `ir` | Layer data types (word, bit, AIG, mapped), IDs, spans, validation rules, error types | Standard library / serde as needed | Parse text, perform file I/O, optimize, or depend on `sv-frontend` |
-| `elaborate` | Constant evaluation, parameters/generate, width/signedness, process lowering, flattening | `sv-frontend`, `ir` | Run Boolean optimization or map cells |
+| `elaborate` | Native type analysis and specialization, R5 Typed RTL production, direct word lowering | `sv-frontend`, `rtl-ir`, `ir`, `passes` for reset proofs | Run Boolean optimization or map cells |
 | `passes` | Pure IR transformations: `const_prop`, `dce`, `hashing`, `aig`, `sweep`, `techmap`, `equiv` | `ir`, `techlib` (mapping only) | Emit files, hold global mutable state, or skip equivalence checks |
 | `techlib` | Liberty subset parsing, validated cell Boolean/sequential/timing models | `ir` types if shared; otherwise standalone models | Invent missing functions, zero-fill unsupported timing silently |
 | `emit` | Deterministic Verilog, JSON, and BLIF serialization | `ir`, `techlib` models for rendering | Transform the design or hide unsupported constructs |
@@ -873,6 +1152,17 @@ Dependency flow should stay acyclic: `cli` is the composition root;
 `passes` transforms IR; `emit` only serializes. Keep validation in `ir` (or a
 validator module shared by passes) so every stage can assert the same
 invariants rather than redefining them.
+
+The [R track](#typed-rtl-implementation-track) adds the four crates below.
+The native producer stays in `elaborate`. Both producers build
+`rtl-ir` designs. The caller passes validated designs to `rtl-lower`.
+
+| R track crate | Responsibility | Boundary |
+| --- | --- | --- |
+| `rtl-ir` | Owned typed records, builder, validator and dump | Safe Rust, independent of both frontends |
+| `rtl-lower` | Shared inference and flattening to `ir::WordNetlist` | Consumes validated Typed RTL, no parser or FFI dependency |
+| `slang-sys` | Optional native build, C ABI and bindings | Contains unsafe interoperability code |
+| `slang-frontend` | Safe import of elaborated slang designs | Uses `slang-sys` and `rtl-ir`, owns no synthesis passes |
 
 ### 6.1 Cross-cutting conventions
 

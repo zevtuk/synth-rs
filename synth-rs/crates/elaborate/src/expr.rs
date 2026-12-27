@@ -120,6 +120,10 @@ impl Lower {
             E::Literal(_) | E::Clog2(_) => {
                 return Err(Error::at("E_INTERNAL", s, "unresolved literal"))
             }
+            E::SignCast { signed, .. } => {
+                let arg = self.expression(&args[0], env)?;
+                self.convert(arg, Conversion::Reinterpret(*signed), s)?
+            }
             E::Paren(_) => self.expression(&args[0], env)?,
             E::Unary { op, .. } => {
                 let a = self.expression(&args[0], env)?.id;

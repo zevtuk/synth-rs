@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Document status | Draft, updated through M9.10 |
-| Document version | `0.2.0-draft` |
+| Document status | Draft, includes native Typed RTL and M14 reset qualification |
+| Document version | `0.2.1-draft` |
 | Serialized envelope version | `ir_version: "0.2"` |
 | Companion curriculum | [`CURRICULUM.md`](CURRICULUM.md) |
 | Scope | IR layers, invariants, lowering and pass contracts for the educational `synth-rs` synthesizer |
@@ -34,6 +34,10 @@ The layers are:
 5. **Mapped netlist** - instances of library standard cells with pins, area,
    and timing annotations.
 
+The [Typed RTL IR](#33-typed-rtl-ir) sits between layers 1 and 2.
+It lets the native Rust frontend and a slang importer share hardware inference.
+Sections 3.3–3.9 specify that path. Existing layer numbers remain unchanged.
+
 The canonical tool conventions are: workspace `synth-rs/`, crates `sv-frontend`,
 `ir`, `elaborate`, `passes`, `techlib`, `emit`, `cli`; binary `synth-rs`; M0
 script mode `synth-rs -p "read_verilog a.sv; synth; write_verilog out.sv"` with
@@ -44,6 +48,19 @@ testbench.
 ### 1.2 Status
 
 This draft includes contracts through M8.10 and the M9 handoff evidence.
+Section 9.12 records M14 reset qualification. [R1 storage](../../synth-rs/crates/rtl-ir/README.md)
+implements the data and location checks in sections 3.4–3.5.
+[R2](../../synth-rs/crates/rtl-ir/README.md#r2-expressions-and-assignment-targets)
+adds checked expressions and assignment targets.
+[R3](../../synth-rs/crates/rtl-ir/README.md#r3-hierarchy-and-processes)
+adds specialized instances, bindings, ordered statements and processes.
+[R4](../../synth-rs/crates/rtl-ir/README.md#r4-validation-and-diagnostic-dumps)
+adds whole-design validation and immutable publication.
+[R5](../../synth-rs/crates/elaborate/README.md#r5-native-typed-rtl-producer)
+produces Typed RTL from the native AST alongside direct elaboration.
+[R6–R7](../../synth-rs/crates/rtl-lower/README.md) implement shared lowering.
+[R8–R11](TypedRTL.md) cover native migration, optional slang import,
+cross-frontend comparison and explicit sign casts.
 The M0 status in section 9 is historical. Use the [handoff guide](RESUME.md)
 and [M7 evidence](M7.md) for tested capabilities and commands.
 
@@ -102,7 +119,7 @@ All stages report structured errors with:
 Error {
   code: string,          // stable diagnostic code, e.g. "E_LATCH"
   message: string,       // human-readable, includes expected/observed facts
-  layer: string,         // "frontend" | "elaborate" | "word" | "bit" | "aig" | "mapped" | "techlib" | "sdc" | "sta" | "cli"
+  layer: string,         // "frontend" | "elaborate" | "rtl" | "word" | "bit" | "aig" | "mapped" | "techlib" | "sdc" | "sta" | "cli"
   span: SourceSpan?,     // required when the cause has a source location
   notes: [string]?       // optional secondary facts, related spans
 }
@@ -301,7 +318,7 @@ syntax-derived nodes are invalid.
 | `CaseItem` | `patterns`, `body`, `span` | Only plain `case`; `casex`, `casez`, and wildcard matching are unsupported |
 | `Instance` | `module_name`, `instance_name`, `connections`, `span` | Connections are ordered or named as supported by the grammar |
 | `Generate` | `kind`, `condition` or range, `body`, `span` | Syntax only; unrolled during elaboration |
-| `Expr` | kind-specific fields, `span` | `Literal`, `Ident`, `Unary`, `Binary`, `Ternary`, `Concat`, `Select` (bit/part), possibly parentheses preserved or folded |
+| `Expr` | kind-specific fields, `span` | `Literal`, `Ident`, `Unary`, `Binary`, `Ternary`, `Concat`, `SignCast`, `Select` (bit/part), possibly parentheses preserved or folded |
 
 Literal expressions MUST retain enough lexical information to recover the
 declared size (if any), base, signedness marker (`'s`), digits, and span.
@@ -324,6 +341,354 @@ The elaborator, not the parser, applies SystemVerilog literal sizing rules.
 - The AST is a tree, not a synthesis DAG. No equivalence property between ASTs
   is defined; preservation obligations are that the AST faithfully represents
   the parsed text and retains spans.
+
+### 3.3 Typed RTL IR
+
+**Status and scope.** This in-memory contract applies to producers
+and consumers of Typed RTL. It adds no serialized kind, CLI command or word
+opcode. The existing direct AST-to-word path remains the migration reference.
+The first target is the synthesis subset in sections 2 and 4, including the
+qualified startup path in section 9.12. Accepting additional syntax in slang
+does not extend that subset.
+
+```text
+Native AST -> native type analysis and specialization --+
+                                                       +-> Typed RTL -> shared lowering -> WordNetlist
+slang elaborated design -> Rust importer ---------------+
+```
+
+A producer MUST select one top, bind names and ports, specialize instances,
+evaluate parameters and bounds, expand generate constructs and resolve all
+expression contexts. It MUST expand supported procedural loops in execution
+order within the expansion budget or reject them. It MUST preserve every
+selected driver, assignment, event and initializer. Unsupported behavior
+MUST fail at its source span, even if the producer could omit its result.
+
+The `rtl-ir` crate owns the resulting data in safe Rust. A design
+MUST remain usable after dropping the parser, source buffers and slang
+compilation. No frontend node, FFI handle, address, callback or unresolved
+name may be needed to interpret it. The `rtl-lower` consumer owns
+driver checks, process evaluation, register and memory inference, hierarchy
+flattening and construction of a validated `ir::WordNetlist`. Neither producer
+may preselect a hardware implementation for a process.
+
+The R5 native API `elaborate::typed_rtl(ast, top, sources)` takes the
+original path and text for each input. A caller MAY release all frontend
+data before calling `finish()`. The resulting design retains the distinction
+between legacy edge processes and `always_ff`. Structural validation alone
+does not discharge the driver, memory or reset obligations in section 3.7.
+
+The optional R9 API `slang_frontend::typed_rtl(path, source, top)` accepts
+one buffer. The C++ compilation and adapter snapshot MUST be released before
+the caller validates the Rust builder. See the [pinned build and supported
+subset](../../synth-rs/crates/slang-sys/README.md).
+
+### 3.4 Design, identity and hierarchy
+
+The following records specify logical fields. Storage layout is private.
+R1 stores file metadata, spans, types and constants in append-only tables.
+It MUST reject foreign IDs even when their numeric indices are in bounds
+(`E_REF`). File length and line starts allow checked span creation after
+source buffers are dropped. Invalid byte ranges produce `E_SPAN`.
+`[T]` denotes an ordered list and `T?` an optional value. Each table has a
+distinct design-local ID type per section 2.1. Each source-derived record
+carries a `SpanId` into the design's span table, omitted below for brevity.
+A generated conversion or expanded statement MUST retain its originating
+span. Instance paths and generate indices disambiguate repeated expansions.
+
+```text
+Design     { top: InstanceId, instances, signals, types, exprs, lvalues,
+             statements, processes, spans }
+Instance   { name, module_name, parent: InstanceId?, children: [InstanceId],
+             ports: [Port], signals: [SignalId], bindings: [Binding],
+             continuous: [Continuous], processes: [ProcessId] }
+Port       { name, direction: input | output, signal: SignalId }
+Signal     { owner: InstanceId, name, kind: net | variable, ty: TypeId,
+             initializer: ExprId? }
+Binding    = Input(child_port: SignalId, source: ExprId)
+           | Output(child_port: SignalId, target: LvalueId, conversions: [Step])
+Continuous { target: LvalueId, value: ExprId }
+```
+
+- Instances form a finite rooted tree. Each child has one parent and its
+  own specialized objects. Keep ports in declaration order. Generate scopes
+  contribute distinct identities and deterministic path components.
+- Every signal belongs to exactly one instance. A port references a local
+  signal. Within a process or continuous assignment all reads and targets
+  are local. A parent owns exactly one binding per direct child port.
+  Top ports have no parent bindings. Only bindings cross instance boundaries.
+- An input source is a parent expression converted to the child port's value
+  type. An output flows from the child port through the ordered conversion
+  steps into a parent target. The final type MUST match the target. An empty
+  sequence denotes identity. Connections MUST preserve bit order. Inouts,
+  unresolved modules and missing bindings fail in this profile.
+- A net declaration assignment becomes a continuous driver. A variable
+  initializer is a destination-typed constant associated with the declaration.
+  Keep its bits and origin for reset qualification. It supplies neither a
+  continuous driver nor an implicit reset.
+
+At R3, the parent records each binding against the child port's signal ID.
+Construction rejects duplicate connections, direction mismatches and
+nonlocal references, including references inside array indices. Call
+`Design::check_bindings` after adding all ports to check completeness.
+Variable initializers and case patterns enter the IR as folded `Bits`
+expressions. The declaration and initializer keep separate source spans.
+
+### 3.5 Types, values and expressions
+
+```text
+Type       = Packed(width: u32, signed: bool, dimensions: [Range])
+           | Array(element: TypeId, bounds: Range)
+Range      { left: i64, right: i64 }
+Expr       { ty: TypeId, kind: ExprKind }
+ExprKind   = Bits(msb_first) | Read(SignalId) | Convert(Step, ExprId)
+           | Unary(op, ExprId) | Binary(op, ExprId, ExprId)
+           | Choose(test, when_true, when_false) | Concat([ExprId])
+           | Slice(base, offset, width) | Select(base, index, layout)
+           | Element(array: SignalId, index: ExprId)
+Step       { op: zero_extend | sign_extend | truncate | reinterpret,
+             result: TypeId }
+```
+
+Every expression produces a packed value. Width and signedness define its
+arithmetic type. Packed dimensions describe indexing, outermost first.
+When present their checked size product MUST equal the positive width.
+An empty list denotes a scalar or normalized vector indexed from the LSB.
+A range has size `abs(left - right) + 1`. The right bound is the least
+significant packed element. A single unpacked dimension retains its declared
+indices and packed element type. An array is accessed by element, never as
+an implicit packed integer.
+
+A producer MAY retain declared two-state or four-state provenance for
+diagnostics. All values obey section 2.2. A declaration such as `logic` is
+permitted under that contract. An X/Z literal, unknown-dependent operation
+or unproven out-of-range access MUST fail. Never coerce unknown bits to zero.
+Bounds, products and offsets MUST use checked arithmetic. Reject an exceeded
+implementation limit with `E_LIMIT`.
+
+In R1, zero or inconsistent widths and unrepresentable range sizes or
+packed dimension products give `E_WIDTH`. A valid packed width beyond
+65,536 bits gives `E_LIMIT`, matching the native producer. A constant
+references a packed type and a source span. Its bits MUST already have
+the exact width and order in section 2.2.
+
+Expression edges form a DAG. A read references a declaration, never its
+driver expression. The result of a read depends on the current procedural
+environment. Sharing an expression ID does not permit caching its value
+across a blocking write.
+
+| Form | Required semantics |
+| --- | --- |
+| `Bits`, `Read`, `Element` | Exact bits per section 2.2, declared packed value, or addressed element respectively. Preserve the resolved element width and sign. |
+| `Convert` | Apply one explicit step. Extension strictly widens with zeros or the signed operand's sign bit. Truncation strictly narrows to low bits. Reinterpretation preserves width and bits. Use separate steps for changes of sign and width. |
+| Unary and binary | Use section 4.2 unary, binary and compare semantics. Resolve operand widths and signs before the operation. Comparisons have identical operand value types. Shift counts retain their own width and are interpreted unsigned. |
+| Truth and choice | Normalize truth to unsigned one-bit nonzero, e.g. `red_or`. Logical AND/OR combine truth bits. `Choose` selects the first arm for one and the second for zero. Both arms match the result value type. |
+| `Concat`, `Slice` | Nonempty concatenation places the first member at the MSB. A slice takes a positive width starting at a normalized LSB offset. Both produce unsigned bits. |
+| `Select` | Retain the index expression, declared range, element stride in bits, selected width and direction. For index i, element offset is `abs(i - right) * stride`. For a part select use the lesser endpoint offset. Prove the entire selection in bounds before lowering. |
+
+The producer MUST account for assignment context before fixing operation
+types. Self-determined operands such as concatenation members retain their
+own widths. Resolve constant-only operations before import. No consumer
+may infer an operation's sign from its destination or widen a wrapped result
+to recover a carry. Conversion steps MUST compose in order, including on
+port bindings. A sign extension takes and returns signed values. A zero
+extension takes and returns unsigned values. Truncation preserves sign
+metadata until any explicit reinterpretation.
+
+#### R2 construction and selection rules
+
+Insert operands before users. Reads, constants and array elements retain
+their declared type IDs. At an arithmetic or bitwise operation, the operands
+and result MUST match in width and signedness. A shift uses the data operand's
+type and an independently sized unsigned count. A comparison is stored as
+`Compare` with the section 4.2 comparison opcode. Logical operators combine
+normalized truth bits. A conversion chain is checked in sequence. Lower a
+signed truncation to an unsigned low slice followed by bit-preserving
+reinterpretation back to signed in the word representation. Section 4.2
+requires `copy` to preserve sign, so it cannot perform that reinterpretation.
+
+For a dynamic packed select, `Layout { range, stride, width, direction }`
+uses the outermost declared range (default `[W-1:0]`), stride in bits per
+element and positive total width in whole elements. The second endpoint
+is the index plus (`+:`) or minus (`-:`) `width / stride - 1`. Both
+endpoints MUST be in range for every possible index. The result is unsigned.
+The R2 implementation uses conservative intervals for indices up to 64 bits
+and rejects unproven domains with `E_WIDTH`. The same bounds rule covers
+unpacked element reads and writes.
+
+#### R11 sign casts
+
+`$signed(expr)` and `$unsigned(expr)` each take exactly one packed argument.
+Resolve the argument at its self-determined width. Preserve all bits in
+their original order. The result has the same width with signed or unsigned
+interpretation respectively. A cast does not propagate the enclosing
+assignment width into its operand. Fold a constant cast to exact bits.
+Represent a runtime cast with the existing width-preserving `Reinterpret`
+step. Apply any subsequent resizing separately. Lower sign changes using
+a bit-preserving operation such as OR of a value with itself. A word copy
+requires identical signedness.
+
+A cast is a value expression. Reject a cast as an assignment target,
+incorrect arity, a whole unpacked array argument or four-state data.
+The existing conversion validator MUST reject width-changing
+reinterpretations. No new word opcode is required.
+
+### 3.6 Targets, processes and execution order
+
+```text
+Lvalue     { ty: TypeId, kind: Target }
+Target     = Signal(SignalId) | Slice(LvalueId, offset, width)
+           | Concat([LvalueId]) | Element(array: SignalId, index: ExprId)
+Process    { owner: InstanceId, kind: always_comb | wildcard | always_ff | edge_always,
+             events: [Event], body: StmtId }
+Event      { edge: rising | falling, signal: SignalId }
+Stmt       = Empty | Block([StmtId])
+           | Assign(blocking | nonblocking, LvalueId, ExprId)
+           | If(test: ExprId, then: StmtId, otherwise: StmtId?)
+           | Case(selector: ExprId, arms: [Arm], default: StmtId?)
+Arm        { patterns: [ExprId], body: StmtId }
+```
+
+- Targets name writable storage. Apply the same bit layout as reads. A
+  concatenated target consumes the RHS from MSB to LSB in member order.
+  Check each write for legal ownership, overlap and supported granularity.
+  A static partial net driver requires the split-bit treatment in section 4.
+  A target form alone grants no permission for partial procedural writes.
+- Assignment and continuous RHS values MUST match the target width and
+  signedness after explicit conversion. Blocks execute in list order. If
+  tests are truth bits. Plain case uses the first matching arm in source
+  order, with constant patterns normalized to the selector type. Execute
+  the default only if none match. Preserve absence of an else or default.
+- Combinational processes have no explicit edges. A blocking assignment
+  updates the current environment immediately. Branches start with the same
+  incoming environment and merge their final values. Check read-before-write
+  and path coverage per section 4.3. Wildcard forms require an external
+  runtime read. Continuous drivers operate independently of statement order.
+- Edge processes retain all events in source order. Evaluate guards, RHS
+  values and write indices from the pre-edge environment. Schedule updates
+  simultaneously. The last executed nonblocking write to a register wins.
+  No write means hold. Reject blocking state writes. Infer the clock and
+  asynchronous reset from event identity and the outer guard, independent
+  of event order. Enforce sections 2.4 and 4.3 after tracing port bindings.
+- Preserve array accesses until inference. For section 4.1 synchronous
+  memory, a read concurrent with a write to the same address observes the
+  old word. Reject unsupported port, index, reset or enable patterns.
+
+R3 builds each statement tree bottom-up. A statement ID can belong to one
+enclosing statement or one process. A failed attachment MUST leave the
+children available for a corrected parent. An absent branch remains distinct
+from an explicit `Empty`. The process retains the source order of edge
+events until control inference.
+
+### 3.7 Validation and publication
+
+1. **Validate the imported design.** Check every ID and span, unique
+   ownership, hierarchy and bindings, type dimensions, operand signatures,
+   conversion chains, indices, target types, statement trees and expression
+   acyclicity. Reject unknown variants and unresolved objects. Only validated
+   immutable designs may enter shared lowering.
+2. **Check synthesis eligibility and lower.** Apply the same subset and
+   limits to both paths. Track writes, detect conflicting or missing drivers,
+   enforce combinational coverage, infer controls and memory, and flatten
+   using section 4.4. Lower conversions with legal section 4.2 operations.
+   A word `copy` cannot change signedness. Preserve a mapping from instance,
+   signal and bit to the resulting word boundary for proof and diagnostics.
+3. **Validate before publication.** Enforce section 4.5 including cycle
+   checks. Initialized state requires the explicit section 9.12 assumption
+   and successful proof. Preserve the proof and assumption with the result.
+   Run all applicable memory and downstream equivalence checks unchanged.
+
+Report failures per section 1.5 using the originating span and instance
+context. A producer unable to represent a construct MUST report
+`E_UNSUPPORTED` or a more specific error. A broken internal invariant is
+`E_INTERNAL`. No failure may publish a partial design or netlist.
+
+#### R6–R7 correspondence and proof boundary
+
+`rtl_lower::lower` and `rtl_lower::lower_with_reset` accept only a borrowed
+`ValidatedDesign`. Both return hardware with a source signal and bit map.
+For static unpacked wire arrays use the distance from the right bound
+times the packed element width plus the element bit offset. Split only
+accessed lanes. A wire array index MUST be constant. Map synchronous
+memory rows by array ID and logical address. Verify the memory miter before
+publication. Initialized state requires the qualified entry point, which
+returns the proof alongside the hardware. Its caller MUST retain and
+enforce the first-edge assumption.
+
+#### R4 publication boundary
+
+`Design` is the mutable builder. `validate()` checks its current state.
+`finish()` consumes it and MUST check the complete design before returning
+a `ValidatedDesign`. The wrapper exposes only shared access to the original
+records. Shared lowering MUST require this wrapper as its input.
+
+Validation replays checked construction in dependency order. Within a
+table, operands MUST precede users. A cycle necessarily contains a forward
+or self-reference and fails with `E_REF`. Check locations and types before
+hierarchy, declarations and ports. Then check expressions, initializers and
+targets before connections and drivers. Finish with statements, process
+ownership and derived metadata. Each statement MUST be reachable from
+exactly one process. A structurally valid design still has to satisfy the
+synthesis and proof obligations in steps 2 and 3.
+
+### 3.8 Example and debug dump
+
+A deterministic text dump SHOULD show hierarchy, types, IDs, ordered
+statements, controls and conversion steps. Assign display IDs by stable
+traversal, never by native address. The dump is diagnostic only. Equivalent
+producers may allocate different IDs or fold different constant subtrees.
+The [R4 golden dump](../../synth-rs/crates/rtl-ir/tests/golden/accumulator.rtl)
+uses table order with local indices. It preserves all list order and
+excludes process-local owner tokens. The fixture is constructed with the
+builder and checked against this text across independent builds.
+
+For `logic [7:0] a, b;` and `logic [8:0] q;`, consider the following process
+with unsigned one-bit inputs `clk`, `rst_n` and `en`.
+
+```systemverilog
+always_ff @(posedge clk or negedge rst_n)
+    if (!rst_n) q <= '0;
+    else if (en) q <= a + b;
+```
+
+An illustrative dump uses `uN` for unsigned width N and `nba` for a
+nonblocking assignment.
+
+```text
+%0 = zero_extend a : u9
+%1 = zero_extend b : u9
+%2 = add %0, %1 : u9
+%3 = logical_not rst_n : u1
+%4 = bits 000000000 : u9
+always_ff [rising clk, falling rst_n] {
+    if %3 { nba q, %4 }
+    else { if en { nba q, %2 } }
+}
+```
+
+Both extensions precede the addition. With reset inactive and enable high,
+255 plus 1 loads 256 at the rising edge. Otherwise the register holds when
+disabled, and asserted asynchronous reset clears it regardless of enable.
+
+### 3.9 Acceptance evidence
+
+- Test each producer against known values for carry, mixed signs, truncation,
+  ascending ranges, nested packed dimensions, distinct parameter instances
+  and both port conversion directions. Destroy frontend storage before
+  traversing and lowering the imported design.
+- Check blocking read-after-write, nonblocking swaps and priority, missing
+  assignments, both reset event orders, qualified initialization and memory
+  collisions. Include malformed IDs, cycles, invalid steps, unsupported
+  four-state behavior and unproven select bounds as negative fixtures.
+- During migration compare the direct native path with the shared path.
+  When slang is available compare both producers on their common subset.
+  Match ports and state by explicit correspondence, then check the lowered
+  Boolean boundaries under section 8.3. Record assumptions and any unmatched
+  state. A missing correspondence or inconclusive result cannot establish
+  equivalence.
+- Retain independent Icarus comparisons of original RTL and emitted hardware.
+  A shared lowering error can affect both paths identically. Neither matching
+  dumps nor SAT between two lowered designs proves source-language compliance.
 
 ---
 
@@ -1207,6 +1572,8 @@ and proofs instantiate.
 | Lowering | Preserves | State/clock/reset obligation | Required evidence |
 | --- | --- | --- | --- |
 | AST -> word (`elaborate`) | Elaborated two-state behavior of the approved SV subset for the selected top | Every source state variable becomes a `dff` with exact edge/reset/enable; hierarchy flattened; widths/signedness explicit | Word validator; Icarus differential simulation against source; negative tests. Formal miter cannot directly consume arbitrary SV, so SAT against the AST is out of scope unless a separate trusted front end is added. |
+| Frontend -> Typed RTL (native R5, slang R9) | Selected, specialized behavior with explicit conversions and ordered processes | Keep events, initialization obligations and hierarchy | Section 3.7 validation and producer fixtures in section 3.9 |
+| Typed RTL -> word (`rtl-lower`) | Same settled outputs and effective updates for supported inputs and state | Infer controls and memory, preserve startup assumptions and flatten connectivity | Word validator, section 3.9 comparisons and applicable sections 4.1 and 9.12 proofs |
 | Word -> bit (`bit-blast`) | Same combinational function on every signal bit; same state transition relation | Each word DFF becomes per-bit DFFs with identical shared controls and per-bit reset bits; Q/D bit correspondence explicit | Bit validator; differential simulation; from M4, SAT on combinational cones with DFF Q mapped as inputs and D/en/rst boundary outputs matched |
 | Bit -> AIG (`aig`) | Same combinational functions and same DFF boundary relation | Q bits become primary inputs; D/en/rst functions become boundary literals; state metadata copied unchanged | AIG validator; SAT equivalence against bit-level cones and boundary functions |
 | AIG -> mapped (`techmap`) | Same Boolean functions and same state transition relation | Every DFF maps to a library FF with identical semantics; no state is added, removed, or merged | Library/model validation; mapped validator; SAT equivalence with library models; Icarus simulation with behavioral cell models |
@@ -1657,7 +2024,9 @@ this draft, not requirements supplied from outside:
 
 Before claiming an implementation conforms to this specification:
 
-- [ ] The layer document has the correct `ir_version` and `kind`; unknown
+- [ ] For a Typed RTL path, the producer and shared lowerer satisfy sections
+      3.3–3.9, including independent source simulation and state correspondence.
+- [ ] The serialized layer document has the correct `ir_version` and `kind`; unknown
       fields/kinds/versions are rejected.
 - [ ] Every required ID reference resolves; IDs are unique in their namespace;
       widths and constant bit strings are exact (`W >= 1`).

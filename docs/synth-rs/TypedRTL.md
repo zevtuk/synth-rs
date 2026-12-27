@@ -1,0 +1,141 @@
+# Typed RTL implementation and evidence
+
+[R0 baseline](R0.md) · [Contract](IR_SPEC.md#33-typed-rtl-ir) ·
+[Milestones](CURRICULUM.md#typed-rtl-implementation-track) ·
+[Shared lowering](../../synth-rs/crates/rtl-lower/README.md) ·
+[Slang setup](../../synth-rs/crates/slang-sys/README.md)
+
+R0–R11 are implemented for the synthesis subset below. The existing CLI
+continues to use direct elaboration. Both Typed RTL producers are available
+as library APIs. The regression driver exercises both paths without adding
+a serialized IR format or changing the default synthesis flow.
+
+## What the tests establish
+
+The [driver](../../synth-rs/crates/rtl-lower/examples/parity.rs) selects
+one top from the same source bytes with the same parameter defaults and
+in-source overrides. R8 compares direct native elaboration with native
+Typed RTL. R10 compares native Typed RTL with slang Typed RTL. Each path
+must accept the input and produce a validated word netlist.
+
+The [comparison](../../synth-rs/crates/passes/src/equiv/migration.rs)
+checks top identity, port order, names, directions, widths and signs.
+It independently verifies both bitblasts, then pairs every input bit
+and every arbitrary Q bit. State keys are flattened declaration paths
+and normalized bit numbers. Memory entries use logical address and bit
+number. A missing or ambiguous key fails. The bit boundary checks clock
+identity and edge, enable presence, reset kind, polarity and value.
+SAT compares outputs and D, enable and reset pins. These are combinational
+or one-step results under explicit correspondence. No equivalence claim
+follows from a timeout, unknown, unmatched state or unsupported source.
+
+For initialized designs the caller must assert `rst` high on the first
+rising edge of `clk`. Each path separately proved startup base,
+observation and induction step. This assumption applies only to startup.
+The transition comparison still uses arbitrary matched state and inputs.
+Memory publication also requires the independent M7 read-first proof.
+
+The [runner](../../synth-rs/benchmarks/r0/parity.py) separately compiles
+the original RTL and each producer's emitted word and bit Verilog with
+Icarus using strict expression widths. It checks each self-checking bench
+and its success transcript. This gives five simulations per positive row
+with slang enabled. The original direct CLI simulations remain in R0.
+
+## Regression matrix
+
+Both producers imported and lowered every positive row. Each SAT column
+reports the mismatch query. State counts are matched Q bits.
+
+| Top | State | R8 | R10 | Icarus result on all five representations |
+| --- | ---: | --- | --- | --- |
+| accumulator | 9 | UNSAT | UNSAT | Carry, enable and asynchronous reset gave 256, 256, 0, 0, 0, 1 |
+| ports | 0 | UNSAT | UNSAT | 64 vectors through two specializations and nested packed selects |
+| lanes | 0 | UNSAT | UNSAT | 16 vectors with partial drivers and loop expansion |
+| ordering | 2 | UNSAT | UNSAT | Blocking read, swap and priority gave 01, 10, 01, 00 |
+| comb | 0 | UNSAT | UNSAT | 1,024 vectors with mixed signs, dynamic selects and case priority |
+| bank | 16 | UNSAT | UNSAT | 385 samples with generated state and both clock edges |
+| memory | 72 | UNSAT | UNSAT | 136 reads including 8 old-data collisions |
+| startup | 1 | UNSAT | UNSAT | 0 then 1 after the required reset edge |
+| casts | 0 | UNSAT | UNSAT | 256 input pairs, signed comparison, wrapping, truncation and extension |
+| M14 arbiter | 11 | UNSAT | UNSAT | 769 checks under first-edge reset |
+| M14 uart_tx | 35 | UNSAT | UNSAT | 31,245 checks under first-edge reset |
+
+The M14 rows use the pinned external source archive and generated benches.
+The two arbiter modules are joined in manifest order into one buffer.
+The repository's separate small `benchmarks/arbiter.sv` is a different
+design. The [captured transcript](../../synth-rs/benchmarks/r11/results.txt)
+also records all rejections. None of these negative cases produced a
+netlist or counted toward the positive comparisons.
+
+| Negative fixture | Native | Slang |
+| --- | --- | --- |
+| unknown, unsupported initial process | E_UNSUPPORTED | E_UNSUPPORTED |
+| bad_index | E_WIDTH | E_WIDTH |
+| latch | E_LATCH | E_LATCH |
+| drivers | E_MULTIDRIVER | E_MULTIDRIVER |
+| undriven | E_UNDRIVEN | E_UNDRIVEN |
+| cycle | E_LOOP | E_LOOP |
+| missing_child | E_HIER | E_SLANG |
+| blocking_state | E_STATE | E_STATE |
+| bad_cast, cast_target | E_SYNTAX | E_SLANG |
+| unqualified | E_RESET | E_RESET |
+| unsafe_start, M14 axis_register | E_EQUIV | E_EQUIV |
+
+[Additional tests](../../synth-rs/crates/rtl-lower/tests/migration.rs)
+cover `and_gate.sv` after frontend destruction, a shared expression read
+across writes, static unpacked wire arrays, sparse lanes, invalid memory
+forms, guarded initialization, trailing reset priority and exhausted proof
+budgets. The changed-update control replaces `q <= d` with `q <= ~d`
+inside an enable. The checker replayed `clk=d=en=q=0` and observed D
+equal to 0 on the reference and 1 on the changed implementation.
+The pin check includes D when enable is low. Removing the register instead
+fails correspondence before the boundary query.
+
+## R11 sign casts
+
+The [failing source](../../synth-rs/benchmarks/r11/casts.sv) originally
+stopped at line 3, column 17 with native `E_UNSUPPORTED` on `$signed`.
+The initial slang adapter rejected the same call. Explicit sign control
+is useful when an unsigned bus carries a signed value. Both producers now
+evaluate the argument at its own width before applying the checked
+reinterpretation in [section 3.5](IR_SPEC.md#r11-sign-casts).
+The [bench](../../synth-rs/benchmarks/r11/tb_casts.sv) independently
+computes expected bits. For example, 4'hf plus 4'd1 wraps to zero before
+the result is extended to eight bits.
+
+## Reproduce
+
+From the Cargo workspace, run the native checks with Icarus and vvp on PATH.
+
+```sh
+cargo test --release --workspace --locked -- --include-ignored
+cargo build --locked -p synth-rs-cli
+mkdir -p build
+python3 -B benchmarks/r0/run.py > build/direct.txt
+diff -u benchmarks/r0/baseline.txt build/direct.txt
+cargo build --locked -p rtl-lower --example parity
+python3 -B benchmarks/r0/parity.py
+```
+
+For R9–R11 install the pinned native library and enable the feature.
+The extended runner selects the release binary for the M14 workloads.
+
+```sh
+crates/slang-sys/build-slang.sh
+export SLANG_PREFIX="$PWD/build/install"
+cargo test --workspace --locked --release --all-features -- --include-ignored
+cargo build --locked --release -p rtl-lower --features slang --example parity
+python3 -B benchmarks/r0/parity.py --slang --m14 > build/typed.txt
+diff -u benchmarks/r11/results.txt build/typed.txt
+cargo test --locked -p rtl-lower --test migration missing_state -- --nocapture
+```
+
+## Scope
+
+All eleven positive rows ran on both producers. This evidence covers the
+listed designs and assumptions. The optional importer targets one source
+buffer and the checked two-state profile. General SystemVerilog, arbitrary
+memory protocols, packed structs, dynamic packed writes, macro expansion
+and multi-file slang import remain outside this implementation. Independent
+simulation samples source behavior. Proof between lowered circuits cannot
+establish full source-language compliance or detect every shared bug.

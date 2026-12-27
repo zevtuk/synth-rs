@@ -1,0 +1,18 @@
+[package]
+name = "rtl-lower"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+ir = { path = "../ir" }
+passes = { path = "../passes" }
+rtl-ir = { path = "../rtl-ir" }
+
+[dev-dependencies]
+elaborate = { path = "../elaborate" }
+sv-frontend = { path = "../sv-frontend" }
+emit = { path = "../emit" }
+slang-frontend = { path = "../slang-frontend" }
+
+[features]
+slang = ["slang-frontend/slang"]

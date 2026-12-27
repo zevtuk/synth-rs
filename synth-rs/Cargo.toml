@@ -3,6 +3,10 @@ resolver = "2"
 members = [
     "crates/sv-frontend",
     "crates/ir",
+    "crates/rtl-ir",
+    "crates/rtl-lower",
+    "crates/slang-sys",
+    "crates/slang-frontend",
     "crates/elaborate",
     "crates/passes",
     "crates/techlib",

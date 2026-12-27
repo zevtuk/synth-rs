@@ -1,0 +1,38 @@
+top: accumulator  ports: 6  signals: 9  word cells: 4  dffs: 1
+bitblast: word cells 4 bits 55 -> bit cells 66 bits 85 registers 9 depth 17 max_bits 1000000 proof Equivalent (UNSAT)
+PASS: accumulator 256 256 0 0 0 1 (source, word, bit)
+top: ports  ports: 4  signals: 24  word cells: 23  dffs: 0
+bitblast: word cells 23 bits 100 -> bit cells 94 bits 100 registers 0 depth 8 max_bits 1000000 proof Equivalent (UNSAT)
+PASS: ports 64 vectors (source, word, bit)
+top: lanes  ports: 3  signals: 25  word cells: 24  dffs: 0
+bitblast: word cells 24 bits 42 -> bit cells 38 bits 42 registers 0 depth 7 max_bits 1000000 proof Equivalent (UNSAT)
+PASS: lanes 16 vectors (source, word, bit)
+top: ordering  ports: 8  signals: 9  word cells: 5  dffs: 2
+bitblast: word cells 5 bits 9 -> bit cells 5 bits 9 registers 2 depth 1 max_bits 1000000 proof Equivalent (UNSAT)
+PASS: ordering 01 10 01 00 (source, word, bit)
+top: comb  ports: 2  signals: 80  word cells: 79  dffs: 0
+bitblast: word cells 79 bits 504 -> bit cells 964 bits 974 registers 0 depth 75 max_bits 1000000 proof Equivalent (UNSAT)
+PASS: comb 1024 vectors (source, word, bit)
+top: bank  ports: 6  signals: 31  word cells: 26  dffs: 4
+bitblast: word cells 26 bits 219 -> bit cells 410 bits 418 registers 16 depth 12 max_bits 1000000 proof Equivalent (UNSAT)
+PASS: bank 385 samples (source, word, bit)
+top: memory  ports: 6  signals: 48  word cells: 43  dffs: 9
+bitblast: word cells 43 bits 187 -> bit cells 211 bits 227 registers 72 depth 5 max_bits 1000000 proof Equivalent (UNSAT)
+memory: entries 8 read-first registers 72 proof Equivalent (UNSAT)
+PASS: memory 136 reads, 8 collisions (source, word, bit)
+top: startup  ports: 4  signals: 5  word cells: 2  dffs: 1
+bitblast: word cells 2 bits 5 -> bit cells 2 bits 5 registers 1 depth 1 max_bits 1000000 proof Equivalent (UNSAT)
+reset: assume rst high on first posedge clk. All outputs proven from that edge. all state equal. Attempts 1. Base, observation, step UNSAT
+sync controls: arbitrary-state outputs and effective loads UNSAT
+PASS: startup 0 1 after first reset edge (source, word, bit)
+unknown error: unknown.sv:2:10: E_UNSUPPORTED: X/Z and don't-care literals are unsupported, found "1'bx"
+bad_index error: bad_index.sv:2:36: E_WIDTH: dynamic select may read outside the declared range
+latch error: latch.sv:2:1: E_LATCH: y is not assigned on every path
+drivers error: drivers.sv:2:13: E_MULTIDRIVER: cells 0 and 1 both drive signal 2
+undriven error: undriven.sv:2:6: E_UNDRIVEN: signal 3 (z) has no driver
+cycle error: cycle.sv:2:10: E_LOOP: combinational loop through cell 0 driving signal 3
+missing_child error: missing_child.sv:2:1: E_HIER: unknown module missing
+blocking_state error: blocking_state.sv:2:24: E_STATE: clocked processes require nonblocking assignments
+unsupported error: unsupported.sv:2:1: E_UNSUPPORTED: keyword outside the synthesis subset, found "initial"
+unqualified error: unqualified.sv:2:11: E_RESET: q has a 1-bit initializer requiring a proven reset contract
+unsafe_start error: unsafe_start.sv:2:11: E_EQUIV: post-reset output mismatch: AfterReset replayed counterexample Difference { at: Output("compare", 0), reference: false, implementation: true }, sources=0000100

@@ -183,6 +183,20 @@ impl<'a> Parser<'a> {
                 self.node(start, ExprKind::Literal(literal), 1)
             }
             TokenKind::Ident => self.identifier(start, depth),
+            _ if matches!(self.peek().text, "$signed" | "$unsigned") => {
+                let signed = self.bump().text == "$signed";
+                self.expect("(")?;
+                let arg = self.binding_power(1, depth + 1)?;
+                self.expect(")")?;
+                self.node(
+                    start,
+                    ExprKind::SignCast {
+                        signed,
+                        operand: Box::new(arg.expr),
+                    },
+                    arg.height + 1,
+                )
+            }
             _ if self.eat("$clog2") => {
                 self.expect("(")?;
                 let arg = self.binding_power(1, depth + 1)?;

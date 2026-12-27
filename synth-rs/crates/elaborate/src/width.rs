@@ -108,7 +108,7 @@ pub struct TypedExpr<'a> {
     pub constant: Option<Constant>,
     pub operands: Vec<TypedExpr<'a>>,
     pub selection: Option<Selection>,
-    dimensions: Vec<PackedRange>,
+    pub(crate) dimensions: Vec<PackedRange>,
     indefinite: bool,
 }
 
@@ -281,6 +281,17 @@ impl Scope {
         let mut dimensions = Vec::new();
         let mut selection = None;
         let natural = match &expr.kind {
+            E::SignCast { signed, operand } => {
+                // A cast is a sizing boundary. The outer assignment cannot
+                // supply a carry bit to the arithmetic inside the call.
+                let arg = self.analyze(operand, None)?;
+                let width = arg.ty.width;
+                operands.push(arg);
+                Type {
+                    width,
+                    signed: *signed,
+                }
+            }
             E::Clog2(arg) => {
                 // SV interprets the self-determined argument as unsigned.
                 let n = self.eval(arg)?.raw;
@@ -481,7 +492,7 @@ impl TypedExpr<'_> {
         };
         let children = &mut self.operands;
         match &self.expr.kind {
-            E::Ident(_) | E::Literal(_) | E::Clog2(_) | E::Select { .. } => {}
+            E::Ident(_) | E::Literal(_) | E::Clog2(_) | E::SignCast { .. } | E::Select { .. } => {}
             E::Paren(_) | E::Unary { .. } => {
                 if matches!(&self.expr.kind,E::Unary{op,..} if predicate(op.kind)) {
                     children[0].resolve(None, false)?;
@@ -587,6 +598,7 @@ impl TypedExpr<'_> {
         match &self.expr.kind {
             E::Ident(_) | E::Literal(_) | E::Clog2(_) => self.constant.take(),
             E::Paren(_) => get(0).cloned(),
+            E::SignCast { .. } => Some(get(0)?.resized(ty, false)),
             E::Unary { op, .. } => Some(get(0)?.unary(op.kind, ty)),
             E::Binary { op, .. } => Some(get(0)?.binary(op.kind, get(1)?, ty)),
             E::Ternary { .. } => {

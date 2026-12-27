@@ -1,0 +1,11 @@
+[package]
+name = "slang-frontend"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+rtl-ir = { path = "../rtl-ir", optional = true }
+slang-sys = { path = "../slang-sys", optional = true, features = ["slang"] }
+
+[features]
+slang = ["dep:rtl-ir", "dep:slang-sys"]

@@ -11,6 +11,7 @@ path = "src/lib.rs"
 passes = { path = "../passes" }
 sv-frontend = { path = "../sv-frontend" }
 ir = { path = "../ir" }
+rtl-ir = { path = "../rtl-ir" }
 num-bigint = "0.4"
 num-traits = "0.2"
 
