@@ -1,0 +1,185 @@
+//! Bounded data images and two-state wildcard expressions.
+use super::*;
+
+impl Import {
+    pub(super) fn images(&mut self, n: &mut Node, files: &[(String, Vec<u8>)]) -> Result<()> {
+        use std::path::Path;
+        for item in &mut n.children {
+            if item.tag == "instance" {
+                self.images(item, files)?;
+            }
+            if item.tag != "rom" {
+                continue;
+            }
+            let mut fail = || {
+                let mut e = self.unsupported(item);
+                e.code = "E_MEMORY";
+                e.message = "expected a complete source-relative hex ROM image".into();
+                e
+            };
+            let dst = &item.children[0];
+            if dst.tag != "ref"
+                || dst.unpacked != 1
+                || dst.width > 64
+                || !item.text.ends_with(".hex")
+                || !item
+                    .text
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+            {
+                return Err(fail());
+            }
+            let (l, r) = dst.ranges[0];
+            let rows = l.abs_diff(r) as u64 + 1;
+            if l != 0 || r < 0 || rows * u64::from(dst.width) > 4096 {
+                return Err(fail());
+            }
+            let path = Path::new(&files[item.file].0).with_file_name(&item.text);
+            let info = path.symlink_metadata().map_err(|_| fail())?;
+            if !info.is_file() || info.len() > 65536 {
+                return Err(fail());
+            }
+            let data = std::fs::read_to_string(path).map_err(|_| fail())?;
+            let mut text = String::new();
+            for token in data.split_whitespace() {
+                if !token.bytes().all(|c| c.is_ascii_hexdigit()) {
+                    return Err(fail());
+                }
+                let word = u64::from_str_radix(token, 16).map_err(|_| fail())?;
+                if word.checked_shr(dst.width).unwrap_or(0) != 0 {
+                    return Err(fail());
+                }
+                text.push_str(&format!("{word:0width$b}", width = dst.width as usize));
+            }
+            if text.len() != rows as usize * dst.width as usize {
+                return Err(fail());
+            }
+            let mut bits = dst.clone();
+            bits.tag = "bits".into();
+            bits.text = text;
+            item.tag = "assign".into();
+            item.children.push(bits);
+        }
+        Ok(())
+    }
+
+    pub(super) fn masked_labels(
+        &mut self,
+        n: &Node,
+        ty: TypeId,
+        out: &mut Vec<ExprId>,
+    ) -> Result<()> {
+        let count = n.text.matches('?').count();
+        if count > 14
+            || self.expansions + (1 << count) > 16384
+            || (1usize << count) * n.text.len() > 1048576
+        {
+            let mut e = self.unsupported(n);
+            e.code = "E_LIMIT";
+            return Err(e);
+        }
+        self.expansions += 1 << count;
+        let span = self.span(n)?;
+        for mut index in 0usize..1 << count {
+            let bits = n
+                .text
+                .chars()
+                .map(|b| {
+                    if b == '?' {
+                        let v = if index & 1 == 1 { '1' } else { '0' };
+                        index >>= 1;
+                        v
+                    } else {
+                        b
+                    }
+                })
+                .collect::<String>();
+            let c = self.d.add_constant(ty, &bits, span)?;
+            out.push(self.d.add_expr(ty, ExprKind::Bits(c), span)?);
+        }
+        Ok(())
+    }
+
+    pub(super) fn wildcard(&mut self, n: &Node, s: SpanId) -> Result<ExprKind> {
+        let rhs = &n.children[1];
+        let mut lhs = self.expr(&n.children[0])?;
+        let ty = self.d.expr(lhs)?.ty;
+        let b = if rhs.tag == "mask" {
+            let mask = rhs
+                .text
+                .chars()
+                .map(|c| if c == '?' { '0' } else { '1' })
+                .collect::<String>();
+            let c = self.d.add_constant(ty, &mask, s)?;
+            let m = self.d.add_expr(ty, ExprKind::Bits(c), s)?;
+            lhs = self
+                .d
+                .add_expr(ty, ExprKind::Binary(BinaryOp::And, lhs, m), s)?;
+            let bits = self.d.add_constant(ty, &rhs.text.replace('?', "0"), s)?;
+            self.d.add_expr(ty, ExprKind::Bits(bits), s)?
+        } else {
+            self.expr(rhs)?
+        };
+        let op = if n.text == "WildcardEquality" {
+            CompareOp::Eq
+        } else {
+            CompareOp::Ne
+        };
+        Ok(ExprKind::Compare(op, lhs, b))
+    }
+}
+
+// The admitted guard may hide only a literal diagnostic, never a driver,
+// declaration, macro, or expression with side effects. Keep byte offsets.
+pub(super) fn guards(path: &str, src: &str) -> Result<String> {
+    let mut masked = String::with_capacity(src.len());
+    let mut off = false;
+    for (i, line) in src.split_inclusive('\n').enumerate() {
+        let text = line.trim();
+        let error = || IrError {
+            code: "E_UNSUPPORTED",
+            layer: "slang",
+            message: "unsupported synthesis directive or guarded hardware".into(),
+            notes: vec![],
+            span: Some(SourceSpan {
+                file: path.into(),
+                start: masked.len() as u64,
+                end: (masked.len() + line.len()) as u64,
+                line: i as u32 + 1,
+                column: 1,
+            }),
+        };
+        match text {
+            "// synthesis translate_off" if !off => off = true,
+            "// synthesis translate_on" if off => off = false,
+            _ if off => {
+                let msg = text
+                    .strip_prefix("initial $display(\"")
+                    .and_then(|x| x.strip_suffix("\");"));
+                if masked.len() + line.len() == src.len()
+                    || !text.is_empty()
+                        && !msg.is_some_and(|x| {
+                            x.chars().all(|c| c.is_ascii_alphanumeric() || c == ' ')
+                        })
+                {
+                    return Err(error());
+                }
+                masked.extend(line.bytes().map(|b| if b == b'\n' { '\n' } else { ' ' }));
+                continue;
+            }
+            _ if text.contains("translate_off")
+                || text.contains("translate_on")
+                || text.contains("full_case")
+                || text.contains("parallel_case") =>
+            {
+                return Err(error())
+            }
+            _ => {}
+        }
+        if off && masked.len() + line.len() == src.len() {
+            return Err(error());
+        }
+        masked.push_str(line);
+    }
+    Ok(masked)
+}

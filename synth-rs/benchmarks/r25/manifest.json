@@ -1,0 +1,79 @@
+{
+  "LICENSE.cc": {
+    "repository": "pulp-platform/common_cells",
+    "revision": "1adcbe9310df0486372aece00843cb9bb19e2278",
+    "license": "SHL-0.51",
+    "path": "LICENSE",
+    "sha256": "6527a46225891b976fa94f634f6ee0cd22e1c7129d6f11c5c98c997627625fc7"
+  },
+  "cc_pkg.sv": {
+    "repository": "pulp-platform/common_cells",
+    "revision": "1adcbe9310df0486372aece00843cb9bb19e2278",
+    "license": "SHL-0.51",
+    "path": "src/cc_pkg.sv",
+    "sha256": "00029dc8bc33709c31db0ab22c9f7d07a6df0883f27dc8cd57d4c1d596b26132"
+  },
+  "cc_binary_to_gray.sv": {
+    "repository": "pulp-platform/common_cells",
+    "revision": "1adcbe9310df0486372aece00843cb9bb19e2278",
+    "license": "SHL-0.51",
+    "path": "src/cc_binary_to_gray.sv",
+    "sha256": "1194d14306408bc594cafb3a0c2f5af557644465b661ce3b6738d9f35923d79c"
+  },
+  "cc_stream_filter.sv": {
+    "repository": "pulp-platform/common_cells",
+    "revision": "1adcbe9310df0486372aece00843cb9bb19e2278",
+    "license": "SHL-0.51",
+    "path": "src/cc_stream_filter.sv",
+    "sha256": "e62bd1c2445db65fa870b2ce59bb3982b9b621a0490b54366bfa131355512f1b"
+  },
+  "cc_stream_intf.sv": {
+    "repository": "pulp-platform/common_cells",
+    "revision": "1adcbe9310df0486372aece00843cb9bb19e2278",
+    "license": "SHL-0.51",
+    "path": "src/cc_stream_intf.sv",
+    "sha256": "2efe1f27d9aed515b95500b6d7027ce4b39f83f85c27605433a2fe7942caac5c"
+  },
+  "cc_fifo.sv": {
+    "repository": "pulp-platform/common_cells",
+    "revision": "1adcbe9310df0486372aece00843cb9bb19e2278",
+    "license": "SHL-0.51",
+    "path": "src/cc_fifo.sv",
+    "sha256": "69e0a4505c37bc36781b307dbbd683bbb3c78774dfd2140d4a784e3e751e5f0a"
+  },
+  "common_cells/assertions.svh": {
+    "repository": "pulp-platform/common_cells",
+    "revision": "1adcbe9310df0486372aece00843cb9bb19e2278",
+    "license": "SHL-0.51",
+    "path": "include/common_cells/assertions.svh",
+    "sha256": "e9606c554d2562f2d282455a676503dd14655da51774c7069ee59773061b4a31"
+  },
+  "common_cells/registers.svh": {
+    "repository": "pulp-platform/common_cells",
+    "revision": "1adcbe9310df0486372aece00843cb9bb19e2278",
+    "license": "SHL-0.51",
+    "path": "include/common_cells/registers.svh",
+    "sha256": "cd2133df2638447e7d55e4b3b16e4e856cb21d53bea03b35985f31abfecaa868"
+  },
+  "common_cells/deprecated/registers.svh": {
+    "repository": "pulp-platform/common_cells",
+    "revision": "1adcbe9310df0486372aece00843cb9bb19e2278",
+    "license": "SHL-0.51",
+    "path": "include/common_cells/deprecated/registers.svh",
+    "sha256": "be67e5fa153d49da2c35cba286fedc94bbdde8d873bd2c6d3a58f3b78b4d1754"
+  },
+  "LICENSE.ibex": {
+    "repository": "lowRISC/ibex",
+    "revision": "35c95d7a1324bcb6cd0a89c4276949301e8b4823",
+    "license": "Apache-2.0",
+    "path": "LICENSE",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  "ibex_counter.sv": {
+    "repository": "lowRISC/ibex",
+    "revision": "35c95d7a1324bcb6cd0a89c4276949301e8b4823",
+    "license": "Apache-2.0",
+    "path": "rtl/ibex_counter.sv",
+    "sha256": "0e953e2e05b5070833029d0f6fed6d3a48fbd3c02dc05785962fb0d451425d8e"
+  }
+}

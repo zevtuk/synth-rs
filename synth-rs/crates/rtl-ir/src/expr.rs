@@ -30,6 +30,13 @@ pub struct Expr {
     pub(crate) bounds: Option<(i128, i128)>,
 }
 
+impl Expr {
+    /// Conservative inclusive bounds after sizing. No control-flow assumptions.
+    pub fn index_interval(&self) -> Option<(i128, i128)> {
+        self.bounds
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ExprKind {
     Bits(ConstantId),

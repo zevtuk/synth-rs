@@ -27,9 +27,9 @@ Use the script's prefix for repeatability.
 
 ## Ownership and errors
 
-The C ABI in [adapter.cpp](adapter.cpp) has three operations. Compile a
-source buffer and top into an immutable snapshot, look up a record by
-checked index, and free the snapshot. Only the adapter accesses slang
+The C ABI in [adapter.cpp](adapter.cpp) compiles an ordered project and
+top into an immutable snapshot. It exposes checked record and source file
+lookups and a single release operation. Only the adapter accesses slang
 classes. It selects elaborated instances, reads resolved port expressions
 and types, evaluates constants and expands supported loop iterations.
 C++ exceptions stop at the ABI. A diagnostic replaces partial records.
@@ -43,16 +43,52 @@ It calls no hardware passes. Call `slang_frontend::typed_rtl(path, text,
 top)?.finish()?` and pass the result to [rtl-lower](../rtl-lower/README.md).
 No serialization or borrowed source buffers are required.
 
-The importer supports a single source buffer with multiple modules,
+R13 adds `slang_frontend::project(&[("child.sv", child), ("top.sv", top)], "top", &options)`.
+The [project options](../../README.md#selecting-a-frontend) apply only during
+compilation. Strings and pointer arrays remain owned by the caller. The
+adapter copies source bytes and names before destroying the source manager.
+Rust retains line offsets and checked spans after import. File indices
+identify the buffer for each record. Macro locations use the invocation
+and cross-buffer ranges collapse to the starting location.
+
+[R14](../../benchmarks/r14/README.md) uses slang to resolve imports,
+integral typedefs, type and value parameters, constant functions and array
+queries. `Options.parameters` supplies named top-level integer overrides.
+The adapter checks each coerced value before export.
+
+[R15](../../benchmarks/r15/README.md) copies packed member offsets and
+ordered assignment pattern elements. Rust checks slice bounds, applies
+signed conversions and lowers fields to shared storage.
+
+[R16](../../benchmarks/r16/README.md) exports the count and bounds of
+fixed unpacked dimensions. Rust normalizes array data and ports, proves
+index bounds and expands procedural indexed writes into static cases.
+
+[R17](../../benchmarks/r17/README.md) exports fixed packed stream widths,
+slice sizes and stream conversions. Rust builds the permutation and
+expands bounded arithmetic into existing Typed RTL expressions.
+
+[R19](../../benchmarks/r19/README.md) exports each automatic call with
+fresh formal, local and result identities. Rust checks the destinations
+and schedules copy-in and copy-back around the expanded body. The adapter
+limits active calls to 32 and charges the shared expansion budget.
+
+The [sv2-1.0 release checks](../../benchmarks/r26/README.md) cover
+static interfaces, structural wiring, bounded memories, explicit clock
+events and two-state masks. See the [compatibility table](../../benchmarks/r26/compatibility.md)
+for native and slang results and the four external configurations.
+
+The importer supports multiple source buffers, includes, macro expansion,
 selected top, parameter specialization and generate scopes. It handles
 the [comparison corpus](../../../docs/synth-rs/TypedRTL.md), including
 typed arithmetic, conditional expressions, directional bindings, static
 targets, process events, ordered writes, synchronous memory and
 initializers. Its limits include 32 hierarchy levels, 16,384 expansions,
-128 nested adapter frames and one million records. Loop support is scoped
-to a single declared index with an evaluable initializer, condition and
-step. Source includes, macro expansions, four-state literals, unsupported
-port forms, explicit delays, user-defined types and general subroutines
-are outside the tested profile. Use the native producer for multi-file
-input. Slang compilation errors use `E_SLANG`. Unsupported forms and
+128 nested adapter frames and one million records. [R18](../../benchmarks/r18/README.md) expands a
+single declared `for` index with evaluable initializer, condition and
+step, constant `repeat` counts and fixed `foreach` dimensions. The adapter
+retains loop boundaries, local identities, jumps and decision qualifiers
+for Rust to check. Include depth is limited to 64. Four-state data outside literal masks, unsupported
+port forms, explicit delays, unpacked structs and runtime recursion
+are outside the tested profile. Slang compilation errors use `E_SLANG`. Unsupported forms and
 validation failures keep their own diagnostic classes.

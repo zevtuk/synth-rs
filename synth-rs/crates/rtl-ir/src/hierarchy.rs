@@ -23,6 +23,8 @@ pub struct Instance {
 pub enum SignalKind {
     Net,
     Variable,
+    /// A blocking process-local value with no wire or retained state.
+    Temporary,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -140,6 +142,9 @@ impl Design {
         let s = self.span(span)?;
         let instance = self.instance(owner)?;
         self.ty(ty)?;
+        if kind == SignalKind::Temporary {
+            self.ty(ty)?.packed(s)?;
+        }
         if name.is_empty()
             || instance
                 .signals
@@ -191,7 +196,8 @@ impl Design {
         let s = self.span(port.span)?;
         let instance = self.instance(owner)?;
         let sig = self.signal(port.signal)?;
-        if sig.owner != owner
+        if sig.kind == SignalKind::Temporary
+            || sig.owner != owner
             || port.name.is_empty()
             || instance
                 .ports
@@ -342,7 +348,11 @@ impl Design {
                     Some(s),
                 ));
             }
-            if procedural && self.signal(part.signal)?.kind != SignalKind::Variable {
+            let kind = self.signal(part.signal)?.kind;
+            if !procedural && kind == SignalKind::Temporary {
+                return Err(error("E_STATE", "continuous temporary write", Some(s)));
+            }
+            if procedural && kind == SignalKind::Net {
                 return Err(error(
                     "E_STATE",
                     "procedural assignment requires a variable",

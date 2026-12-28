@@ -1,0 +1,9 @@
+  cell (DFFEH_CLRN) {
+    area : 5;
+    ff (IQ, IQN) { clocked_on : "CK"; next_state : "(!H & D) | (H & IQ)"; clear : "!R"; }
+    pin (CK) { direction : input; clock : true; }
+    pin (D) { direction : input; }
+    pin (H) { direction : input; }
+    pin (R) { direction : input; }
+    pin (Q) { direction : output; function : "IQ"; }
+  }

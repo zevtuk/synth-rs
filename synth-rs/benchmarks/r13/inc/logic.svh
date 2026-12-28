@@ -1,0 +1,1 @@
+`define INVERT(x) (~(x))

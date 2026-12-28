@@ -83,7 +83,9 @@ impl Design {
         // Resolve declarations before reads, then attach initializers once
         // their folded expression records have been independently checked.
         for sig in &self.signals {
-            checked.add_signal(sig.owner, &sig.name, sig.kind, sig.ty, None, sig.span)?;
+            checked
+                .add_signal(sig.owner, &sig.name, sig.kind, sig.ty, None, sig.span)
+                .map_err(|e| self.context(e, sig.span, Some(sig.owner)))?;
         }
         for (i, inst) in self.instances.iter().enumerate() {
             let owner = self.instance_id(i);
@@ -96,7 +98,9 @@ impl Design {
                 ));
             }
             for port in &inst.ports {
-                checked.add_port(owner, port.clone())?;
+                checked
+                    .add_port(owner, port.clone())
+                    .map_err(|e| self.context(e, port.span, Some(owner)))?;
             }
         }
         // Since a builder may only refer to earlier records in the same
@@ -115,7 +119,9 @@ impl Design {
         }
         for (i, sig) in self.signals.iter().enumerate() {
             if let Some(id) = sig.initializer {
-                checked.check_initializer(sig.kind, sig.ty, id)?;
+                checked
+                    .check_initializer(sig.kind, sig.ty, id)
+                    .map_err(|e| self.context(e, sig.span, Some(sig.owner)))?;
                 checked.signals[i].initializer = Some(id);
             }
         }
@@ -173,12 +179,25 @@ impl Design {
                 ));
             }
         }
-        if self.signals != checked.signals || self.statements != checked.statements {
-            return Err(error(
-                "E_INTERNAL",
-                "inconsistent write or statement metadata",
-                None,
-            ));
+        // Both tables were replayed one for one. Locate the first stale
+        // cache entry so the producer can identify its source and instance.
+        for (signal, rebuilt) in self.signals.iter().zip(&checked.signals) {
+            if signal != rebuilt {
+                return Err(self.context(
+                    error("E_INTERNAL", "inconsistent write metadata", None),
+                    signal.span,
+                    Some(signal.owner),
+                ));
+            }
+        }
+        for (stmt, rebuilt) in self.statements.iter().zip(&checked.statements) {
+            if stmt != rebuilt {
+                return Err(self.context(
+                    error("E_INTERNAL", "inconsistent statement metadata", None),
+                    stmt.span,
+                    Some(stmt.owner),
+                ));
+            }
         }
         Ok(())
     }

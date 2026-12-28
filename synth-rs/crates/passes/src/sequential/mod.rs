@@ -1,4 +1,6 @@
 //! Sequential transformations and checks with explicit state relations.
+mod event;
+pub use event::{step_event, EventSample};
 mod fsm;
 pub use fsm::{extract_fsm, prove_one_hot, recode_one_hot, Fsm, FsmProof};
 mod normalize;

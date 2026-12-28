@@ -136,19 +136,15 @@ fn build(
                     ));
                 }
                 if part.width != l.ty(signal.ty)?.width {
-                    if signal.kind != SignalKind::Net {
-                        return Err(error(
-                            "E_UNSUPPORTED",
-                            d.span(signal.span)?,
-                            "partial driver requires a net",
-                        ));
-                    }
                     split.insert(part.signal);
                 }
             }
         }
         for &id in &inst.signals {
             let sig = d.signal(id)?;
+            if sig.kind == SignalKind::Temporary {
+                continue;
+            }
             let s = d.span(sig.span)?;
             if let Some(expr) = sig.initializer {
                 init.push((id, d.span(d.expr(expr)?.span)?));
@@ -223,10 +219,15 @@ fn build(
         }
     }
     let net = l.builder.finish()?;
-    let memory_proof = if net.module.memory.is_some() {
+    let memory_proof = if let Some(&array) = arrays.first() {
+        let declaration = d.span(d.signal(array)?.span)?;
         Some(
             passes::BitLowerPass::default()
-                .run_with_limits(&net, limits)?
+                .run_with_limits(&net, limits)
+                .map_err(|mut e| {
+                    e.span.get_or_insert_with(|| declaration.clone());
+                    e
+                })?
                 .1,
         )
     } else {

@@ -330,7 +330,7 @@ The elaborator, not the parser, applies SystemVerilog literal sizing rules.
   `E_SYNTAX` or `E_UNSUPPORTED` and a span. It MUST NOT skip tokens, recover
   silently, or create an "unknown/opaque" AST node that later stages ignore.
 - Unsupported examples include classes, interfaces, packages beyond any
-  explicitly approved subset, structs/unions, enums not in the subset, dynamic
+  explicitly approved subset, aggregates and enums outside R15, dynamic
   arrays/queues/strings/reals, functions/tasks (unless explicitly approved),
   delays, event controls outside the clock/reset policy, `initial` blocks in
   synthesizable input, `fork`/`join`, `casex`/`casez`, `X`/`Z` literals, and
@@ -379,7 +379,13 @@ between legacy edge processes and `always_ff`. Structural validation alone
 does not discharge the driver, memory or reset obligations in section 3.7.
 
 The optional R9 API `slang_frontend::typed_rtl(path, source, top)` accepts
-one buffer. The C++ compilation and adapter snapshot MUST be released before
+one buffer. R13 adds `slang_frontend::project(sources, top, options)` with
+ordered (path, text) pairs and per-call options. Slang owns preprocessing.
+The returned builder MUST retain byte spans in the corresponding source
+file, including headers. Use the macro invocation for expanded locations.
+For a range crossing buffers, retain a point at its start. Compiler and
+adapter diagnostics MUST preserve available include and macro context.
+The C++ compilation and adapter snapshot MUST be released before
 the caller validates the Rust builder. See the [pinned build and supported
 subset](../../synth-rs/crates/slang-sys/README.md).
 
@@ -389,8 +395,37 @@ in section 9.4. The `native` and `slang` paths MUST validate Typed RTL
 and apply the section 3.7 publication checks using the session SAT limits.
 Both support `-top NAME` and the section 9.12 reset option. With no
 explicit top the native path requires a single module and slang requires
-a unique elaborated root. Slang requires a feature-enabled build and one
-source file. An unavailable frontend MUST fail without fallback.
+a unique elaborated root. Slang requires a feature-enabled build.
+An unavailable frontend MUST fail without fallback.
+
+R13 takes sources in `read_verilog` order. Slang-only options on `synth`
+are repeatable `-I DIR` and `-D NAME[=VALUE]`, one `-std 2017|2023` (default
+2017) and one `-unit file|single` (default file). File mode isolates
+preprocessor state between sources. Single mode shares it in order.
+Predefines apply to each unit. Reject duplicate input paths, invalid
+options and compilation failures before publishing hardware. Header
+contents are resolved at synthesis time. Limit include depth to 64.
+
+#### R14 package resolution and specialization
+
+The slang producer resolves package qualifiers, explicit and wildcard
+imports, type aliases, parameter values and types, array queries and
+constant functions during elaboration. Only resolved hardware crosses
+into Typed RTL. A typedef preserves packed ranges and signedness.
+Generate loops and selected branches preserve scope names and indices
+in instance paths. Inactive branches allocate no hardware. Use the span
+of the specialized use for constants and bindings. Retain R9 hierarchy,
+generate and record limits. Reject ambiguous or cyclic definitions,
+unsupported hardware types and runtime calls in constant contexts.
+R19 handles runtime calls in synthesizable expressions and statements.
+
+A repeatable slang-only `-P NAME=INTEGER` overrides an integral top value
+parameter for one synthesis command. The CLI accepts signed 32-bit decimal
+values. Each name MUST be a distinct simple identifier. After elaboration
+check the selected top for an overridable value parameter with that name
+and verify the resolved value equals the requested integer. Reject unknown,
+local, type and lossy overrides. Type parameter specialization uses source
+syntax. No new serialized IR fields or cell operations are needed.
 
 ### 3.4 Design, identity and hierarchy
 
@@ -412,7 +447,7 @@ Instance   { name, module_name, parent: InstanceId?, children: [InstanceId],
              ports: [Port], signals: [SignalId], bindings: [Binding],
              continuous: [Continuous], processes: [ProcessId] }
 Port       { name, direction: input | output, signal: SignalId }
-Signal     { owner: InstanceId, name, kind: net | variable, ty: TypeId,
+Signal     { owner: InstanceId, name, kind: net | variable | temporary, ty: TypeId,
              initializer: ExprId? }
 Binding    = Input(child_port: SignalId, source: ExprId)
            | Output(child_port: SignalId, target: LvalueId, conversions: [Step])
@@ -464,14 +499,15 @@ arithmetic type. Packed dimensions describe indexing, outermost first.
 When present their checked size product MUST equal the positive width.
 An empty list denotes a scalar or normalized vector indexed from the LSB.
 A range has size `abs(left - right) + 1`. The right bound is the least
-significant packed element. A single unpacked dimension retains its declared
-indices and packed element type. An array is accessed by element, never as
-an implicit packed integer.
+significant packed element. A retained `Type::Array` has one unpacked dimension
+with declared indices and packed element type. Access it only by element.
+R16 normalizes fixed data arrays before constructing Typed RTL.
 
 A producer MAY retain declared two-state or four-state provenance for
 diagnostics. All values obey section 2.2. A declaration such as `logic` is
-permitted under that contract. An X/Z literal, unknown-dependent operation
+permitted under that contract. An X/Z data literal, unknown-dependent operation
 or unproven out-of-range access MUST fail. Never coerce unknown bits to zero.
+R24 literal masks are comparison syntax and never become unknown IR data.
 Bounds, products and offsets MUST use checked arithmetic. Reject an exceeded
 implementation limit with `E_LIMIT`.
 
@@ -542,6 +578,96 @@ incorrect arity, a whole unpacked array argument or four-state data.
 The existing conversion validator MUST reject width-changing
 reinterpretations. No new word opcode is required.
 
+#### R15 packed aggregates and integral casts
+
+The optional slang producer resolves field names and enum literals before
+publication. Export integral width, signedness and packed array bounds.
+A packed struct puts the first member at the MSB. Slang supplies each
+field's normalized offset from the LSB of its immediate parent. A packed
+union aliases all members at offset zero with identical widths. Reject
+tagged, soft, unequal-width and unpacked unions. Enum values use the
+resolved base type and encoding. An explicit integral cast can produce
+an unnamed encoding. Preserve those bits under the two-state policy.
+
+Represent a member read by a checked `Slice`. Restore signed field types
+with `Reinterpret` before extension. Static nested selections compose
+offsets within each parent. For a packed array of aggregate elements,
+include the element's bit width in the dimension product. Array indexing
+retains the declared direction of each range. Apply the section 3.5
+conversion steps for explicit integral casts, retaining the destination
+layout even if only the bounds change.
+
+For packed expression patterns, use the elaborated member sequence in
+declaration order. Slang resolves positional entries, named entries and
+defaults and checks duplicate keys and type compatibility. Each element
+has its destination width before `Concat`. Restore the aggregate sign
+after concatenation. No new serialized IR or word operation is required.
+
+#### R16 fixed arrays and runtime selectors
+
+Slang validates array assignment and port compatibility before the Rust
+importer normalizes fixed data arrays. Record unpacked dimensions before
+packed dimensions, outermost first. Flatten the storage as an unsigned
+vector of at most 65,536 bits. Each array layer contributes
+`abs(index - right) * element_width` to the LSB offset. A whole-array copy
+maps corresponding positions in declaration order. Restore the declared
+element signedness on the final read. Top-level ports expose this flat
+layout. Preserve the M7 indexed nonblocking template for memory
+recognition and proof. No implicit general RAM support follows from R16.
+
+Runtime bit and constant-width indexed part accesses MUST prove both
+endpoints in range. Use the conservative expression interval for up to
+64 index bits. Within an if or ternary arm, the slang importer may intersect
+that interval with dominating comparisons of the same immutable input to
+a constant. True conjunctions contribute both facts. Value-preserving
+extensions and same-sign reinterpretations keep the identity. Truncations,
+signedness changes and mutable temporaries cannot carry these facts.
+Reject unproved domains with `E_WIDTH`.
+
+Use `Select` for unconditional dynamic reads and checked static slices
+with equality muxes for guard-dependent reads. Expand each procedural
+runtime write into a case per indexed dimension with static slice targets.
+Evaluate selectors before updating any destination. Each selected arm
+uses the original RHS and the assignment kind from section 3.6. Later
+writes win on overlapping bits. Limit indexed expansion to 16,384 units
+per import, counting selector alternatives and nested case expansion.
+Reject excess work with `E_LIMIT`. Variable-width selects and dynamic
+array allocation remain unsupported. The serialized IR is unchanged.
+
+#### R17 packed operators
+
+Slang resolves conversions, signedness and expression widths before import.
+Retain those intermediate widths, including the self-determined shift
+count and exponent. Arithmetic wraps at the resolved result width W.
+Overshifts fill with zero except for signed arithmetic right shifts,
+which copy the sign bit. In the checked two-state domain, case equality
+and inequality use ordinary equality and inequality. Unknown constants
+remain unsupported. Slang may fold constant expressions before expansion.
+
+For fixed packed stream operands, concatenate in source order. A rightward
+stream preserves the bits. A leftward stream takes successive slices from
+the least significant end, preserving order inside each slice. Append any
+partial high slice last. Align the result to the destination MSB and pad
+low bits with zeros. Reject narrowing stream assignments and stream
+`with` clauses. Stream width is limited to 1 through 65,536 bits.
+
+For runtime `/`, `%` and `**`, require W at most 32. Prove the divisor
+nonzero by interval or a dominating nonzero test on the same immutable
+input under the R16 identity rules. Discard branch facts on exit.
+Otherwise report `E_UNSUPPORTED`. Divide unsigned magnitudes by comparing
+and subtracting each successive dividend prefix. Restore the quotient
+sign for truncation toward zero and the dividend sign for remainder.
+Minimum signed divided by minus one wraps to minimum with zero remainder.
+
+Power requires a proven exponent range within 0 through 255. Start with
+one, including for zero to the zero power. Square the base and multiply
+for selected exponent bits, retaining W bits at every step. Reject possible
+negative exponents with `E_UNSUPPORTED`. Use `E_LIMIT` for excess width,
+exponent magnitude or expansion cost. Charge the shared R16 budget one
+unit per reordered stream slice, W² per divide or remainder and W² times
+the bit length of the maximum exponent per power. All expansions use
+existing Typed RTL expressions and preserve the serialized format.
+
 ### 3.6 Targets, processes and execution order
 
 ```text
@@ -551,7 +677,7 @@ Target     = Signal(SignalId) | Slice(LvalueId, offset, width)
 Process    { owner: InstanceId, kind: always_comb | wildcard | always_ff | edge_always,
              events: [Event], body: StmtId }
 Event      { edge: rising | falling, signal: SignalId }
-Stmt       = Empty | Block([StmtId])
+Stmt       = Empty | Block([StmtId]) | Call(body: StmtId) | Return
            | Assign(blocking | nonblocking, LvalueId, ExprId)
            | If(test: ExprId, then: StmtId, otherwise: StmtId?)
            | Case(selector: ExprId, arms: [Arm], default: StmtId?)
@@ -561,8 +687,15 @@ Arm        { patterns: [ExprId], body: StmtId }
 - Targets name writable storage. Apply the same bit layout as reads. A
   concatenated target consumes the RHS from MSB to LSB in member order.
   Check each write for legal ownership, overlap and supported granularity.
-  A static partial net driver requires the split-bit treatment in section 4.
-  A target form alone grants no permission for partial procedural writes.
+  R15 lowers static field targets to checked unsigned slices after sizing
+  the RHS for the declared field. Split partial continuous drivers into
+  bit lanes. Reject overlapping drivers and mixed continuous and procedural
+  ownership. A blocking field write replaces only its selected bits.
+  Track assigned bits through each branch and intersect coverage at joins.
+  Reject reads of unassigned bits and incomplete final assignments.
+  For clocked fields, merge each write into the pending word, using old Q
+  on paths without a pending update. All RHS reads still see pre-edge Q.
+  Reset inference requires a complete constant per reset register.
 - Assignment and continuous RHS values MUST match the target width and
   signedness after explicit conversion. Blocks execute in list order. If
   tests are truth bits. Plain case uses the first matching arm in source
@@ -588,6 +721,183 @@ enclosing statement or one process. A failed attachment MUST leave the
 children available for a corrected parent. An absent branch remains distinct
 from an explicit `Empty`. The process retains the source order of edge
 events until control inference.
+
+#### R18 procedural control flow
+
+The slang adapter expands fixed `foreach` dimensions in declared order,
+constant integral `repeat` counts and single-index `for` loops with an
+evaluable initializer, condition and step. Nonpositive repeat counts and
+initially false loop tests produce empty blocks. The adapter caps expansion
+at 16,384 steps including generate expansion and visited foreach indices.
+Reject dynamic bounds with `E_UNSUPPORTED` and excess work with `E_LIMIT`.
+A runtime exit cannot justify an otherwise unbounded loop.
+
+Assign each packed block declaration a distinct `Temporary` identity per
+expansion. An automatic initializer becomes an entry assignment. Reject
+static initializers. Temporaries have no port, wire, reset or retained
+state. Only blocking writes may target them. Reads use the current value
+on both combinational and edge paths. A read without a definite assignment
+is `E_LATCH`. Pending nonblocking writes never feed a register read on the
+same edge.
+
+For each loop containing jumps, start with a true running flag and set
+the iteration flag on entry. A continue clears the iteration flag, gating
+the remaining statements. A break clears both flags and disables subsequent
+iterations. Use independent flags per nested loop. Lower all flags as
+blocking temporaries and preserve the order of writes already executed.
+
+Normalize exact two-state case labels to folded constants. This includes
+exact labels under `casez` and `casex`. Reject X/Z literals and wildcard
+masks outside the R24 exceptions. Expand simple inclusive `case inside` ranges with
+constant endpoints matching the selector's signedness and width up to
+64 bits. Charge one R16 expansion unit per value. Reject reversed ranges.
+An unmatched case without a default preserves the incoming environment.
+Apply ordinary definite assignment checks at each read and process output.
+
+| Qualifier | Disjoint arms required | Coverage required |
+|---|---|---|
+| `unique` | yes | yes |
+| `unique0` | yes | no |
+| `priority` | no | yes |
+
+Check case overlap between distinct arms after conversion. Prove coverage
+with a default or all reachable two-state labels, undoing extensions so
+unreachable values cannot fill gaps. For an if chain a final else supplies
+coverage. Prove multi-arm disjointness and coverage without else using
+distinct equality tests on one direct signal against sized constants.
+Reject unproved obligations with `E_UNSUPPORTED`. Preserve first-match
+semantics for every accepted decision. Qualifiers never create don't-care
+values or override latch checks.
+
+#### R19 automatic calls
+
+Preserve slang's elaboration of constant calls. For runtime calls the
+optional frontend expands automatic functions with packed results and
+zero-time automatic tasks. Each invocation owns fresh packed temporaries
+for arguments, locals and any result. Bind named arguments to formal
+positions before expansion. Resolve actuals in the caller before entering
+the callee. Charge one adapter expansion unit per call against the shared
+16,384 limit. At most 32 callees may be active at once. The adapter's
+nesting and record limits still apply. Reject runtime recursion, static
+local state, timing controls, reference arguments and nonlocal writes.
+
+1. Evaluate input and inout values in formal order and copy them into
+   private slots with assignment conversions. Output slots start undefined.
+   Nested input-only functions execute before the containing expression.
+   Only calls without caller-visible writes may appear in larger expressions.
+2. Represent the expanded body as `Call(body)`. Validate that its writes
+   target blocking temporaries. A function can assign its result variable
+   or supply an expression to `return`, which writes the result before
+   `Return`. A bare task return leaves the current output values intact.
+   Reject a return outside a call with `E_STATE`.
+3. A return saves the current values and exits only the innermost call.
+   Merge continuing paths separately so later statements cannot overwrite
+   saved values. At the call boundary merge all returned and fall-through
+   paths. Read the result and each output only after this merge. A missing
+   definite assignment produces `E_LATCH`.
+4. Copy output and inout values back with blocking assignment conversions
+   in formal order. Require disjoint static packed destinations, including
+   a writable function's result destination. A value input may alias a
+   destination because its snapshot precedes all writes. A function with
+   writable arguments must be the direct RHS of a blocking assignment.
+   Write the result after argument copy-back. Clocked processes retain
+   the R18 distinction between blocking temporaries and register updates.
+
+A continuous RHS or input port expression with calls uses a combinational
+process to compute its value before wiring the original destination.
+Call boundaries disappear during word lowering. The serialized format
+and cell set are unchanged.
+
+#### R20 interfaces and modports
+
+The slang path resolves static interface instances, including array elements,
+before publishing Typed RTL. Identify each member by its elaborated instance
+path. Connect direct input and output modport views through synthetic
+directional ports at each intervening module boundary. Retain declaration
+locations and match widths, owner and direction before ordinary driver
+validation. Interface constructors may bind inputs. Reject virtual handles,
+computed modport expressions and writable input views. See the
+[port trace](../../synth-rs/benchmarks/r26/connectivity.txt).
+
+#### R21 structural connectivity
+
+Consume slang's resolved formal bindings for positional, named, implicit
+and wildcard connections and instance arrays. Keep elaborated input
+conversions and declared bit order. Require matching widths on direct
+output targets. Omit explicit open outputs. Reject missing required inputs,
+implicit defaults and resolved multi-driver buses. Translate single-bit,
+single-output buf, not, and, nand, or, nor, xor and xnor primitives to
+ordinary expressions. Reject delays and drive strengths.
+
+#### R22 storage and images
+
+Retain M7 inference and proof for its registered read and enabled write
+template. Other supported one-dimensional stores expand to at most 4,096
+packed register bits per store with R16 selectors. A single writer process
+orders nonblocking updates. The last update to each selected bit wins.
+Reject competing processes and cross-clock writes. Continuous reads observe
+current Q. Registered reads sample old Q unless explicit forwarding or a
+hold condition changes collision behavior. No implicit bypass is added.
+
+The [store miter](../../synth-rs/benchmarks/r22/expanded.sv) places row
+zero in bits 31 through 16 and row one in bits 15 through 0. Byte enable
+zero selects the low byte of a row. A later whole-row write overrides both
+lanes. Three 16-bit read registers implement read-first, write-first and
+no-change. Compare all 80 state bits with disabled writes interpreted as
+hold. This fixture proof supplements the M7 proof.
+
+A standalone initial `$readmemh` on a read-only fixed array becomes a
+constant driver. Require ascending zero-based rows up to 64 bits each,
+4,096 bits total and exactly one fitting hex token per row in address
+order. Resolve a sibling regular file of at most 65,536 bytes with an
+ASCII alphanumeric, underscore, dot or hyphen basename ending in `.hex`.
+Reject links, missing or excess words, X/Z, address directives and other
+drivers. Writable startup state still requires M14 qualification.
+
+#### R23 discrete clock events
+
+[step_event](../../synth-rs/crates/passes/src/sequential/event.rs) takes
+explicit state in ascending DFF identifier order and before/after input
+vectors in declaration order, low bit first. Clocks are dedicated top-level
+inputs. Settle new data against old Q. Asserted asynchronous reset wins
+even between edges. On each configured edge apply synchronous reset,
+then enable and the inferred data priority. Otherwise hold. All updates
+commit together before outputs settle. Submit separate events for reset
+release before or after an edge. No initial value follows from the event
+schedule. M14 startup assumptions remain restricted to the qualified reset
+protocol. Physical clock crossings, timing and metastability are excluded.
+
+#### R24 masks and directives
+
+Keep the two-state IR. For literal right operands of `==?` and `!=?`,
+mask X, Z and ? positions out of both operands before comparison. For
+`casez` labels expand Z and ? positions into exact labels, preserving
+first-match order and R18 qualifier checks. Reject X in these labels.
+Limit each pattern to 14 wildcard positions and 1,048,576 expanded label
+bits within the shared 16,384 expansion budget. Unknown data remains
+unsupported even in dead source arms. The [decoder test](../../synth-rs/benchmarks/r24/tb_decode.sv)
+records a four-state disagreement when an unknown input is forced to zero.
+
+Allow valued `src` metadata without hardware effects. In direct source
+buffers paired standalone `// synthesis translate_off` and
+`// synthesis translate_on` lines may surround blank lines and literal
+initial display messages containing ASCII letters, digits and spaces.
+Preserve offsets while removing those diagnostics. Reject guarded hardware,
+unbalanced guards and full_case or parallel_case assumptions.
+
+#### R25 external configurations
+
+The [configuration manifest and results](../../synth-rs/benchmarks/r25/README.md)
+define the qualified source revisions, wrappers and target cells. Preserve
+the stock library mapping failure for the enabled asynchronous-clear flop
+and require equivalence with the specified additional cell.
+
+#### R26 release evidence
+
+The [sv2-1.0 profile](../../synth-rs/benchmarks/r26/README.md) binds
+the inventory to per-frontend outcomes. A positive row requires simulation
+and proof at its stated boundaries. A negative row must reproduce its
+diagnostic and stage. Revalidate both configurations after any scope change.
 
 ### 3.7 Validation and publication
 
@@ -834,10 +1144,11 @@ Semantics: `y[k] = bits[Wy-1-k]` (bit 0 is LSB). No input operands.
 | `shl`, `shr_logical` | `Wa = Wy = W`, `Wb = A >= 1` | `y.signed = a.signed`; shift amount `b` is interpreted unsigned | shift by integer value of `b`; if amount `>= W`, result is all zero |
 | `shr_arith` | `Wa = Wy = W`, `Wb = A >= 1` | `a.signed = true`, `y.signed = true` | arithmetic right shift; if amount `>= W`, every result bit equals `a[W-1]` |
 
-Division, remainder, power, wildcard equality, and other operators are not
-supported under `ir_version: "0.2"`; they MUST error, not approximate. The
-elaborator is responsible for inserting width extensions before arithmetic so
-that the equal-width rule holds.
+Word cells for division, remainder, power, wildcard equality and other
+unlisted operations MUST be rejected under `ir_version: "0.2"`. R17 handles
+bounded division, remainder and power in the slang importer by expanding
+them before word lowering. The elaborator inserts width extensions before
+arithmetic to satisfy the equal-width rule.
 
 #### `compare`
 
@@ -929,10 +1240,10 @@ A word `dff` is the **only** sequential word cell and contains no other logic.
   assignment are also `E_LATCH` unless the read is of a value driven outside the
   block. Conditions reduce to a 1-bit unsigned value by nonzero truthiness.
   `if` lowers to `mux`; `case` lowers to a priority mux chain in item order,
-  including the `default` arm. A `case` without `default` is accepted only when
-  the elaborator can prove the items cover every two-state value of the
-  selector; otherwise it is `E_LATCH` (or `E_UNSUPPORTED` if coverage is not
-  attempted). A variable assigned by `always_comb` MUST NOT be driven by another
+  including the `default` arm. For a `case` without `default`, preserve the
+  incoming values on a possible missing match. Drop the unmatched path
+  only after proving full selector coverage. Incomplete assignments on
+  observable paths produce `E_LATCH`. A variable assigned by `always_comb` MUST NOT be driven by another
   process, continuous assignment, or cell, and MUST NOT be assigned in
   `always_ff`.
 - **`always_ff`.** Supported blocks have exactly one clock edge and may

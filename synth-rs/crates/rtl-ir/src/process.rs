@@ -45,6 +45,9 @@ pub struct Arm {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StmtKind {
     Empty,
+    /// An expanded automatic body. A return exits only this frame.
+    Call(StmtId),
+    Return,
     Block(Vec<StmtId>),
     Assign {
         kind: AssignmentKind,
@@ -70,11 +73,60 @@ pub struct Stmt {
     pub span: SpanId,
     pub(crate) attached: bool,
     // First assignment of each kind, for diagnostics when attaching the root.
+    returns: bool,
     blocking: Option<SpanId>,
     nonblocking: Option<SpanId>,
 }
 
 impl Design {
+    /// Check the complete two-state domain before using an implicit fallback.
+    pub fn case_covers(&self, selector: ExprId, arms: &[Arm]) -> Result<bool> {
+        let mut covered = std::collections::HashSet::new();
+        let mut domain = selector;
+        // Undo widening steps in reverse so unreachable labels cannot
+        // fill a coverage gap, even across mixed extension chains.
+        let mut extensions = vec![];
+        while let ExprKind::Convert(step, a) = self.expr(domain)?.kind {
+            if step.op == crate::Conversion::Truncate {
+                break;
+            }
+            if step.op != crate::Conversion::Reinterpret {
+                extensions.push((
+                    self.value_type(a)?.width() as usize,
+                    step.op == crate::Conversion::SignExtend,
+                ));
+            }
+            domain = a;
+        }
+        let width = self.value_type(domain)?.width();
+        for arm in arms {
+            for &pat in &arm.patterns {
+                if let ExprKind::Bits(c) = self.expr(pat)?.kind {
+                    let mut bits = self.constant(c)?.bits();
+                    if bits.len() != self.value_type(selector)?.width() as usize {
+                        return Ok(false);
+                    }
+                    if extensions.iter().all(|&(w, sign)| {
+                        if w > bits.len() {
+                            return false;
+                        }
+                        let (hi, lo) = bits.split_at(bits.len() - w);
+                        bits = lo;
+                        let pad = if sign && lo.starts_with('1') {
+                            b'1'
+                        } else {
+                            b'0'
+                        };
+                        hi.bytes().all(|b| b == pad)
+                    }) {
+                        covered.insert(bits);
+                    }
+                }
+            }
+        }
+        Ok(1usize.checked_shl(width) == Some(covered.len()))
+    }
+
     pub fn stmt(&self, id: StmtId) -> Result<&Stmt> {
         self.get(&self.statements, id.0, "statement")
     }
@@ -89,8 +141,10 @@ impl Design {
         let mut children = Vec::new();
         let mut writes = vec![];
         let (mut blocking, mut nonblocking) = (None, None);
+        let mut returns = matches!(kind, StmtKind::Return);
         match &kind {
-            StmtKind::Empty => {}
+            StmtKind::Empty | StmtKind::Return => {}
+            StmtKind::Call(body) => children.push(*body),
             StmtKind::Block(items) => children.extend_from_slice(items),
             StmtKind::Assign {
                 kind,
@@ -99,7 +153,22 @@ impl Design {
             } => {
                 writes = self.local_target(owner, *target, true, s)?;
                 self.check_assignment(*target, *value)?;
+                let mut storage = false;
+                for part in &writes {
+                    if self.signal(part.signal)?.kind == crate::SignalKind::Temporary {
+                        if *kind != AssignmentKind::Blocking {
+                            return Err(error(
+                                "E_STATE",
+                                "temporary requires blocking assignment",
+                                Some(s),
+                            ));
+                        }
+                    } else {
+                        storage = true;
+                    }
+                }
                 match kind {
+                    AssignmentKind::Blocking if !storage => {}
                     AssignmentKind::Blocking => blocking = Some(span),
                     AssignmentKind::Nonblocking => nonblocking = Some(span),
                 }
@@ -153,10 +222,22 @@ impl Design {
             if child.attached || !seen.insert(id) {
                 return Err(error("E_STATE", "statement already has a parent", Some(s)));
             }
+            returns |= child.returns;
             blocking = blocking.or(child.blocking);
             nonblocking = nonblocking.or(child.nonblocking);
         }
+        if matches!(kind, StmtKind::Call(_)) {
+            if blocking.is_some() || nonblocking.is_some() {
+                return Err(error(
+                    "E_UNSUPPORTED",
+                    "call may only write its local values",
+                    Some(s),
+                ));
+            }
+            returns = false;
+        }
         let stmt = Stmt {
+            returns,
             owner,
             kind,
             span,
@@ -186,6 +267,9 @@ impl Design {
         if root.owner != owner {
             return Err(error("E_HIER", "nonlocal process body", Some(s)));
         }
+        if root.returns {
+            return Err(error("E_STATE", "return outside a call", Some(s)));
+        }
         if root.attached {
             return Err(error("E_STATE", "process body already attached", Some(s)));
         }
@@ -198,7 +282,7 @@ impl Design {
             for event in events {
                 let origin = self.span(event.span)?;
                 let sig = self.signal(event.signal)?;
-                if sig.owner != owner {
+                if sig.owner != owner || sig.kind == crate::SignalKind::Temporary {
                     return Err(error("E_HIER", "nonlocal event signal", Some(origin)));
                 }
                 self.ty(sig.ty)?

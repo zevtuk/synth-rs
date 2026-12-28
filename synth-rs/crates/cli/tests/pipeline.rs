@@ -583,10 +583,14 @@ fn frontend_selection_is_per_synth_and_checks_options() {
     );
     #[cfg(feature = "slang")]
     {
-        reject(
+        let result = script(
             &dir,
-            &format!("{read}; synth -frontend slang -top top"),
-            "exactly one",
+            &format!("{read}; synth -frontend slang -top top; bitblast; equiv"),
+        );
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
         );
         fs::write(
             dir.join("bad.sv"),
@@ -652,5 +656,131 @@ fn typed_frontends_enforce_proofs_before_writing() {
             }
         }
     }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[cfg(feature = "slang")]
+#[test]
+fn slang_project_units_and_diagnostics() {
+    let dir = std::env::temp_dir().join(format!("synth-project-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let write = |name: &str, text: &str| fs::write(dir.join(name), text).unwrap();
+    let read = "read_verilog first.sv; read_verilog second.sv";
+    let synth = format!("{read}; synth -frontend slang");
+    write("first.sv", "`define LOCAL 1\n");
+    write(
+        "second.sv",
+        "module m(output y); assign y=`LOCAL; endmodule",
+    );
+    for mode in ["", " -unit file"] {
+        let error = reject(&dir, &format!("{synth}{mode}"), "second.sv:1:");
+        assert!(error.contains("unknown macro"), "{error}");
+    }
+    let shared = format!("{synth} -unit single -std 2023");
+    let result = script(&dir, &shared);
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    reject(
+        &dir,
+        "read_verilog second.sv; read_verilog first.sv; synth -frontend slang -unit single",
+        "unknown macro",
+    );
+    reject(
+        &dir,
+        &format!("{shared}; synth -frontend slang"),
+        "unknown macro",
+    );
+    reject(
+        &dir,
+        &format!("{synth} -D LOCAL=1; synth -frontend slang"),
+        "unknown macro",
+    );
+    for flags in [
+        "-unit file -unit single",
+        "-std 2012",
+        "-std 2017 -std 2023",
+        "-D =1",
+        "-I",
+    ] {
+        reject(&dir, &format!("{synth} {flags}"), "E_CLI");
+    }
+    reject(
+        &dir,
+        &format!("{read}; synth -frontend native -I inc"),
+        "E_CLI",
+    );
+    write("first.sv", "module other(); endmodule");
+    write("second.sv", "module m(); endmodule");
+    reject(&dir, &synth, "expected one top");
+    write("second.sv", "`include \"missing.svh\"\n");
+    reject(&dir, &synth, "missing.svh");
+    write(
+        "second.sv",
+        "`include \"outer.svh\"\nmodule m(output y);assign y=`BAD; endmodule",
+    );
+    write("outer.svh", "`include \"inner.svh\"\n");
+    write("inner.svh", "`include \"outer.svh\"\n");
+    reject(&dir, &synth, "exceeded max include depth");
+    write("inner.svh", "`define BAD 1'bx\n");
+    let error = reject(
+        &dir,
+        &format!("{synth} -top m; write_verilog bad.v"),
+        "E_UNSUPPORTED",
+    );
+    for part in [
+        "second.sv:2:",
+        "expanded from BAD at inner.svh:1:",
+        "included from outer.svh:1:",
+        "included from second.sv:1:",
+    ] {
+        assert!(error.contains(part), "{error}");
+    }
+    assert!(!dir.join("bad.v").exists());
+    write("second.sv", "`include \"outer.svh\"\n");
+    write(
+        "inner.svh",
+        "module m(input a,output y);\n assign y=~y; endmodule",
+    );
+    reject(&dir, &format!("{synth} -top m"), "inner.svh:2:");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[cfg(feature = "slang")]
+#[test]
+fn slang_parameter_overrides_are_checked_and_local() {
+    let dir = std::env::temp_dir().join(format!("synth-parameters-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(dir.join("top.sv"),
+        "module m #(parameter int W=4, parameter bit B=0, parameter type T=logic)(input [W-1:0] a,output [W-1:0] y);
+         localparam int L=1; assign y=B ? ~a : a; endmodule").unwrap();
+    let base = "read_verilog top.sv; synth -frontend slang -top m";
+    let result = script(&dir, &format!("{base} -P W=8 -P B=1; write_verilog wide.sv; synth -frontend slang; write_verilog default.sv"));
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    for (file, range) in [("wide.sv", "[7:0]"), ("default.sv", "[3:0]")] {
+        assert!(fs::read_to_string(dir.join(file)).unwrap().contains(range));
+    }
+    for arg in ["M=1", "L=2", "T=1", "B=2"] {
+        reject(
+            &dir,
+            &format!("{base} -P {arg}; write_verilog invalid.sv"),
+            "invalid top value parameter",
+        );
+    }
+    for arg in ["W", "W=xyz", "W=2147483648", "W=3 -P W=4"] {
+        reject(&dir, &format!("{base} -P {arg}"), "E_CLI");
+    }
+    reject(
+        &dir,
+        "read_verilog top.sv; synth -frontend native -P W=3",
+        "E_CLI",
+    );
+    assert!(!dir.join("invalid.sv").exists());
     fs::remove_dir_all(dir).unwrap();
 }

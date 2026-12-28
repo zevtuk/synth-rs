@@ -8,17 +8,56 @@ use std::{
 struct View {
     tag: *const c_char,
     text: *const c_char,
+    file: usize,
     start: usize,
     end: usize,
     width: u32,
     sign: u32,
+    field_offset: u32,
+    unpacked: u32,
     ranges: *const i32,
     len: usize,
     children: *const usize,
     count: usize,
 }
+#[derive(Default)]
+pub struct Options<'a> {
+    pub includes: Vec<&'a str>,
+    pub defines: Vec<&'a str>,
+    /// Top-level integer value parameter overrides.
+    pub parameters: Vec<(&'a str, i32)>,
+    pub single_unit: bool,
+    pub sv2023: bool,
+}
+pub struct Compilation {
+    pub files: Vec<(String, Vec<u8>)>,
+    pub root: Node,
+}
+
+#[repr(C)]
+struct Project {
+    paths: *const *const c_char,
+    texts: *const *const c_char,
+    count: usize,
+    includes: *const *const c_char,
+    include_count: usize,
+    defines: *const *const c_char,
+    define_count: usize,
+    parameters: *const *const c_char,
+    parameter_count: usize,
+    top: *const c_char,
+    single_unit: bool,
+    sv2023: bool,
+}
 unsafe extern "C" {
-    fn compile_sv(src: *const c_char, top: *const c_char) -> *mut c_void;
+    fn compile_sv(project: *const Project) -> *mut c_void;
+    fn get_file_sv(
+        p: *const c_void,
+        id: usize,
+        name: *mut *const c_char,
+        data: *mut *const u8,
+        len: *mut usize,
+    ) -> bool;
     fn get_sv(p: *const c_void, id: usize, out: *mut View) -> bool;
     fn free_sv(p: *mut c_void);
 }
@@ -29,26 +68,112 @@ impl Drop for Snapshot {
         unsafe { free_sv(self.0.as_ptr()) }
     }
 }
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Node {
     pub tag: String,
     pub text: String,
+    pub file: usize,
     pub start: u64,
     pub end: u64,
     pub width: u32,
+    pub field_offset: u32,
     pub signed: bool,
-    pub array: bool,
+    /// Number of outer unpacked dimensions at the front of ranges.
+    pub unpacked: usize,
     pub ranges: Vec<(i32, i32)>,
     pub children: Vec<Node>,
 }
 impl Snapshot {
-    fn new(src: &str, top: &str) -> Result<Self, &'static str> {
-        let src = CString::new(src).map_err(|_| "NUL in source")?;
-        let top = CString::new(top).map_err(|_| "NUL in top")?;
-        // SAFETY: both strings are live throughout the call, no pointers retained.
-        NonNull::new(unsafe { compile_sv(src.as_ptr(), top.as_ptr()) })
+    fn new(
+        sources: &[(&str, &str)],
+        top: &str,
+        options: &Options<'_>,
+    ) -> Result<Self, &'static str> {
+        if sources.is_empty() {
+            return Err("empty project");
+        }
+        let mut seen = std::collections::HashSet::new();
+        for &(path, _) in sources {
+            if path.is_empty() || !seen.insert(path) {
+                return Err("empty or duplicate source path");
+            }
+        }
+        let mut storage = Vec::new();
+        let mut store = |s: &str| {
+            let value = CString::new(s).map_err(|_| "NUL in project input")?;
+            let ptr = value.as_ptr();
+            storage.push(value);
+            Ok::<_, &'static str>(ptr)
+        };
+        let paths = sources
+            .iter()
+            .map(|s| store(s.0))
+            .collect::<Result<Vec<_>, _>>()?;
+        let texts = sources
+            .iter()
+            .map(|s| store(s.1))
+            .collect::<Result<Vec<_>, _>>()?;
+        let includes = options
+            .includes
+            .iter()
+            .map(|s| store(s))
+            .collect::<Result<Vec<_>, _>>()?;
+        let defines = options
+            .defines
+            .iter()
+            .map(|s| store(s))
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut names = std::collections::HashSet::new();
+        let mut parameters = Vec::new();
+        for &(name, value) in &options.parameters {
+            if !name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+                || !name
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '$'))
+                || !names.insert(name)
+            {
+                return Err("invalid or duplicate top parameter");
+            }
+            parameters.push(store(&format!("{name}={value}"))?);
+        }
+        let project = Project {
+            paths: paths.as_ptr(),
+            texts: texts.as_ptr(),
+            count: sources.len(),
+            includes: includes.as_ptr(),
+            include_count: includes.len(),
+            defines: defines.as_ptr(),
+            define_count: defines.len(),
+            parameters: parameters.as_ptr(),
+            parameter_count: parameters.len(),
+            top: store(top)?,
+            single_unit: options.single_unit,
+            sv2023: options.sv2023,
+        };
+        // SAFETY: storage owns each CString allocation for the duration of the
+        // call. Arrays have the indicated lengths and no pointers are retained.
+        NonNull::new(unsafe { compile_sv(&project) })
             .map(Self)
             .ok_or("slang adapter failure")
+    }
+    fn files(&self) -> Vec<(String, Vec<u8>)> {
+        let mut files = Vec::new();
+        loop {
+            let mut name = std::ptr::null();
+            let mut data = std::ptr::null();
+            let mut len = 0;
+            // SAFETY: on success both buffers belong to this immutable snapshot.
+            // Copy the NUL-terminated name and the length-delimited file now.
+            unsafe {
+                if !get_file_sv(self.0.as_ptr(), files.len(), &mut name, &mut data, &mut len) {
+                    return files;
+                }
+                files.push((
+                    CStr::from_ptr(name).to_string_lossy().into_owned(),
+                    std::slice::from_raw_parts(data, len).to_vec(),
+                ));
+            }
+        }
     }
     fn copy(&self, id: usize, depth: usize) -> Result<Node, &'static str> {
         if depth > 256 {
@@ -84,11 +209,13 @@ impl Snapshot {
         Ok(Node {
             tag,
             text,
+            file: v.file,
             start: v.start as u64,
             end: v.end as u64,
             width: v.width,
+            field_offset: v.field_offset,
             signed: v.sign & 1 != 0,
-            array: v.sign & 2 != 0,
+            unpacked: v.unpacked as usize,
             ranges: ranges
                 .as_chunks::<2>()
                 .0
@@ -100,11 +227,27 @@ impl Snapshot {
     }
 }
 pub fn compile(src: &str, top: &str) -> Result<Node, &'static str> {
-    Snapshot::new(src, top)?.copy(0, 0)
+    Snapshot::new(&[("source", src)], top, &Options::default())?.copy(0, 0)
+}
+pub fn compile_project(
+    sources: &[(&str, &str)],
+    top: &str,
+    options: &Options<'_>,
+) -> Result<Compilation, &'static str> {
+    let snapshot = Snapshot::new(sources, top, options)?;
+    Ok(Compilation {
+        files: snapshot.files(),
+        root: snapshot.copy(0, 0)?,
+    })
 }
 #[test]
 fn handles_and_ownership() {
-    let snapshot = Snapshot::new("module m(input a,output y);assign y=a;endmodule", "m").unwrap();
+    let snapshot = Snapshot::new(
+        &[("m.sv", "module m(input a,output y);assign y=a;endmodule")],
+        "m",
+        &Options::default(),
+    )
+    .unwrap();
     assert!(snapshot.copy(usize::MAX, 0).is_err());
     let n = snapshot.copy(0, 0).unwrap();
     drop(snapshot);

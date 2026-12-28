@@ -103,6 +103,34 @@ fn split_net_consumes_only_accessed_bits() {
     assert_eq!(lower(&native(&bad, "m")).unwrap_err().code, "E_UNDRIVEN");
 }
 #[test]
+fn child_outputs_drive_disjoint_parent_lanes() {
+    let src = "module leaf(input [1:0] a, output [1:0] q); assign q=~a; endmodule
+module m(input [3:0] a, output wire [3:0] y);
+ leaf lo(.a(a[3:2]), .q(y[1:0]));
+ leaf hi(.a(a[1:0]), .q(y[3:2]));
+endmodule";
+    // The direct elaborator only accepts whole child output connections.
+    // Check both Typed RTL producers against an independent flat description.
+    let flat = "module m(input [3:0] a,output [3:0] y); assign y=~{a[1:0],a[3:2]}; endmodule";
+    let ast = sv_frontend::parse_file("flat.sv", flat).unwrap();
+    let reference = elaborate::elaborate_top(&ast, "m").unwrap();
+    let hw = lower(&native(src, "m")).unwrap();
+    compare_lowerings(&reference, &hw.net, Limits::default()).unwrap();
+    #[cfg(feature = "slang")]
+    {
+        let d = slang_frontend::typed_rtl("test.sv", src, "m")
+            .unwrap()
+            .finish()
+            .unwrap();
+        compare_lowerings(&reference, &lower(&d).unwrap().net, Limits::default()).unwrap();
+    }
+    let overlap = src.replace("y[3:2]", "y[2:1]");
+    let err = lower(&native(&overlap, "m")).unwrap_err();
+    assert_eq!(err.code, "E_MULTIDRIVER");
+    assert_eq!(err.span.unwrap().file.as_ref(), "test.sv");
+}
+
+#[test]
 fn coverage_and_read_before_write() {
     parity(
         "module m(input a,b,output logic y);always_comb case(a) 0:y=b; 1:y=~b; endcase endmodule",
@@ -126,9 +154,41 @@ fn coverage_and_read_before_write() {
     }
 }
 #[test]
+fn asynchronous_event_order_preserves_swap_and_priority() {
+    let src = include_str!("../../../benchmarks/r0/ordering.sv");
+    let reset_first = parity(src, "ordering");
+    let reversed = src.replace(
+        "negedge rst_n or posedge clk",
+        "posedge clk or negedge rst_n",
+    );
+    assert_ne!(src, reversed);
+    let clock_first = parity(&reversed, "ordering");
+    assert_eq!(
+        compare_lowerings(&reset_first.net, &clock_first.net, Limits::default()).unwrap(),
+        2
+    );
+}
+
+#[test]
 fn memory_mapping_and_rejected_forms() {
     let src = include_str!("../../../examples/memory.sv");
     let hw = parity(src, "memory");
+    let proof = hw.memory_proof.as_ref().unwrap();
+    assert_eq!(proof.proof, passes::ProofStatus::Equivalent);
+    assert_eq!(proof.registers, 8 * 8 + 8);
+    let tiny = Limits {
+        max_decisions: 0,
+        ..Limits::default()
+    };
+    let error = rtl_lower::lower_with_limits(&native(src, "memory"), tiny).unwrap_err();
+    assert_eq!(error.code, "E_LIMIT");
+    let span = error.span.unwrap();
+    assert_eq!(span.file.as_ref(), "test.sv");
+    assert!(src
+        .lines()
+        .nth(span.line as usize - 1)
+        .unwrap()
+        .contains("mem ["));
     let rows = &hw.net.module.memory.as_ref().unwrap().entries;
     assert_eq!(hw.rows.len(), 8);
     for ((_, address), id) in hw.rows {

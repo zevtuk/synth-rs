@@ -105,14 +105,19 @@ impl Lower<'_> {
         self.sign(v, ty.signed, s)
     }
     // Only static windows consume a subset of a split net's lanes.
-    fn window(&self, mut id: ExprId) -> Result<Option<(SignalId, u32)>> {
+    fn window(&self, mut id: ExprId, env: &Updates) -> Result<Option<(SignalId, u32)>> {
         let mut offset = 0;
         loop {
             match self.d.expr(id)?.kind {
                 X::Element { array, index } if self.lanes.contains_key(&array) => {
                     return Ok(Some((array, offset + self.element_offset(array, index)?)))
                 }
-                X::Read(sig) if self.lanes.contains_key(&sig) => return Ok(Some((sig, offset))),
+                X::Read(sig)
+                    if self.lanes.contains_key(&sig)
+                        || matches!(env.get(&sig), Some(Some(u)) if u.defined.is_some()) =>
+                {
+                    return Ok(Some((sig, offset)))
+                }
                 X::Slice {
                     base, offset: n, ..
                 } => {
@@ -133,6 +138,15 @@ impl Lower<'_> {
     // Cache within a single evaluation only. A blocking write can invalidate
     // every read in a shared expression DAG before the next evaluation.
     pub(super) fn expr(&mut self, root: ExprId, env: &Updates) -> Result<Value> {
+        self.process_expr(root, env, false)
+    }
+
+    pub(super) fn process_expr(
+        &mut self,
+        root: ExprId,
+        env: &Updates,
+        edge: bool,
+    ) -> Result<Value> {
         let mut cache = Map::<ExprId, Value>::new();
         let mut todo = vec![(root, false)];
         while let Some((id, ready)) = todo.pop() {
@@ -143,8 +157,20 @@ impl Lower<'_> {
             let s = self.d.span(e.span)?;
             let ty = self.ty(e.ty)?;
             if !ready {
-                if let Some((sig, offset)) = self.window(id)? {
-                    cache.insert(id, self.read_bits(sig, offset, ty, s)?);
+                if let Some((sig, offset)) = self.window(id, env)? {
+                    let value = if let Some(Some(update)) = env.get(&sig) {
+                        let mask = update.defined.as_ref().unwrap();
+                        if !mask[offset as usize..(offset + ty.width) as usize]
+                            .iter()
+                            .all(|b| *b)
+                        {
+                            return Err(error("E_LATCH", s, "read of unassigned packed bits"));
+                        }
+                        self.part(update.data, offset, ty, s)?
+                    } else {
+                        self.read_bits(sig, offset, ty, s)?
+                    };
+                    cache.insert(id, value);
                     continue;
                 }
                 todo.push((id, true));
@@ -178,10 +204,18 @@ impl Lower<'_> {
                     let bits = self.d.constant(c)?.bits().into();
                     self.emit(ty, s, |y| C::Const { bits, y })?
                 }
+                // Only blocking temporaries expose current values on an edge.
+                // Pending register updates are never visible to later reads.
+                X::Read(sig) if edge && self.d.signal(sig)?.kind != SignalKind::Temporary => {
+                    self.signals[&sig]
+                }
                 X::Read(sig) => match env.get(&sig) {
                     Some(Some(u)) => u.data,
                     Some(None) => {
                         return Err(error("E_LATCH", s, "read before assignment on every path"))
+                    }
+                    None if self.d.signal(sig)?.kind == SignalKind::Temporary => {
+                        return Err(error("E_LATCH", s, "temporary read before assignment"));
                     }
                     None => {
                         self.external = true;

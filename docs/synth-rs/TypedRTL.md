@@ -134,9 +134,28 @@ cargo test --locked -p rtl-lower --test migration missing_state -- --nocapture
 ## Scope
 
 All eleven positive rows ran on both producers. This evidence covers the
-listed designs and assumptions. The optional importer targets one source
-buffer and the checked two-state profile. General SystemVerilog, arbitrary
-memory protocols, packed structs, dynamic packed writes, macro expansion
-and multi-file slang import remain outside this implementation. Independent
+listed designs and assumptions. [R13](../../synth-rs/benchmarks/r13/README.md)
+extends the optional importer to ordered source buffers, includes and
+macros. [R14](../../synth-rs/benchmarks/r14/README.md) adds package
+imports, integral aliases, constant functions and parameter specialization.
+[R15](../../synth-rs/benchmarks/r15/README.md) adds packed structs,
+equal-width packed unions, enums, integral casts and assignment patterns.
+[R16](../../synth-rs/benchmarks/r16/README.md) adds fixed arrays,
+array ports, positional copies and checked runtime reads and writes.
+[R17](../../synth-rs/benchmarks/r17/README.md) adds packed streams,
+guarded division and remainder, bounded powers and two-state case equality.
+[R18](../../synth-rs/benchmarks/r18/README.md) adds packed block locals,
+bounded loops, early exits, constant case ranges and qualifier checks.
+[R19](../../synth-rs/benchmarks/r19/README.md) adds automatic functions
+and zero-time tasks with checked copy-back and early returns.
+The [sv2-1.0 release checks](../../synth-rs/benchmarks/r26/README.md) cover
+static interfaces, structural wiring, bounded memories, explicit clock
+events and two-state masks. See the [compatibility table](../../synth-rs/benchmarks/r26/compatibility.md)
+for native and slang results and the four external configurations.
+
+Slang compiler messages now name the actual input file, including
+in the three E_SLANG examples in the baseline. General SystemVerilog,
+arbitrary memory protocols, tagged unions and variable-width slices
+remain outside the checked two-state profile. Independent
 simulation samples source behavior. Proof between lowered circuits cannot
 establish full source-language compliance or detect every shared bug.

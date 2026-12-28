@@ -190,3 +190,31 @@ fn dangling_process_list() {
     d.instances[0].processes.clear();
     reject(d, "E_HIER");
 }
+
+#[test]
+fn dangling_initializer_reports_declaration_and_owner() {
+    let (mut d, _, span, _, _, mut id, _) = fixture();
+    id.0.index = u32::MAX;
+    d.signals[0].initializer = Some(id);
+    let err = d.validate().unwrap_err();
+    assert_eq!(err.span.as_ref(), Some(d.span(span).unwrap()));
+    assert_eq!(err.notes, ["in instance top of top"]);
+    reject(d, "E_REF");
+}
+
+#[test]
+fn stale_statement_attachment_reports_origin() {
+    let (mut d, owner, span, ..) = fixture();
+    let body = d.add_stmt(owner, StmtKind::Empty, span).unwrap();
+    d.add_process(Process {
+        owner,
+        kind: ProcessKind::AlwaysComb,
+        events: vec![],
+        body,
+        span,
+    })
+    .unwrap();
+    d.statements[0].attached = false;
+    assert_eq!(d.validate().unwrap_err().notes, ["in instance top of top"]);
+    reject(d, "E_INTERNAL");
+}

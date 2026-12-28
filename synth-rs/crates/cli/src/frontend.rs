@@ -31,16 +31,20 @@ impl Frontend {
     }
 }
 
-const USAGE: &str = "E_CLI: usage: synth [-frontend direct|native|slang] [-top <name> [-assume-reset <port> high|low]]";
+const USAGE: &str = "E_CLI: usage: synth [-frontend direct|native|slang] [-top <name> [-assume-reset <port> high|low]] [-I DIR] [-D NAME[=VALUE]] [-P NAME=INTEGER] [-unit file|single] [-std 2017|2023]";
 
 struct Options<'a> {
     choice: Frontend,
+    #[cfg(feature = "slang")]
+    project: slang_frontend::Options<'a>,
     top: Option<&'a str>,
     reset: Option<(&'a str, Polarity)>,
 }
 
 fn options<'a>(mut args: &[&'a str]) -> Result<Options<'a>, String> {
     let mut frontend = None;
+    #[cfg(feature = "slang")]
+    let (mut project, mut unit, mut standard) = (slang_frontend::Options::default(), None, None);
     let mut top = None;
     let mut reset = None;
     while !args.is_empty() {
@@ -66,10 +70,68 @@ fn options<'a>(mut args: &[&'a str]) -> Result<Options<'a>, String> {
                 ));
                 rest
             }
+            #[cfg(feature = "slang")]
+            ["-I", path, rest @ ..] if !path.starts_with('-') => {
+                project.includes.push(path);
+                rest
+            }
+            #[cfg(feature = "slang")]
+            ["-D", def, rest @ ..] if !def.starts_with('-') => {
+                let name = def.split('=').next().unwrap_or_default();
+                if !name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+                    || !name
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '$'))
+                {
+                    return Err(format!("E_CLI: invalid macro name '{name}'"));
+                }
+                project.defines.push(def);
+                rest
+            }
+            #[cfg(feature = "slang")]
+            ["-P", arg, rest @ ..] => {
+                let (name, value) = arg.split_once('=').ok_or(USAGE)?;
+                let value = value.parse::<i32>().map_err(|_| {
+                    format!("E_CLI: expected a signed 32-bit decimal parameter, got '{arg}'")
+                })?;
+                if name.is_empty() || project.parameters.iter().any(|&(n, _)| n == name) {
+                    return Err(format!(
+                        "E_CLI: missing or duplicate parameter name '{name}'"
+                    ));
+                }
+                project.parameters.push((name, value));
+                rest
+            }
+            #[cfg(feature = "slang")]
+            ["-unit", mode @ ("file" | "single"), rest @ ..] if unit.is_none() => {
+                unit = Some(*mode);
+                rest
+            }
+            #[cfg(feature = "slang")]
+            ["-std", mode @ ("2017" | "2023"), rest @ ..] if standard.is_none() => {
+                standard = Some(*mode);
+                rest
+            }
             _ => return Err(USAGE.into()),
         };
     }
+    #[cfg(feature = "slang")]
+    {
+        if !matches!(frontend, Some(Frontend::Slang))
+            && (unit.is_some()
+                || standard.is_some()
+                || !project.parameters.is_empty()
+                || !project.defines.is_empty()
+                || !project.includes.is_empty())
+        {
+            return Err("E_CLI: project options require -frontend slang".into());
+        }
+        project.single_unit = unit == Some("single");
+        project.sv2023 = standard == Some("2023");
+    }
     Ok(Options {
+        #[cfg(feature = "slang")]
+        project,
         choice: frontend.unwrap_or(Frontend::Direct),
         top,
         reset,
@@ -77,21 +139,27 @@ fn options<'a>(mut args: &[&'a str]) -> Result<Options<'a>, String> {
 }
 
 pub(super) fn synthesize(args: &[&str], design: &Design) -> Result<ResultNet, String> {
-    let Options { choice, top, reset } = options(args)?;
+    let Options {
+        choice,
+        top,
+        reset,
+        #[cfg(feature = "slang")]
+        project,
+    } = options(args)?;
     let Some(((path, source), others)) = design.sources.split_first() else {
         return Err("E_CLI: synth requires a loaded source (run read_verilog first)".into());
     };
+    let sources = design
+        .sources
+        .iter()
+        .map(|(p, s)| (p.as_str(), s.as_str()))
+        .collect::<Vec<_>>();
     let (producer, builder) = match choice {
         #[cfg(feature = "slang")]
-        Frontend::Slang => {
-            if !others.is_empty() {
-                return Err("E_CLI: slang requires exactly one read_verilog source file".into());
-            }
-            (
-                "slang",
-                slang_frontend::typed_rtl(path, source, top.unwrap_or_default()),
-            )
-        }
+        Frontend::Slang => (
+            "slang",
+            slang_frontend::project(&sources, top.unwrap_or_default(), &project),
+        ),
         Frontend::Direct | Frontend::Native => {
             // Never let incomplete modules or tokens cross file boundaries.
             let mut ast = sv_frontend::parse_file(path, source).map_err(|e| e.to_string())?;
@@ -109,11 +177,6 @@ pub(super) fn synthesize(args: &[&str], design: &Design) -> Result<ResultNet, St
             if matches!(choice, Frontend::Direct) {
                 return direct(&ast, name, reset, design.limits);
             }
-            let sources = design
-                .sources
-                .iter()
-                .map(|(p, s)| (p.as_str(), s.as_str()))
-                .collect::<Vec<_>>();
             ("native", elaborate::typed_rtl(&ast, name, &sources))
         }
     };

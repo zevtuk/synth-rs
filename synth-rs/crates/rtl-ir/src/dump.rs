@@ -80,6 +80,8 @@ impl Display for StmtKind {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         match self {
             Self::Empty => write!(f, "empty"),
+            Self::Call(body) => write!(f, "call {body}"),
+            Self::Return => write!(f, "return"),
             Self::Block(ids) => write!(f, "block [{}]", list(ids)),
             Self::Assign {
                 kind,

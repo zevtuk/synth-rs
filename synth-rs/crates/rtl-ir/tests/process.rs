@@ -352,3 +352,43 @@ fn guards_patterns_events_and_owners_are_checked() {
         })
         .is_err());
 }
+
+#[test]
+fn return_requires_a_call_and_calls_cannot_mutate_state() {
+    let (mut d, owner, span, target, value, _) = fixture();
+    let process = |body| Process {
+        owner,
+        kind: ProcessKind::AlwaysComb,
+        body,
+        events: vec![],
+        span,
+    };
+    let exit = d.add_stmt(owner, StmtKind::Return, span).unwrap();
+    let block = d
+        .add_stmt(owner, StmtKind::Block(vec![exit]), span)
+        .unwrap();
+    assert_eq!(d.add_process(process(block)).unwrap_err().code, "E_STATE");
+    let call = d.add_stmt(owner, StmtKind::Call(block), span).unwrap();
+    let write = d
+        .add_stmt(
+            owner,
+            StmtKind::Assign {
+                target,
+                value,
+                kind: AssignmentKind::Blocking,
+            },
+            span,
+        )
+        .unwrap();
+    assert_eq!(
+        d.add_stmt(owner, StmtKind::Call(write), span)
+            .unwrap_err()
+            .code,
+        "E_UNSUPPORTED"
+    );
+    let root = d
+        .add_stmt(owner, StmtKind::Block(vec![call, write]), span)
+        .unwrap();
+    d.add_process(process(root)).unwrap();
+    d.finish().unwrap();
+}

@@ -57,7 +57,7 @@ Rust path even in a binary built with slang.
 | --- | --- | --- |
 | `synth` or `synth -frontend direct` | Native Rust AST to word netlist | One or more |
 | `synth -frontend native` | Native Rust AST through [Typed RTL](crates/rtl-lower/README.md) | One or more |
-| `synth -frontend slang` | Slang elaboration through the same Typed RTL lowerer | One file, possibly multiple modules |
+| `synth -frontend slang` | Slang elaboration through the same Typed RTL lowerer | One or more, in read order |
 
 Both Rust modes require `-top` when multiple modules are present. Slang
 can infer a unique root. All modes support `-top NAME -assume-reset PORT
@@ -80,6 +80,46 @@ export SLANG_PREFIX="$PWD/build/install"
 cargo build --locked -p synth-rs-cli --features slang
 target/debug/synth-rs -p "read_verilog crates/elaborate/tests/fixtures/bank.sv; synth -frontend slang -top bank; bitblast; aig; equiv"
 ```
+
+For a project, append each source with `read_verilog`. Slang preprocesses
+the loaded buffers at synthesis time. Headers are read from disk. For
+example, from the Cargo workspace run
+
+```sh
+target/debug/synth-rs -p "read_verilog benchmarks/r13/child.sv; read_verilog benchmarks/r13/top.sv; synth -frontend slang -top top -I benchmarks/r13/inc -D WIDTH=8 -unit file -std 2017; bitblast; equiv"
+```
+
+| Slang option | Behavior for this synthesis command |
+| --- | --- |
+| `-I DIR` | Add a header search directory. Repeat in search order. |
+| `-D NAME[=VALUE]` | Predefine a macro in each compilation unit. A bare name means 1. Repeat for more definitions. |
+| `-P NAME=INTEGER` | Override a top-level integral value parameter. Repeat for distinct names. Use signed 32-bit decimal values that fit the destination. |
+| `-unit file` | Default. Start a fresh compilation unit for each loaded file. |
+| `-unit single` | Share a compilation unit and macro state in read order. |
+| `-std 2017` or `-std 2023` | Select the SystemVerilog language version. The default is 2017. |
+
+Use separate tokens for each option and value. The script reader splits
+on whitespace and semicolons. See [R13](benchmarks/r13/README.md) for
+project tests and diagnostic examples. [R14](benchmarks/r14/README.md)
+shows how to specialize a package-based design with `-P D=3`. Override
+type parameters in the SystemVerilog instance declaration.
+The [R15 packet](benchmarks/r15/README.md) demonstrates packed structs,
+unions, enums, field updates, casts and assignment patterns.
+The [R16 array example](benchmarks/r16/README.md) shows array ports,
+whole-array copies and indexed writes. Top-level fixed array ports
+appear as flat vectors in the emitted netlist.
+
+The [R17 operator example](benchmarks/r17/README.md) covers packed streams,
+guarded division and remainder, bounded powers and oversized shifts.
+The [R18 priority encoder](benchmarks/r18/README.md) combines a block-local
+temporary, `foreach`, early exits and checked decision qualifiers.
+The [R19 call example](benchmarks/r19/README.md) exercises nested
+automatic functions and repeated tasks with output and inout copy-back.
+
+The [sv2-1.0 release checks](benchmarks/r26/README.md) cover
+static interfaces, structural wiring, bounded memories, explicit clock
+events and two-state masks. See the [compatibility table](benchmarks/r26/compatibility.md)
+for native and slang results and the four external configurations.
 
 `equiv` checks the active implementation against its own bitblast result.
 Use the [migration harness](../docs/synth-rs/TypedRTL.md) to compare
@@ -174,7 +214,12 @@ vvp -N build/controls.vvp
   A failed cover, structural check or proof leaves the prior result intact.
 - `stat` reports both proofs, pruning, instance count, registers and total
   area. Educational areas are illustrative. Pruning can discard cheaper covers.
-- `equiv` checks the mapped document and actual library against the original
+- The [sv2-1.0 release checks](benchmarks/r26/README.md) cover
+static interfaces, structural wiring, bounded memories, explicit clock
+events and two-state masks. See the [compatibility table](benchmarks/r26/compatibility.md)
+for native and slang results and the four external configurations.
+
+`equiv` checks the mapped document and actual library against the original
   bitblast or the proved sequential boundary. `write_verilog` emits named instances, including real tie cells,
   with wire-only aliases for passthroughs and repeated output loads.
   Compile with matching cell models.

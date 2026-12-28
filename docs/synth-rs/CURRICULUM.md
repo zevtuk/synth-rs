@@ -844,6 +844,7 @@ R0–R11 are implemented for the documented synthesis subset. See the
 [comparison matrix and reproduction commands](TypedRTL.md). The native
 path builds with Rust alone. R9 introduces the [optional slang dependency](../../synth-rs/crates/slang-sys/README.md).
 R11 adds `$signed` and `$unsigned` with self-determined operand widths.
+Continue with the [R12–R26 roadmap](#systemverilog-synthesis-roadmap).
 
 ```text
 R0–R4   Define and validate the Rust-owned representation
@@ -1110,6 +1111,374 @@ Rerun R8 and R10 for their supported subsets and document remaining gaps.
 **AI brief.** Implement one scoped extension with its contract, evidence and
 regression results. Preserve the two-state and reset policies.
 
+### SystemVerilog synthesis roadmap
+
+**R12–R26 are implemented for [sv2-1.0](../../synth-rs/benchmarks/r26/README.md).** See the
+[coverage report](../../synth-rs/benchmarks/r12/report.md).
+The goal is full coverage of a published SystemVerilog RTL synthesis
+profile for ASIC standard cells. A designer should be able to supply a
+project file list, select a top, specialize it and verify the mapped result
+without rewriting supported RTL. Section 9 records the current hardware
+limits. Track additional hardware models separately so that a passing
+two-state test never implies four-state or electrical equivalence.
+
+| Milestones | Deliverable |
+| --- | --- |
+| R12–R14 | Reproducible project builds, packages and specialization |
+| R15–R18 | Typed data, expressions and procedural logic |
+| R19–R21 | Reusable RTL blocks and structured connections |
+| R22–R24 | Memory, state and explicit value semantics |
+| R25–R26 | External designs and a versioned support statement |
+
+Use **slang first** for broader language coverage. Keep the C++ adapter
+limited to exporting elaborated facts and diagnostics. Rust owns validation,
+hardware inference, optimization and proofs. Preserve the Rust-only build
+and the direct CLI default. Record native support per feature and keep
+[the R8 and R10 comparisons](TypedRTL.md) green wherever the paths overlap.
+
+**Evidence required at every step.** Start with a failing example. Specify
+semantics in [IR_SPEC.md](IR_SPEC.md) before extending a layer and follow
+its versioning rules. Add positive, boundary and rejection tests with source
+locations. Run both build configurations. For each new hardware behavior,
+simulate source and emitted RTL against independent expectations using
+Icarus or a documented alternative that accepts the source. Compare mapped
+outputs and state updates with an independently specified reference using
+M4. Use M7 and M14 where applicable. Record assumptions, tool versions,
+commands and counterexamples. A missing reference, skipped test, timeout
+or unknown result leaves the corresponding claim open.
+
+#### R12 — Synthesis coverage matrix
+
+[Runner and proof scope](../../synth-rs/benchmarks/r12/README.md) ·
+[Machine-readable inventory](../../synth-rs/benchmarks/r12/matrix.json)
+
+**Goal.** Make the remaining work measurable.
+
+**What to build.** Select a SystemVerilog edition and inventory its RTL
+constructs and combinations. Give each row a fixture, expected behavior,
+frontend, implementation milestone and explicit exclusions. Record separate
+results for elaboration, import, validation, lowering, mapping, simulation
+and proof.
+
+**Mental model.** A source file can elaborate successfully and still fail
+hardware inference.
+
+**Acceptance tests and evidence.** Reproduce the [R11 baseline](TypedRTL.md#reproduce).
+Include a passing sign cast, a packed field that fails import and an unsafe
+startup that fails proof. Make a deliberate regression fail CI. Keep
+unsupported and untested rows visible in the totals.
+
+**AI brief.** Build a machine-readable matrix and generate a readable
+report from actual runs. Identify the first failing stage for each gap.
+
+#### R13 — Multi-file compilation and preprocessing
+
+[Project fixture and evidence](../../synth-rs/benchmarks/r13/README.md) ·
+[CLI options](../../synth-rs/README.md#selecting-a-frontend)
+
+**Goal.** Compile an ordered SystemVerilog project through optional slang.
+
+**What to build.** Carry files, compilation-unit boundaries, include paths,
+defines, language mode and top selection through the CLI and FFI. Use
+slang's preprocessor. Preserve file identities, include chains and macro
+expansion locations in Rust diagnostics.
+
+**Mental model.** Source order and compilation-unit scope are build inputs.
+
+**Acceptance tests and evidence.** Compile a guarded header twice, vary a
+define that changes bus width and test macro isolation across units. Check
+nested includes, missing files, recursive includes and ambiguous tops.
+Rebuild from the recorded inputs and compare results.
+
+**AI brief.** Extend the single-buffer API while preserving ownership checks
+and existing single-file commands. Publish a reproducible project fixture.
+
+#### R14 — Packages, constants and specialization
+
+[Specialization traces and tests](../../synth-rs/benchmarks/r14/README.md) ·
+[CLI overrides](../../synth-rs/README.md#selecting-a-frontend)
+
+**Goal.** Resolve reusable definitions before allocating hardware.
+
+**What to build.** Import package-qualified names, explicit and wildcard
+imports, typedefs, value and type parameters, constant functions and array
+queries. Extend generate scopes and parameter overrides while preserving
+instance paths and elaboration limits.
+
+**Mental model.** Two instances of one module can have different types and
+different hardware.
+
+**Acceptance tests and evidence.** Instantiate a package-defined block at
+two widths. Check nested generate selection, a single-entry depth and
+a non-power-of-two depth. Diagnose ambiguous imports, dependency cycles,
+invalid overrides and runaway expansion.
+
+**AI brief.** Trace each specialized constant, type and generated binding
+to its source. Compare with explicitly expanded instances.
+
+#### R15 — Packed types and assignment patterns
+
+[Packet layout, proofs and simulations](../../synth-rs/benchmarks/r15/README.md) ·
+[Packed semantics](IR_SPEC.md#r15-packed-aggregates-and-integral-casts)
+
+**Goal.** Preserve exact bit layout through typed aggregate operations.
+
+**What to build.** Specify enums, packed structs, equal-width packed unions,
+multidimensional packed arrays, field reads and writes, explicit type casts
+and positional, named and default assignment patterns.
+
+**Mental model.** Layout determines which bits a field selects. Its type
+determines how an expression extends those bits.
+
+**Acceptance tests and evidence.** Round-trip a nested packet through a
+flat vector. Check both range directions, signed fields, union aliases and
+enum encodings. Reject incompatible widths, duplicate keys and conflicting
+overlapping drivers.
+
+**AI brief.** Publish the bit layout and prove field operations against
+handwritten slices, including a deliberately reversed field.
+
+#### R16 — Fixed arrays and indexed access
+
+[Array layout, cell counts and simulation](../../synth-rs/benchmarks/r16/README.md) ·
+[Bounds and lowering rules](IR_SPEC.md#r16-fixed-arrays-and-runtime-selectors)
+
+**Goal.** Lower fixed-size data structures with runtime selectors.
+
+**What to build.** Add multidimensional unpacked arrays, array ports,
+whole-array copies, dynamic bit writes and indexed part selects with
+constant widths. Specify bounds, offset normalization and write priority.
+Require proof of in-range access wherever the two-state result depends on it.
+
+**Mental model.** A runtime index becomes selection or write-enable logic.
+
+**Acceptance tests and evidence.** Exercise both ends of ascending and
+descending ranges, overlapping writes, signed indices and a depth of five.
+Compare guarded accesses with explicit muxes. Reject unsafe reads and
+variable-width slices.
+
+**AI brief.** Lower one dimension at a time and report generated cell
+counts. Keep memory candidates identifiable for R22.
+
+#### R17 — Expression and operator coverage
+
+[Implementation, limits and evidence](../../synth-rs/benchmarks/r17/README.md)
+
+**Goal.** Close expression gaps across the entire synthesis pipeline.
+
+**What to build.** Use R12 to prioritize missing casts, reductions,
+replication, streaming concatenations, shifts, comparisons and arithmetic.
+Specify intermediate widths, signedness, overflow and exceptional operands.
+Cover division, remainder and exponentiation with explicit resource limits.
+
+**Mental model.** An intermediate truncation can change every later result.
+
+**Acceptance tests and evidence.** Exhaust small mixed-width operands and
+check wider boundary vectors. Include shifts beyond the width, negative
+division, minimum signed values and possible zero divisors. Reject undefined
+or over-budget operations with a diagnostic.
+
+**AI brief.** Add one operator family per change. Trace it through constant
+evaluation, word lowering, bit blasting, emission, mapping and proof.
+
+#### R18 — Procedural control flow
+
+[Implementation, limits and evidence](../../synth-rs/benchmarks/r18/README.md)
+
+**Goal.** Preserve execution order in bounded procedural RTL.
+
+**What to build.** Extend block scopes, temporaries, bounded loops,
+`foreach`, `break`, `continue`, nested decisions and case variants.
+Define checks for `unique`, `unique0` and `priority` before exploiting
+any exclusivity or completeness assumptions.
+
+**Mental model.** Each path has its own current values and pending updates.
+
+**Acceptance tests and evidence.** Compare a priority encoder and a loop
+with early exit against expanded code. Test zero iterations, overlapping
+arms, missing matches, repeated writes and incomplete assignments.
+Reject loops without a proven finite elaboration bound.
+
+**AI brief.** Extend ordered process evaluation and demonstrate that an
+invalid decision qualifier cannot silently change optimized hardware.
+
+#### R19 — Synthesizable functions and tasks
+
+[Implementation, limits and evidence](../../synth-rs/benchmarks/r19/README.md)
+
+**Goal.** Reuse procedural logic without losing call semantics.
+
+**What to build.** Support automatic functions and zero-time tasks with
+local variables, early return and checked input, output and inout argument
+copying. Specify evaluation order, side effects and expansion limits.
+
+**Mental model.** Each automatic call owns its locals. Output arguments
+can update the caller when the call returns.
+
+**Acceptance tests and evidence.** Compare nested calls and repeated calls
+with expanded RTL. Exercise output copy-back and early returns. Diagnose
+ambiguous aliases, unsupported static state, timing controls and recursion
+without a proven bound.
+
+**AI brief.** Preserve call-site diagnostics and demonstrate independent
+locals across two calls in one process.
+
+#### R20 — Interfaces and modports
+
+[R20 evidence](../../synth-rs/benchmarks/r20/channels.sv) · [Compatibility and results](../../synth-rs/benchmarks/r26/compatibility.md)
+
+**Goal.** Connect reusable blocks through statically elaborated interfaces.
+
+**What to build.** Resolve parameterized interface instances, modport
+directions, arrays of interfaces and nested member paths. Flatten members
+with instance-qualified names and retain source-to-port correspondence.
+
+**Mental model.** A modport constrains access to the same underlying signals.
+
+**Acceptance tests and evidence.** Compare two ready/valid channels with
+a flat reference under stalls and reset. Reject illegal writes through
+input views, conflicting drivers and virtual interfaces.
+
+**AI brief.** Export resolved member bindings and validate ownership in
+Rust before flattening. Show a trace from each port back to its declaration.
+
+#### R21 — Module connectivity and primitives
+
+[R21 evidence](../../synth-rs/benchmarks/r21/wiring.sv) · [Compatibility and results](../../synth-rs/benchmarks/r26/compatibility.md)
+
+**Goal.** Elaborate common structural RTL without losing connectivity.
+
+**What to build.** Cover positional, named, implicit and wildcard bindings,
+instance arrays, explicit open outputs and supported single-driver gate
+primitives. Define width adaptation and net ownership at each boundary.
+
+**Mental model.** Each connection must resolve to a specific driver and load.
+
+**Acceptance tests and evidence.** Compare a generated gate array and a
+mixed-style hierarchy with explicit wiring. Test shadowed names, reversed
+ranges and open outputs. Reject dangling required inputs, implicit tie-offs,
+unsupported strengths and resolved buses.
+
+**AI brief.** Publish a connectivity map and verify each supported primitive
+against its truth table.
+
+#### R22 — ROM and RAM inference
+
+[R22 evidence](../../synth-rs/benchmarks/r22/store.sv) · [Compatibility and results](../../synth-rs/benchmarks/r26/compatibility.md)
+
+**Goal.** Extend M7 to realistic storage patterns.
+
+**What to build.** Add constant ROMs, reproducible initialization files,
+asynchronous and synchronous reads, byte enables and multiple ports in
+separate increments. Define read latency, write priority and same-address
+behavior for each admitted pattern. Bound standard-cell expansion.
+
+**Mental model.** Collision behavior is part of a memory's interface.
+
+**Acceptance tests and evidence.** Compare small memories with explicit
+register arrays. Cover masked writes, holds, read-first, write-first and
+no-change behavior. Exercise every port collision and reject ambiguous
+writes, malformed images and unsupported clock combinations.
+
+**AI brief.** Extend the memory miter per pattern and report address,
+lane and state correspondence. Apply M14 to any startup dependency.
+
+#### R23 — Sequential templates and clock domains
+
+[R23 evidence](../../synth-rs/benchmarks/r23/domains.sv) · [Compatibility and results](../../synth-rs/benchmarks/r26/compatibility.md)
+
+**Goal.** Expand register inference while preserving reset and clock identity.
+
+**What to build.** Cover additional enable, set, clear and reset priorities.
+Track independent explicit clocks through hierarchy. Define event schedules,
+simultaneous edges, asynchronous controls and per-domain startup assumptions
+before accepting designs with multiple clocks.
+
+**Mental model.** An inactive domain holds state unless an asynchronous
+control applies.
+
+**Acceptance tests and evidence.** Exercise each edge alone and coincident
+edges, reset assertion between edges and release in different orders.
+Compare next-state functions per event. Block ambiguous event controls,
+unproved startup and unsupported cell mappings.
+
+**AI brief.** Extend the sequential reference model and report the exact
+event assumptions. Keep physical clock-domain crossing safety outside the
+functional proof claim.
+
+#### R24 — Unknowns, wildcards and synthesis directives
+
+[R24 evidence](../../synth-rs/benchmarks/r24/decode.sv) · [Compatibility and results](../../synth-rs/benchmarks/r26/compatibility.md)
+
+**Goal.** Define when additional source constructs preserve a two-state
+hardware result.
+
+**What to build.** Distinguish wildcard masks from unknown data. Specify
+case matching, equality variants, unreachable branches, synthesis attributes
+and translation guards. Require explicit proof obligations for any discarded
+behavior. Track four-state simulation separately.
+
+**Mental model.** An unknown data bit and a pattern position excluded from
+comparison have different meanings.
+
+**Acceptance tests and evidence.** Exhaust masked decoders with overlapping
+patterns. Compare with a four-state simulator on unknown inputs and record
+the domain of agreement. Reject observable unknowns, unsupported directives
+and unproved don't-care assumptions.
+
+**AI brief.** Document the value model per construct and include a failing
+example where replacing an unknown with zero changes an output.
+
+#### R25 — External project qualification
+
+[R25 evidence](../../synth-rs/benchmarks/r25/README.md) · [Compatibility and results](../../synth-rs/benchmarks/r26/compatibility.md)
+
+**Goal.** Test feature combinations in unmodified, reusable SystemVerilog RTL.
+
+**What to build.** Pin redistributable projects covering a package-based
+datapath, interface-based interconnect, FIFO and processor subsystem. Record
+licenses, revisions, file lists, defines, tops, parameter sets, clocks,
+resets and target libraries.
+
+**Mental model.** A feature can pass in isolation and fail at a module boundary.
+
+**Acceptance tests and evidence.** Run clean builds, independent source
+simulation, mapped simulation and equivalence checks. Report per-design
+failures, resource usage, cell counts and proof scope. Reduce each new
+failure to a permanent regression and rerun the original project.
+
+**AI brief.** Publish reproducible commands and results for every selected
+configuration, including failures and any excluded configurations.
+
+#### R26 — Profile completion and release checks
+
+[R26 evidence](../../synth-rs/benchmarks/r26/README.md) · [Compatibility and results](../../synth-rs/benchmarks/r26/compatibility.md)
+
+**Goal.** Make the synthesis support claim independently reproducible.
+
+**What to build.** Version the R12 matrix, CLI examples and compatibility
+report. Link every supported row to its contract, fixtures and evidence.
+List frontend differences, resource ceilings and remaining exclusions.
+
+**Mental model.** A support claim applies to a named profile and its tested
+combinations.
+
+**Acceptance tests and evidence.** Require every in-profile row and required
+R25 configuration to pass from a clean checkout. Check both feature builds,
+negative diagnostics and all prior regressions. Fail the release check on
+missing evidence, newly skipped cases or unexplained scope reductions.
+
+**AI brief.** Audit the matrix against the original inventory. Publish
+coverage counts and open gaps, and assign follow-up milestones for excluded
+hardware models before expanding the profile.
+
+#### Follow-up milestones outside sv2-1.0
+
+- **R27** Expand interface expressions, bidirectional ports and resolved nets with explicit driver semantics.
+- **R28** Qualify RAM macros, independent port clocks and per-domain startup proofs.
+- **R29** Specify four-state observability, remaining directives, strengths and timing models.
+- **R30** Qualify a complete processor core and additional target libraries, including the missing register cells.
+
 ## 6. Rust architecture and crate responsibilities
 
 Only the workspace location (`synth-rs/Cargo.toml`), crate names, and binary
@@ -1277,10 +1646,11 @@ slang, egg, and open-flow docs as research enrichment.
 The teaching synthesizer is deliberately bounded. It must not pretend to be a
 production signoff flow.
 
-- **No full SystemVerilog.** No classes, interfaces, virtual methods, dynamic
-  types, real/string synthesis, full preprocessor/token pasting, most
-  assertions/coverage constructs, and no modular elaboration beyond the
-  approved subset. Unsupported syntax is an error.
+- **Current language scope.** [R0–R11](TypedRTL.md) define the tested subset.
+  The [planned roadmap](#systemverilog-synthesis-roadmap) expands it to
+  include static interfaces, preprocessing and reusable RTL. Classes,
+  virtual interfaces, dynamic testbench objects and runtime real or string
+  operations remain outside the target. Diagnose unsupported constructs.
 - **No behavioral testbench synthesis.** Testbenches, delays, file I/O,
   `initial` test scaffolding, and verification constructs stay in `tb/`.
 - **No latches, tri-states, `inout`, or implicit tie-offs.** Incomplete

@@ -17,7 +17,7 @@ struct Update {
 }
 type Updates = BTreeMap<SignalId, Update>;
 
-fn unparen<'a>(mut expr: &'a Expr<'a>) -> &'a Expr<'a> {
+pub(crate) fn unparen<'a>(mut expr: &'a Expr<'a>) -> &'a Expr<'a> {
     while let E::Paren(inner) = &expr.kind {
         expr = inner;
     }
@@ -325,6 +325,26 @@ impl Lower {
         }
     }
 
+    // Keep expression plans and assignment temporaries off the recursive
+    // scheduling stack. The deepest process can also be in the last instance.
+    fn schedule_write(
+        &mut self,
+        lhs: &Expr<'_>,
+        rhs: &Expr<'_>,
+        updates: &mut Updates,
+    ) -> Result<()> {
+        for (target, data) in self.assign(lhs, rhs, &Env::new(), true)? {
+            updates.insert(target.id, Update { data, enable: None });
+        }
+        Ok(())
+    }
+
+    fn scheduled_condition(&mut self, condition: &Expr<'_>) -> Result<Value> {
+        let test = self.scope.analyze(condition, None)?;
+        let v = self.expression(&test, &Env::new())?;
+        self.truth(v, &condition.span)
+    }
+
     fn schedule(&mut self, stmt: &Stmt<'_>, updates: &mut Updates) -> Result<()> {
         match &stmt.kind {
             S::Block(body) => {
@@ -335,27 +355,23 @@ impl Lower {
             S::Assign {
                 lhs,
                 rhs,
-                nonblocking,
+                nonblocking: true,
+            } => self.schedule_write(lhs, rhs, updates)?,
+            S::Assign {
+                nonblocking: false, ..
             } => {
-                if !nonblocking {
-                    return Err(Error::at(
-                        "E_STATE",
-                        &stmt.span,
-                        "clocked processes require nonblocking assignments",
-                    ));
-                }
-                for (target, data) in self.assign(lhs, rhs, &Env::new(), true)? {
-                    updates.insert(target.id, Update { data, enable: None });
-                }
+                return Err(Error::at(
+                    "E_STATE",
+                    &stmt.span,
+                    "clocked processes require nonblocking assignments",
+                ))
             }
             S::If {
                 condition,
                 then_branch,
                 else_branch,
             } => {
-                let test = self.scope.analyze(condition, None)?;
-                let v = self.expression(&test, &Env::new())?;
-                let sel = self.truth(v, &condition.span)?;
+                let sel = self.scheduled_condition(condition)?;
                 let mut yes = updates.clone();
                 self.schedule(then_branch, &mut yes)?;
                 if let Some(no) = else_branch {

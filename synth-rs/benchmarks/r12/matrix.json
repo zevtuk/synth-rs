@@ -1,0 +1,384 @@
+{
+  "edition": "IEEE 1800-2017",
+  "rows": [
+    {
+      "id": "accumulator",
+      "feature": "Arithmetic with enable and asynchronous reset",
+      "milestone": "R23",
+      "fixture": "r11:accumulator",
+      "expected": "mapping:E_MAP",
+      "excludes": "Other widths and parameterizations"
+    },
+    {
+      "id": "ports",
+      "feature": "Parameterized instances, packed dimensions and port resizing",
+      "milestone": "R12",
+      "fixture": "r11:ports",
+      "expected": "pass",
+      "excludes": "Other widths and parameterizations"
+    },
+    {
+      "id": "lanes",
+      "feature": "Static part writes and bounded loops",
+      "milestone": "R12",
+      "fixture": "r11:lanes",
+      "expected": "pass",
+      "excludes": "Other widths and parameterizations"
+    },
+    {
+      "id": "ordering",
+      "feature": "Blocking order, nonblocking swaps and event order",
+      "milestone": "R23",
+      "fixture": "r11:ordering",
+      "expected": "mapping:E_MAP",
+      "excludes": "Other widths and parameterizations"
+    },
+    {
+      "id": "comb",
+      "feature": "Combinational expressions and branches",
+      "milestone": "R12",
+      "fixture": "r11:comb",
+      "expected": "pass",
+      "excludes": "Other widths and parameterizations"
+    },
+    {
+      "id": "bank",
+      "feature": "Register bank and state correspondence",
+      "milestone": "R23",
+      "fixture": "r11:bank",
+      "expected": "mapping:E_MAP",
+      "excludes": "Other widths and parameterizations"
+    },
+    {
+      "id": "memory",
+      "feature": "Read-first RAM collisions",
+      "milestone": "R12",
+      "fixture": "r11:memory",
+      "expected": "pass",
+      "excludes": "Other widths and parameterizations"
+    },
+    {
+      "id": "startup",
+      "feature": "Initialized state under first-edge reset",
+      "milestone": "R12",
+      "fixture": "r11:startup",
+      "expected": "pass",
+      "excludes": "Other widths and parameterizations",
+      "reset": "rst high"
+    },
+    {
+      "id": "casts",
+      "feature": "Sign casts and expression sizing",
+      "milestone": "R12",
+      "fixture": "r11:casts",
+      "expected": "pass",
+      "excludes": "Other widths and parameterizations"
+    },
+    {
+      "id": "arbiter",
+      "feature": "External arbiter under reset",
+      "milestone": "R12",
+      "fixture": "r11:arbiter",
+      "expected": "pass",
+      "excludes": "Other widths and parameterizations",
+      "reset": "rst high"
+    },
+    {
+      "id": "uart_tx",
+      "feature": "External UART under reset",
+      "milestone": "R12",
+      "fixture": "r11:uart_tx",
+      "expected": "pass",
+      "excludes": "Other widths and parameterizations",
+      "reset": "rst high"
+    },
+    {
+      "id": "unsafe_start",
+      "feature": "Observable unreset state must fail proof",
+      "milestone": "R12",
+      "fixture": "module probe(input clk,rst,d,output y); reg q=1,r=1; always @(posedge clk) if(rst) q<=0; else begin q<=d; r<=d; end assign y=q^r; endmodule",
+      "expected": {
+        "native": "proof:E_EQUIV",
+        "slang": "proof:E_EQUIV"
+      },
+      "excludes": "Other reset polarities",
+      "reset": "rst high"
+    },
+    {
+      "id": "macro",
+      "feature": "Macro expansion in continuous assignment",
+      "milestone": "R13",
+      "fixture": "`define INV(x) (~(x))\nmodule probe(input a,output y); assign y=`INV(a); endmodule",
+      "expected": {
+        "native": "elaboration:E_UNSUPPORTED",
+        "slang": "pass"
+      },
+      "excludes": "Includes and compilation units"
+    },
+    {
+      "id": "package",
+      "feature": "Imported package type",
+      "milestone": "R14",
+      "fixture": "package p; typedef logic [1:0] word_t; endpackage\nmodule probe(input p::word_t a,output y); assign y=a[0]; endmodule",
+      "expected": {
+        "native": "elaboration:E_UNSUPPORTED",
+        "slang": "pass"
+      },
+      "excludes": "Wildcard imports and type overrides"
+    },
+    {
+      "id": "packed_field",
+      "feature": "Read packed struct member",
+      "milestone": "R15",
+      "fixture": "module probe(input logic [1:0] a,output y); typedef struct packed {logic hi,lo;} pair_t; pair_t v; assign v=a; assign y=v.hi; endmodule",
+      "expected": {
+        "native": "elaboration:E_UNSUPPORTED",
+        "slang": "pass"
+      },
+      "excludes": "Unions and assignment patterns"
+    },
+    {
+      "id": "index_write",
+      "feature": "Dynamic bit write after default",
+      "milestone": "R16",
+      "fixture": "module probe(input a,i,output logic [1:0] y); always_comb begin y=0; y[i]=a; end endmodule",
+      "expected": {
+        "native": "elaboration:E_UNSUPPORTED",
+        "slang": "pass"
+      },
+      "excludes": "Out-of-range indices"
+    },
+    {
+      "id": "divide",
+      "feature": "Unsigned division by three",
+      "milestone": "R17",
+      "fixture": "module probe(input [3:0] a,output [3:0] y); assign y=a/4'd3; endmodule",
+      "expected": {
+        "native": "elaboration:E_UNSUPPORTED",
+        "slang": "pass"
+      },
+      "excludes": "Zero divisor and signed division"
+    },
+    {
+      "id": "early_exit",
+      "feature": "Loop with break",
+      "milestone": "R18",
+      "fixture": "module probe(input [1:0] a,output logic y); always_comb begin y=0; for(int i=0;i<2;i++) if(a[i]) begin y=1; break; end end endmodule",
+      "expected": {
+        "native": "elaboration:E_UNSUPPORTED",
+        "slang": "pass"
+      },
+      "excludes": "Continue and unbounded loops"
+    },
+    {
+      "id": "function",
+      "feature": "Automatic function call",
+      "milestone": "R19",
+      "fixture": "module probe(input a,output y); function automatic logic inv(input logic d); return ~d; endfunction assign y=inv(a); endmodule",
+      "expected": {
+        "native": "elaboration:E_UNSUPPORTED",
+        "slang": "pass"
+      },
+      "excludes": "Tasks and recursive calls"
+    },
+    {
+      "id": "interface",
+      "feature": "Interface member wiring",
+      "milestone": "R20",
+      "fixture": "interface bus; logic d; endinterface\nmodule probe(input a,output y); bus b(); assign b.d=a; assign y=b.d; endmodule",
+      "expected": {
+        "native": "elaboration:E_UNSUPPORTED",
+        "slang": "pass"
+      },
+      "excludes": "Modports and interface arrays"
+    },
+    {
+      "id": "gate",
+      "feature": "Single-driver gate primitive",
+      "milestone": "R21",
+      "fixture": "module probe(input a,output y); not u(y,a); endmodule",
+      "expected": {
+        "native": "elaboration:E_UNSUPPORTED",
+        "slang": "pass"
+      },
+      "excludes": "Strengths and resolved nets"
+    },
+    {
+      "id": "async_ram",
+      "feature": "Asynchronous read after synchronous write",
+      "milestone": "R22",
+      "fixture": "module probe(input clk,a,d,output y); logic mem[0:1]; always_ff @(posedge clk) mem[a]<=d; assign y=mem[a]; endmodule",
+      "expected": {
+        "native": "lowering:E_MEMORY",
+        "slang": "pass"
+      },
+      "excludes": "Multiple ports and byte masks"
+    },
+    {
+      "id": "dual_edge",
+      "feature": "Ambiguous clock control must be rejected",
+      "milestone": "R23",
+      "fixture": "module probe(input a,b,d,output logic y); always @(posedge a or posedge b) y<=d; endmodule",
+      "expected": {
+        "native": "elaboration:E_UNSUPPORTED",
+        "slang": "lowering:E_RESET"
+      },
+      "excludes": "Independent clock domains"
+    },
+    {
+      "id": "wildcard",
+      "feature": "Masked case selection",
+      "milestone": "R24",
+      "fixture": "module probe(input [1:0] a,output logic y); always_comb casez(a) 2'b1?: y=1; default: y=0; endcase endmodule",
+      "expected": {
+        "native": "elaboration:E_UNSUPPORTED",
+        "slang": "pass"
+      },
+      "excludes": "Observable unknown data"
+    },
+    {
+      "id": "units",
+      "feature": "Ordered files, nested includes, guards and macro definitions",
+      "milestone": "R13",
+      "fixture": "r13:project",
+      "expected": {
+        "native": "elaboration:E_UNSUPPORTED",
+        "slang": "pass"
+      },
+      "excludes": "Arbitrary groups of compilation units"
+    },
+    {
+      "id": "specialize",
+      "feature": "Type overrides, constant functions and nested generate with package imports",
+      "milestone": "R14",
+      "fixture": "r14:project",
+      "expected": {
+        "native": "elaboration:E_UNSUPPORTED",
+        "slang": "pass"
+      },
+      "excludes": "Runtime functions, aggregate types and noninteger CLI overrides"
+    },
+    {
+      "id": "aggregate",
+      "feature": "Enum, packed union and nested assignment patterns",
+      "milestone": "R15",
+      "fixture": "r15:packet",
+      "expected": {
+        "native": "elaboration:E_UNSUPPORTED",
+        "slang": "pass"
+      },
+      "excludes": "Unpacked, tagged and soft unions, runtime field indices"
+    },
+    {
+      "id": "array_port",
+      "feature": "Unpacked array ports with variable indexed part selects",
+      "milestone": "R16",
+      "fixture": "r16:arrays",
+      "expected": {
+        "native": "elaboration:E_UNSUPPORTED",
+        "slang": "pass"
+      },
+      "excludes": "Dynamic arrays, variable-width slices and unproved indices"
+    },
+    {
+      "id": "operators",
+      "feature": "Streaming concatenation, signed remainder and variable shifts",
+      "milestone": "R17",
+      "fixture": "r17:operators",
+      "expected": {
+        "native": "elaboration:E_UNSUPPORTED",
+        "slang": "pass"
+      },
+      "excludes": "Unguarded divisors and negative powers"
+    },
+    {
+      "id": "decisions",
+      "feature": "Unique and priority decisions inside foreach loops",
+      "milestone": "R18",
+      "fixture": "r18:control",
+      "expected": {
+        "native": "elaboration:E_UNSUPPORTED",
+        "slang": "pass"
+      },
+      "excludes": "Wildcard masks and dynamic loop bounds"
+    },
+    {
+      "id": "task",
+      "feature": "Automatic task output copy-back and nested calls",
+      "milestone": "R19",
+      "fixture": "r19:calls",
+      "expected": {
+        "native": "elaboration:E_UNSUPPORTED",
+        "slang": "pass"
+      },
+      "excludes": "Recursive calls, ref arguments and timed tasks"
+    },
+    {
+      "id": "modport",
+      "feature": "Modport directions on interface arrays",
+      "milestone": "R20",
+      "fixture": "r20:channels",
+      "expected": {
+        "native": "elaboration:E_UNSUPPORTED",
+        "slang": "pass"
+      },
+      "excludes": "Virtual interfaces and unresolved views"
+    },
+    {
+      "id": "bindings",
+      "feature": "Wildcard connections and instance arrays",
+      "milestone": "R21",
+      "fixture": "r21:wiring",
+      "expected": {
+        "native": "elaboration:E_UNSUPPORTED",
+        "slang": "pass"
+      },
+      "excludes": "Strengths, switches and resolved buses"
+    },
+    {
+      "id": "masked_ram",
+      "feature": "Multiport memory with byte enables and same-address collisions",
+      "milestone": "R22",
+      "fixture": "r22:store",
+      "expected": {
+        "native": "lowering:E_MEMORY",
+        "slang": "pass"
+      },
+      "excludes": "Cross-clock writes and memories over 4096 bits"
+    },
+    {
+      "id": "domains",
+      "feature": "Independent clocks, coincident edges and asynchronous release",
+      "milestone": "R23",
+      "fixture": "r23:domains",
+      "expected": {
+        "native": "pass",
+        "slang": "pass"
+      },
+      "excludes": "Timing, metastability and unproved startup"
+    },
+    {
+      "id": "directives",
+      "feature": "Translation guards and synthesis attributes with unknown data",
+      "milestone": "R24",
+      "fixture": "r24:decode",
+      "expected": {
+        "native": "elaboration:E_UNSUPPORTED",
+        "slang": "pass"
+      },
+      "excludes": "Observable X/Z data and synthesis assumptions"
+    },
+    {
+      "id": "subsystem",
+      "feature": "Integrated processor subsystem with bus interfaces and memory",
+      "milestone": "R25",
+      "fixture": "r25:subsystem",
+      "expected": {
+        "native": "elaboration:E_SYNTAX",
+        "slang": "pass"
+      },
+      "excludes": "Full processor core and unpinned configurations"
+    }
+  ],
+  "profile": "sv2-1.0"
+}

@@ -69,7 +69,7 @@ impl Import {
         let ty = self.d.add_packed(1, false, &[], s)?;
         self.d.add_expr(ty, X::Unary(U::RedOr, v), s)
     }
-    fn layout(&mut self, n: &Node) -> Result<(Layout, Option<u32>)> {
+    pub(super) fn layout(&mut self, n: &Node) -> Result<(Layout, Option<u32>)> {
         let a = &n.children;
         let base = &a[0];
         let (l, r) = base
@@ -112,6 +112,20 @@ impl Import {
         };
         Ok((element, id, self.expr(&a[1])?))
     }
+    // A field lvalue is an unsigned physical window. Slang has already
+    // sized the RHS for the declared field before we discard the sign.
+    pub(super) fn assignment_value(&mut self, target: LvalueId, rhs: &Node) -> Result<ExprId> {
+        let value = self.expr(rhs)?;
+        let dst = self.d.lvalue(target)?;
+        if matches!(dst.kind, Target::Slice { .. }) && rhs.signed {
+            let step = Step {
+                op: Conversion::Reinterpret,
+                result: dst.ty,
+            };
+            return self.d.convert(value, &[step], dst.span);
+        }
+        Ok(value)
+    }
     pub(super) fn target(&mut self, n: &Node) -> Result<LvalueId> {
         let s = self.span(n)?;
         let a = &n.children;
@@ -120,16 +134,18 @@ impl Import {
                 let sig = self.signal(n)?;
                 (self.d.signal(sig)?.ty, Target::Signal(sig))
             }
-            "index" if a[0].array => {
+            "index" if a[0].unpacked != 0 => {
                 let (ty, array, index) = self.element(n)?;
                 (ty, Target::Element { array, index })
             }
-            "index" | "range" => {
-                let (_, Some(offset)) = self.layout(n)? else {
-                    return Err(self.unsupported(n));
+            "field" | "index" | "range" => {
+                let offset = if n.tag == "field" {
+                    n.field_offset
+                } else {
+                    self.layout(n)?.1.ok_or_else(|| self.unsupported(n))?
                 };
                 (
-                    self.ty(n, s)?,
+                    self.d.add_packed(n.width, false, &[], s)?,
                     Target::Slice {
                         base: self.target(&a[0])?,
                         offset,
@@ -152,12 +168,20 @@ impl Import {
             let id = self.signal(n)?;
             return self.d.add_expr(self.d.signal(id)?.ty, X::Read(id), s);
         }
-        if n.tag == "index" && a[0].array {
+        if n.tag == "index" && a[0].unpacked != 0 {
             let (ty, array, index) = self.element(n)?;
             return self.d.add_expr(ty, X::Element { array, index }, s);
         }
         let ty = self.ty(n, s)?;
         let kind = match n.tag.as_str() {
+            "function" => return self.function(n),
+            "function_out" => {
+                let mut err = self.unsupported(n);
+                err.message =
+                    "writable function arguments require a direct blocking assignment".into();
+                return Err(err);
+            }
+            "wild" => self.wildcard(n, s)?,
             "bits" => X::Bits(self.d.add_constant(ty, &n.text, s)?),
             "cast" => {
                 let input = self.expr(&a[0])?;
@@ -172,18 +196,37 @@ impl Import {
             }
             "convert" => {
                 let base = self.expr(&a[0])?;
-                let steps = self.steps(self.d.expr(base)?.ty, ty, n.text == "Propagated", s)?;
+                let mut steps = self.steps(self.d.expr(base)?.ty, ty, n.text == "Propagated", s)?;
+                // A cast may change only the indexing direction or dimensions.
+                if (n.text == "Explicit" || n.ranges != a[0].ranges)
+                    && steps.last().is_none_or(|step| step.result != ty)
+                {
+                    steps.push(Step {
+                        op: Conversion::Reinterpret,
+                        result: ty,
+                    });
+                }
                 return self.d.convert(base, &steps, s);
             }
-            "concat" => X::Concat(a.iter().map(|p| self.expr(p)).collect::<Result<_>>()?),
+            "field" => X::Slice {
+                base: self.expr(&a[0])?,
+                offset: n.field_offset,
+                width: n.width,
+            },
+            "pattern" | "concat" => {
+                X::Concat(a.iter().map(|p| self.expr(p)).collect::<Result<_>>()?)
+            }
             "repeat" if a[0].width > 0 => {
                 X::Concat(vec![self.expr(&a[0])?; (n.width / a[0].width) as usize])
             }
-            "choose" => X::Choose {
-                test: self.truth(&a[0])?,
-                when_true: self.expr(&a[1])?,
-                when_false: self.expr(&a[2])?,
-            },
+            "choose" => {
+                let test = self.truth(&a[0])?;
+                X::Choose {
+                    test,
+                    when_true: self.branch(test, true, |i| i.expr(&a[1]))?,
+                    when_false: self.branch(test, false, |i| i.expr(&a[2]))?,
+                }
+            }
             "unary" => {
                 let op = match n.text.as_str() {
                     "Plus" => U::Copy,
@@ -200,6 +243,10 @@ impl Import {
                 };
                 X::Unary(op, self.expr(&a[0])?)
             }
+            "stream" | "stream_cast" => return self.stream(n, ty, s),
+            "binary" if matches!(n.text.as_str(), "Divide" | "Mod" | "Power") => {
+                return self.arithmetic(n, ty, s);
+            }
             "binary" => self.binary(n, s)?,
             "index" | "range" => {
                 let base = self.expr(&a[0])?;
@@ -210,15 +257,26 @@ impl Import {
                         offset,
                         width: n.width,
                     },
-                    None => X::Select {
-                        base,
-                        index: self.expr(&a[1])?,
-                        layout,
-                    },
+                    None => {
+                        let index = self.expr(&a[1])?;
+                        return self.select(base, index, layout, ty, s);
+                    }
                 }
             }
             _ => return Err(self.unsupported(n)),
         };
+        if n.signed && matches!(kind, X::Slice { .. } | X::Select { .. } | X::Concat(_)) {
+            let raw = self.d.add_packed(n.width, false, &[], s)?;
+            let bits = self.d.add_expr(raw, kind, s)?;
+            return self.d.convert(
+                bits,
+                &[Step {
+                    op: Conversion::Reinterpret,
+                    result: ty,
+                }],
+                s,
+            );
+        }
         self.d.add_expr(ty, kind, s)
     }
     fn binary(&mut self, n: &Node, s: SpanId) -> Result<X> {
@@ -247,8 +305,8 @@ impl Import {
             other => {
                 return Ok(X::Compare(
                     match other {
-                        "Equality" => C::Eq,
-                        "Inequality" => C::Ne,
+                        "Equality" | "CaseEquality" => C::Eq,
+                        "Inequality" | "CaseInequality" => C::Ne,
                         "GreaterThan" => C::Gt,
                         "GreaterThanEqual" => C::Ge,
                         "LessThan" => C::Lt,

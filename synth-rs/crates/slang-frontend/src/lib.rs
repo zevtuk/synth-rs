@@ -1,31 +1,65 @@
 //! Import one elaborated slang top. All hardware inference is in rtl-lower.
 #![forbid(unsafe_code)]
 #![cfg(feature = "slang")]
+mod arrays;
+mod calls;
+mod connectivity;
+mod control;
 mod expression;
+mod index;
+mod operators;
+mod profile;
 use rtl_ir::{StmtKind as S, *};
 use slang_sys::Node;
-use std::collections::HashMap;
+pub use slang_sys::Options;
+use std::collections::{HashMap, HashSet};
 type Result<T> = std::result::Result<T, IrError>;
 
 /// Compile one buffer. An empty top requests a unique inferred root.
 /// Foreign storage is released before returning the builder.
 /// Call Design::finish to validate.
 pub fn typed_rtl(path: &str, source: &str, top: &str) -> Result<Design> {
+    project(&[(path, source)], top, &Options::default())
+}
+
+/// Import ordered sources with per-command compilation options.
+pub fn project(sources: &[(&str, &str)], top: &str, options: &Options<'_>) -> Result<Design> {
     let mut d = Design::new()?;
-    let file = d.add_file(path, source.as_bytes())?;
+    let clean = sources
+        .iter()
+        .map(|(path, text)| profile::guards(path, text))
+        .collect::<Result<Vec<_>>>()?;
+    let buffers = sources
+        .iter()
+        .zip(&clean)
+        .map(|((path, _), src)| (*path, src.as_str()))
+        .collect::<Vec<_>>();
+    let compilation =
+        slang_sys::compile_project(&buffers, top, options).map_err(|msg| IrError {
+            code: "E_UNSUPPORTED",
+            layer: "slang",
+            message: msg.into(),
+            notes: vec![],
+            span: None,
+        })?;
+    let files = compilation
+        .files
+        .iter()
+        .map(|(path, text)| d.add_file(path, text))
+        .collect::<Result<Vec<_>>>()?;
     let mut import = Import {
         d,
-        file,
+        files,
         signals: HashMap::new(),
+        inputs: HashSet::new(),
+        guards: Vec::new(),
+        nonzero: Vec::new(),
+        loops: vec![],
+        calls: calls::Context::default(),
+        expansions: 0,
     };
-    let start = import.d.add_span(file, 0, 0)?;
-    let root = slang_sys::compile(source, top).map_err(|msg| IrError {
-        code: "E_UNSUPPORTED",
-        layer: "slang",
-        message: msg.into(),
-        notes: vec![],
-        span: import.d.span(start).ok().cloned(),
-    })?;
+    let start = import.d.add_span(import.files[0], 0, 0)?;
+    let mut root = compilation.root;
     if root.tag != "instance" {
         let mut err = import.unsupported(&root);
         err.message = root.text;
@@ -40,18 +74,34 @@ pub fn typed_rtl(path: &str, source: &str, top: &str) -> Result<Design> {
         }
         return Err(err);
     }
+    import.interfaces(&mut root)?;
+    import.images(&mut root, &compilation.files)?;
+    import.normalize_arrays(&mut root)?;
     import.instance(&root, None, "")?;
     Ok(import.d)
 }
 struct Import {
     d: Design,
-    file: FileId,
+    files: Vec<FileId>,
     // Only during import. All downstream reads use checked IDs.
     signals: HashMap<String, SignalId>,
+    inputs: HashSet<SignalId>,
+    guards: Vec<(SignalId, i128, i128)>,
+    nonzero: Vec<SignalId>,
+    loops: Vec<control::Flags>,
+    calls: calls::Context,
+    expansions: usize,
 }
 impl Import {
     fn span(&mut self, n: &Node) -> Result<SpanId> {
-        self.d.add_span(self.file, n.start, n.end)
+        let file = self.files.get(n.file).copied().ok_or_else(|| IrError {
+            code: "E_SPAN",
+            layer: "slang",
+            message: "invalid source file index".into(),
+            notes: vec![],
+            span: None,
+        })?;
+        self.d.add_span(file, n.start, n.end)
     }
     fn unsupported(&mut self, n: &Node) -> IrError {
         let span = self.span(n).and_then(|s| self.d.span(s).cloned()).ok();
@@ -80,8 +130,8 @@ impl Import {
             .collect();
         let el = self
             .d
-            .add_packed(n.width, n.signed, &dims[usize::from(n.array)..], s)?;
-        if n.array {
+            .add_packed(n.width, n.signed, &dims[n.unpacked..], s)?;
+        if n.unpacked != 0 {
             self.d.add_array(el, dims[0], s)
         } else {
             Ok(el)
@@ -128,6 +178,7 @@ impl Import {
             let span = self.span(p)?;
             let signal = self.signal(p)?;
             let direction = if p.tag == "in" {
+                self.inputs.insert(signal);
                 PortDirection::Input
             } else {
                 PortDirection::Output
@@ -146,7 +197,7 @@ impl Import {
                 let actual = &p.children[0];
                 let span = self.span(actual)?;
                 let connection = if direction == PortDirection::Input {
-                    Connection::Input(self.expr(actual)?)
+                    Connection::Input(self.external_expr(parent, actual, None)?)
                 } else {
                     let target = self.target(actual)?;
                     let conversions = self.steps(
@@ -174,6 +225,7 @@ impl Import {
             let span = self.span(m)?;
             match m.tag.as_str() {
                 "instance" => self.instance(m, Some(owner), &path)?,
+                "gate" => self.gate(owner, m, span)?,
                 "process" => self.process(owner, m, span)?,
                 "assign" | "net" if !m.children.is_empty() => {
                     let (target, rhs) = if m.tag == "net" {
@@ -186,7 +238,7 @@ impl Import {
                     } else {
                         (self.target(&m.children[0])?, &m.children[1])
                     };
-                    let value = self.expr(rhs)?;
+                    let value = self.external_expr(owner, rhs, Some(target))?;
                     self.d.add_continuous(
                         owner,
                         Continuous {
@@ -228,7 +280,9 @@ impl Import {
                 signal: self.signal(a)?,
             });
         }
+        self.calls.owner = Some(owner);
         let body = self.statement(owner, body)?;
+        self.calls.owner = None;
         self.d.add_process(Process {
             owner,
             kind,
@@ -238,40 +292,59 @@ impl Import {
         })?;
         Ok(())
     }
-    fn statement(&mut self, owner: InstanceId, n: &Node) -> Result<StmtId> {
+    fn statement_inner(&mut self, owner: InstanceId, n: &Node) -> Result<StmtId> {
         let span = self.span(n)?;
         let a = &n.children;
         let kind = match n.tag.as_str() {
             "empty" => S::Empty,
-            "block" => S::Block(
-                a.iter()
-                    .map(|b| self.statement(owner, b))
-                    .collect::<Result<_>>()?,
-            ),
-            "assign" | "nba" => S::Assign {
-                target: self.target(&a[0])?,
-                value: self.expr(&a[1])?,
-                kind: if n.tag == "nba" {
+            "task" => return self.call(owner, n, None).map(|(body, _)| body),
+            "return" => return self.return_stmt(owner, n, span),
+            "block" => return self.sequence(owner, a, span),
+            "loop" => return self.unroll(owner, n, span),
+            "break" | "continue" => return self.jump(owner, n, span),
+            "local" => return self.local(owner, n, span),
+            "assign" | "nba" => {
+                let kind = if n.tag == "nba" {
                     AssignmentKind::Nonblocking
                 } else {
                     AssignmentKind::Blocking
-                },
-            },
-            "if" => S::If {
-                test: self.truth(&a[0])?,
-                then_stmt: self.statement(owner, &a[1])?,
-                otherwise: a.get(2).map(|b| self.statement(owner, b)).transpose()?,
-            },
+                };
+                if kind == AssignmentKind::Blocking && a[1].tag == "function_out" {
+                    let target = self.target(&a[0])?;
+                    return self.call(owner, &a[1], Some(target)).map(|(body, _)| body);
+                }
+                if let Some(stmt) = self.indexed_write(owner, &a[0], &a[1], kind, span)? {
+                    return Ok(stmt);
+                }
+                let target = self.target(&a[0])?;
+                S::Assign {
+                    target,
+                    value: self.assignment_value(target, &a[1])?,
+                    kind,
+                }
+            }
+            "if" => {
+                self.check_if(n)?;
+                let test = self.truth(&a[0])?;
+                S::If {
+                    test,
+                    then_stmt: self.branch(test, true, |i| i.statement(owner, &a[1]))?,
+                    otherwise: a
+                        .get(2)
+                        .map(|b| self.branch(test, false, |i| i.statement(owner, b)))
+                        .transpose()?,
+                }
+            }
             "case" => {
                 let selector = self.expr(&a[0])?;
                 let mut default = None;
                 let mut arms = vec![];
                 for group in &a[1..] {
                     if group.tag == "arm" {
-                        let patterns = group.children[1..]
-                            .iter()
-                            .map(|p| self.expr(p))
-                            .collect::<Result<_>>()?;
+                        let mut patterns = vec![];
+                        for label in &group.children[1..] {
+                            self.case_label(selector, label, &mut patterns)?;
+                        }
                         arms.push(Arm {
                             patterns,
                             span: self.span(group)?,
@@ -281,6 +354,7 @@ impl Import {
                         default = Some(self.statement(owner, group)?);
                     }
                 }
+                self.check_case(n, selector, &arms, default.is_some())?;
                 S::Case {
                     selector,
                     default,

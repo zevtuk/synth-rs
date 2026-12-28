@@ -56,7 +56,7 @@ impl Producer<'_> {
                     });
                     Ok(())
                 };
-                let E::Ident(name) = sensitivity.kind else {
+                let E::Ident(name) = crate::sequential::unparen(sensitivity).kind else {
                     return Err(error(
                         "E_CLOCK",
                         &sensitivity.span,

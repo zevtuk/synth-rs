@@ -1,0 +1,498 @@
+channels.clk, Input, s0, benchmarks/r20/channels.sv:17:23
+channels.rst, Input, s1, benchmarks/r20/channels.sv:17:27
+channels.d, Input, s2, benchmarks/r20/channels.sv:17:43
+channels.valid, Input, s3, benchmarks/r20/channels.sv:17:57
+channels.stall, Input, s4, benchmarks/r20/channels.sv:17:63
+channels.ready, Output, s5, benchmarks/r20/channels.sv:17:82
+channels.q, Output, s6, benchmarks/r20/channels.sv:17:101
+channels.u.clk, Input, s13, benchmarks/r20/channels.sv:6:19
+channels.u.rst, Input, s14, benchmarks/r20/channels.sv:6:23
+channels.u.stall, Input, s15, benchmarks/r20/channels.sv:6:39
+channels.u.q, Output, s16, benchmarks/r20/channels.sv:6:87
+channels.u.$interface$channels.link[0].data, Input, s19, benchmarks/r20/channels.sv:4:24
+channels.u.$interface$channels.link[0].ready, Output, s20, benchmarks/r20/channels.sv:4:42
+channels.u.$interface$channels.link[0].valid, Input, s21, benchmarks/r20/channels.sv:4:29
+channels.u.$interface$channels.link[1].data, Input, s22, benchmarks/r20/channels.sv:4:24
+channels.u.$interface$channels.link[1].ready, Output, s23, benchmarks/r20/channels.sv:4:42
+channels.u.$interface$channels.link[1].valid, Input, s24, benchmarks/r20/channels.sv:4:29
+typed-rtl top=i0
+t0 = u1
+t1 = u1
+t2 = u4 [3:0]
+t3 = u2 [1:0]
+t4 = u2 [1:0]
+t5 = u2 [1:0]
+t6 = u4 [3:0]
+t7 = u2 [1:0]
+t8 = u1
+t9 = u1
+t10 = u2 [1:0]
+t11 = u1
+t12 = u1
+t13 = u1
+t14 = u2 [1:0]
+t15 = u1
+t16 = u1
+t17 = u2 [3:2]
+t18 = u1
+t19 = u1
+t20 = u1
+t21 = u2 [1:0]
+t22 = u4 [3:0]
+t23 = u2 [1:0]
+t24 = u2 [1:0]
+t25 = u2 [1:0]
+t26 = u1
+t27 = u1
+t28 = u2 [1:0]
+t29 = u1
+t30 = u1
+t31 = u1
+t32 = u1
+t33 = u2
+t34 = u2 [1:0]
+t35 = u1
+t36 = u1
+t37 = u1
+t38 = u2
+t39 = u2 [1:0]
+t40 = u1
+c0: t34 = 00
+c1: t39 = 00
+i0 = instance "channels" of "channels"
+  s0: t0 Net "clk"
+  s1: t1 Net "rst"
+  s2: t2 Net "d"
+  s3: t3 Net "valid"
+  s4: t4 Net "stall"
+  s5: t5 Net "ready"
+  s6: t6 Net "q"
+  s7: t7 Variable "link[0].data"
+  s8: t8 Variable "link[0].valid"
+  s9: t9 Variable "link[0].ready"
+  s10: t10 Variable "link[1].data"
+  s11: t11 Variable "link[1].valid"
+  s12: t12 Variable "link[1].ready"
+  port Input "clk" s0
+  port Input "rst" s1
+  port Input "d" s2
+  port Input "valid" s3
+  port Input "stall" s4
+  port Output "ready" s5
+  port Output "q" s6
+  bind s13 <- %10
+  bind s14 <- %11
+  bind s15 <- %12
+  bind s16 -> l8
+  bind s19 <- %13
+  bind s20 -> l9
+  bind s21 <- %14
+  bind s22 <- %15
+  bind s23 -> l10
+  bind s24 <- %16
+  assign l0 = %1
+  assign l1 = %3
+  assign l3 = %4
+  assign l4 = %6
+  assign l5 = %8
+  assign l7 = %9
+i1 = instance "u" of "sink" parent=i0
+  s13: t19 Net "clk"
+  s14: t20 Net "rst"
+  s15: t21 Net "stall"
+  s16: t22 Net "q"
+  s17: t23 Variable "lanes[0].value"
+  s18: t24 Variable "lanes[1].value"
+  s19: t25 Variable "$interface$channels.link[0].data"
+  s20: t26 Variable "$interface$channels.link[0].ready"
+  s21: t27 Variable "$interface$channels.link[0].valid"
+  s22: t28 Variable "$interface$channels.link[1].data"
+  s23: t29 Variable "$interface$channels.link[1].ready"
+  s24: t30 Variable "$interface$channels.link[1].valid"
+  port Input "clk" s13
+  port Input "rst" s14
+  port Input "stall" s15
+  port Output "q" s16
+  port Input "$interface$channels.link[0].data" s19
+  port Output "$interface$channels.link[0].ready" s20
+  port Input "$interface$channels.link[0].valid" s21
+  port Input "$interface$channels.link[1].data" s22
+  port Output "$interface$channels.link[1].ready" s23
+  port Input "$interface$channels.link[1].valid" s24
+  assign l11 = %19
+  assign l13 = %20
+  assign l16 = %29
+  assign l18 = %30
+%0: t3 = read s3
+%1: t13 = slice %0 offset=0 width=1
+%2: t2 = read s2
+%3: t14 = slice %2 offset=0 width=2
+%4: t9 = read s9
+%5: t3 = read s3
+%6: t16 = slice %5 offset=1 width=1
+%7: t2 = read s2
+%8: t17 = slice %7 offset=2 width=2
+%9: t12 = read s12
+%10: t0 = read s0
+%11: t1 = read s1
+%12: t4 = read s4
+%13: t7 = read s7
+%14: t8 = read s8
+%15: t10 = read s10
+%16: t11 = read s11
+%17: t21 = read s15
+%18: t32 = slice %17 offset=0 width=1
+%19: t31 = LogicalNot %18
+%20: t23 = read s17
+%21: t20 = read s14
+%22: t34 = bits c0
+%23: t27 = read s21
+%24: t26 = read s20
+%25: t35 = And %23, %24
+%26: t25 = read s19
+%27: t21 = read s15
+%28: t37 = slice %27 offset=1 width=1
+%29: t36 = LogicalNot %28
+%30: t24 = read s18
+%31: t20 = read s14
+%32: t39 = bits c1
+%33: t30 = read s24
+%34: t29 = read s23
+%35: t40 = And %33, %34
+%36: t28 = read s22
+l0: t8 = s8
+l1: t7 = s7
+l2: t5 = s5
+l3: t15 = slice l2 offset=0 width=1
+l4: t11 = s11
+l5: t10 = s10
+l6: t5 = s5
+l7: t18 = slice l6 offset=1 width=1
+l8: t6 = s6
+l9: t9 = s9
+l10: t12 = s12
+l11: t26 = s20
+l12: t22 = s16
+l13: t33 = slice l12 offset=0 width=2
+l14: t23 = s17
+l15: t23 = s17
+l16: t29 = s23
+l17: t22 = s16
+l18: t38 = slice l17 offset=2 width=2
+l19: t24 = s18
+l20: t24 = s18
+b0 = l14 <= %22
+b1 = l15 <= %26
+b2 = if %25 then b1
+b3 = if %21 then b0 else b2
+b4 = l19 <= %32
+b5 = l20 <= %36
+b6 = if %35 then b5
+b7 = if %31 then b4 else b6
+p0 in i1 = AlwaysFF Posedge s13 Posedge s14 body=b3
+p1 in i1 = AlwaysFF Posedge s13 Posedge s14 body=b7
+wiring.a, Input, s0, benchmarks/r21/wiring.sv:8:27
+wiring.b, Input, s1, benchmarks/r21/wiring.sv:8:41
+wiring.y, Output, s2, benchmarks/r21/wiring.sv:8:56
+wiring.gates, Output, s3, benchmarks/r21/wiring.sv:8:71
+wiring.u[0].a, Input, s5, benchmarks/r21/wiring.sv:4:24
+wiring.u[0].b, Input, s6, benchmarks/r21/wiring.sv:4:26
+wiring.u[0].y, Output, s7, benchmarks/r21/wiring.sv:4:35
+wiring.u[1].a, Input, s9, benchmarks/r21/wiring.sv:4:24
+wiring.u[1].b, Input, s10, benchmarks/r21/wiring.sv:4:26
+wiring.u[1].y, Output, s11, benchmarks/r21/wiring.sv:4:35
+wiring.u[2].a, Input, s13, benchmarks/r21/wiring.sv:4:24
+wiring.u[2].b, Input, s14, benchmarks/r21/wiring.sv:4:26
+wiring.u[2].y, Output, s15, benchmarks/r21/wiring.sv:4:35
+wiring.u[3].a, Input, s17, benchmarks/r21/wiring.sv:4:24
+wiring.u[3].b, Input, s18, benchmarks/r21/wiring.sv:4:26
+wiring.u[3].y, Output, s19, benchmarks/r21/wiring.sv:4:35
+wiring.stage.x, Input, s21, benchmarks/r21/wiring.sv:1:31
+wiring.stage.y, Output, s22, benchmarks/r21/wiring.sv:1:47
+typed-rtl top=i0
+t0 = u4 [0:3]
+t1 = u4 [3:0]
+t2 = u4 [3:0]
+t3 = u8 [7:0]
+t4 = u4 [3:0]
+t5 = u1
+t6 = u1
+t7 = u1
+t8 = u1
+t9 = u1
+t10 = u1
+t11 = u1
+t12 = u1
+t13 = u1
+t14 = u1
+t15 = u1
+t16 = u1
+t17 = u1
+t18 = u1
+t19 = u1
+t20 = u1
+t21 = u1
+t22 = u1
+t23 = u1
+t24 = u1
+t25 = u1
+t26 = u1
+t27 = u1
+t28 = u1
+t29 = u1
+t30 = u1
+t31 = u1
+t32 = u1
+t33 = u1
+t34 = u1
+t35 = u1
+t36 = u1
+t37 = u4 [3:0]
+t38 = u4 [3:0]
+t39 = u1
+t40 = u1
+t41 = u1
+t42 = u1
+t43 = u1
+t44 = u1
+t45 = u1
+t46 = u1
+t47 = u1
+t48 = u1
+t49 = u1
+t50 = u1
+t51 = u1
+t52 = u1
+t53 = u1
+t54 = u1
+t55 = u1
+t56 = u1
+t57 = u1
+t58 = u1
+t59 = u1
+t60 = u1
+t61 = u1
+t62 = u1
+t63 = u1
+t64 = u1
+t65 = u1
+t66 = u1
+t67 = u1
+t68 = u1
+t69 = u1
+t70 = u1
+t71 = u1
+t72 = u1
+t73 = u1
+t74 = u1
+t75 = u1
+t76 = u1
+t77 = u1
+t78 = u1
+t79 = u1
+t80 = u1
+i0 = instance "wiring" of "wiring"
+  s0: t0 Net "a"
+  s1: t1 Net "b"
+  s2: t2 Net "y"
+  s3: t3 Net "gates"
+  s4: t4 Net "x"
+  port Input "a" s0
+  port Input "b" s1
+  port Output "y" s2
+  port Output "gates" s3
+  bind s5 <- %1
+  bind s6 <- %3
+  bind s7 -> l1
+  bind s9 <- %9
+  bind s10 <- %11
+  bind s11 -> l5
+  bind s13 <- %17
+  bind s14 <- %19
+  bind s15 -> l9
+  bind s17 <- %25
+  bind s18 <- %27
+  bind s19 -> l13
+  bind s21 <- %32
+  bind s22 -> l16
+  assign l26 = %49
+  assign l28 = %54
+  assign l30 = %59
+  assign l32 = %65
+  assign l34 = %71
+  assign l36 = %77
+  assign l38 = %79
+  assign l40 = %82
+i1 = instance "u[0]" of "cell_pair" parent=i0
+  s5: t5 Net "a"
+  s6: t6 Net "b"
+  s7: t7 Net "y"
+  s8: t8 Net "unused"
+  port Input "a" s5
+  port Input "b" s6
+  port Output "y" s7
+  assign l2 = %6
+  assign l3 = %7
+i2 = instance "u[1]" of "cell_pair" parent=i0
+  s9: t13 Net "a"
+  s10: t14 Net "b"
+  s11: t15 Net "y"
+  s12: t16 Net "unused"
+  port Input "a" s9
+  port Input "b" s10
+  port Output "y" s11
+  assign l6 = %14
+  assign l7 = %15
+i3 = instance "u[2]" of "cell_pair" parent=i0
+  s13: t21 Net "a"
+  s14: t22 Net "b"
+  s15: t23 Net "y"
+  s16: t24 Net "unused"
+  port Input "a" s13
+  port Input "b" s14
+  port Output "y" s15
+  assign l10 = %22
+  assign l11 = %23
+i4 = instance "u[3]" of "cell_pair" parent=i0
+  s17: t29 Net "a"
+  s18: t30 Net "b"
+  s19: t31 Net "y"
+  s20: t32 Net "unused"
+  port Input "a" s17
+  port Input "b" s18
+  port Output "y" s19
+  assign l14 = %30
+  assign l15 = %31
+i5 = instance "stage" of "invert_all" parent=i0
+  s21: t37 Net "x"
+  s22: t38 Net "y"
+  port Input "x" s21
+  port Output "y" s22
+  assign l18 = %35
+  assign l20 = %38
+  assign l22 = %41
+  assign l24 = %44
+%0: t0 = read s0
+%1: t9 = slice %0 offset=0 width=1
+%2: t1 = read s1
+%3: t10 = slice %2 offset=0 width=1
+%4: t5 = read s5
+%5: t6 = read s6
+%6: t12 = Xor %4, %5
+%7: t6 = read s6
+%8: t0 = read s0
+%9: t17 = slice %8 offset=1 width=1
+%10: t1 = read s1
+%11: t18 = slice %10 offset=1 width=1
+%12: t13 = read s9
+%13: t14 = read s10
+%14: t20 = Xor %12, %13
+%15: t14 = read s10
+%16: t0 = read s0
+%17: t25 = slice %16 offset=2 width=1
+%18: t1 = read s1
+%19: t26 = slice %18 offset=2 width=1
+%20: t21 = read s13
+%21: t22 = read s14
+%22: t28 = Xor %20, %21
+%23: t22 = read s14
+%24: t0 = read s0
+%25: t33 = slice %24 offset=3 width=1
+%26: t1 = read s1
+%27: t34 = slice %26 offset=3 width=1
+%28: t29 = read s17
+%29: t30 = read s18
+%30: t36 = Xor %28, %29
+%31: t30 = read s18
+%32: t4 = read s4
+%33: t37 = read s21
+%34: t41 = slice %33 offset=0 width=1
+%35: t40 = Not %34
+%36: t37 = read s21
+%37: t44 = slice %36 offset=1 width=1
+%38: t43 = Not %37
+%39: t37 = read s21
+%40: t47 = slice %39 offset=2 width=1
+%41: t46 = Not %40
+%42: t37 = read s21
+%43: t50 = slice %42 offset=3 width=1
+%44: t49 = Not %43
+%45: t0 = read s0
+%46: t53 = slice %45 offset=3 width=1
+%47: t1 = read s1
+%48: t54 = slice %47 offset=0 width=1
+%49: t52 = And %46, %48
+%50: t0 = read s0
+%51: t57 = slice %50 offset=3 width=1
+%52: t1 = read s1
+%53: t58 = slice %52 offset=0 width=1
+%54: t56 = Or %51, %53
+%55: t0 = read s0
+%56: t61 = slice %55 offset=3 width=1
+%57: t1 = read s1
+%58: t62 = slice %57 offset=0 width=1
+%59: t60 = Xor %56, %58
+%60: t0 = read s0
+%61: t65 = slice %60 offset=3 width=1
+%62: t1 = read s1
+%63: t66 = slice %62 offset=0 width=1
+%64: t64 = And %61, %63
+%65: t64 = Not %64
+%66: t0 = read s0
+%67: t69 = slice %66 offset=3 width=1
+%68: t1 = read s1
+%69: t70 = slice %68 offset=0 width=1
+%70: t68 = Or %67, %69
+%71: t68 = Not %70
+%72: t0 = read s0
+%73: t73 = slice %72 offset=3 width=1
+%74: t1 = read s1
+%75: t74 = slice %74 offset=0 width=1
+%76: t72 = Xor %73, %75
+%77: t72 = Not %76
+%78: t0 = read s0
+%79: t77 = slice %78 offset=3 width=1
+%80: t0 = read s0
+%81: t80 = slice %80 offset=3 width=1
+%82: t79 = Not %81
+l0: t4 = s4
+l1: t11 = slice l0 offset=0 width=1
+l2: t7 = s7
+l3: t8 = s8
+l4: t4 = s4
+l5: t19 = slice l4 offset=1 width=1
+l6: t15 = s11
+l7: t16 = s12
+l8: t4 = s4
+l9: t27 = slice l8 offset=2 width=1
+l10: t23 = s15
+l11: t24 = s16
+l12: t4 = s4
+l13: t35 = slice l12 offset=3 width=1
+l14: t31 = s19
+l15: t32 = s20
+l16: t2 = s2
+l17: t38 = s22
+l18: t39 = slice l17 offset=0 width=1
+l19: t38 = s22
+l20: t42 = slice l19 offset=1 width=1
+l21: t38 = s22
+l22: t45 = slice l21 offset=2 width=1
+l23: t38 = s22
+l24: t48 = slice l23 offset=3 width=1
+l25: t3 = s3
+l26: t51 = slice l25 offset=0 width=1
+l27: t3 = s3
+l28: t55 = slice l27 offset=1 width=1
+l29: t3 = s3
+l30: t59 = slice l29 offset=2 width=1
+l31: t3 = s3
+l32: t63 = slice l31 offset=3 width=1
+l33: t3 = s3
+l34: t67 = slice l33 offset=4 width=1
+l35: t3 = s3
+l36: t71 = slice l35 offset=5 width=1
+l37: t3 = s3
+l38: t75 = slice l37 offset=6 width=1
+l39: t3 = s3
+l40: t78 = slice l39 offset=7 width=1

@@ -1,14 +1,29 @@
 use super::*;
 use ir::{Reset, ResetKind};
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub(super) struct Update {
     pub data: Value,
     enable: Option<Value>,
+    // Only partially assigned combinational values need a per-bit mask.
+    // None here means complete, unlike an absent update in the environment.
+    pub defined: Option<Vec<bool>>,
 }
 // Missing key = external signal. None = local without a definite value.
 pub(super) type Updates = Map<SignalId, Option<Update>>;
 type Resets = Map<SignalId, String>;
+
+/// Returned paths stop executing. The ordinary environment holds only
+/// paths still inside the body. No predicate means every path returned.
+struct Exit {
+    when: Option<Value>,
+    values: Updates,
+}
+type Flow = Option<Exit>;
+
+fn finished(flow: &Flow) -> bool {
+    matches!(flow, Some(Exit { when: None, .. }))
+}
 
 impl Lower<'_> {
     pub(super) fn single(&self, mut id: StmtId) -> Result<StmtId> {
@@ -27,21 +42,28 @@ impl Lower<'_> {
             let stmt = self.d.stmt(id)?;
             let s = self.d.span(stmt.span)?;
             match &stmt.kind {
-                S::Empty => {}
+                S::Empty | S::Return => {}
+                S::Call(body) => todo.push(*body),
                 S::Assign { target, .. } => {
                     for p in self.d.write_parts(*target)? {
                         let sig = self.d.signal(p.signal)?;
-                        if sig.kind != SignalKind::Variable
-                            || p.index.is_some()
-                            || self.ty(sig.ty)?.width != p.width
-                        {
+                        if self.lanes.contains_key(&p.signal) {
+                            return Err(error(
+                                "E_MULTIDRIVER",
+                                s,
+                                "mixed continuous and procedural drivers",
+                            ));
+                        }
+                        if sig.kind == SignalKind::Net || p.index.is_some() {
                             return Err(error(
                                 "E_UNSUPPORTED",
                                 s,
-                                "procedural target must be a whole variable",
+                                "expected a packed procedural variable",
                             ));
                         }
-                        targets.insert(p.signal, None);
+                        if sig.kind != SignalKind::Temporary {
+                            targets.insert(p.signal, None);
+                        }
                     }
                 }
                 S::Block(body) => todo.extend(body),
@@ -77,32 +99,73 @@ impl Lower<'_> {
             ));
         }
         for (id, u) in env {
-            let value =
-                u.ok_or_else(|| error("E_LATCH", s, "incomplete combinational assignment"))?;
+            if self.d.signal(id)?.kind == SignalKind::Temporary {
+                continue;
+            }
+            let value = u
+                .filter(|u| u.defined.is_none())
+                .ok_or_else(|| error("E_LATCH", s, "incomplete combinational assignment"))?;
             self.drive(self.signals[&id].id, value.data, s)?;
         }
         Ok(())
     }
-    fn execute(&mut self, id: StmtId, env: &mut Updates, edge: bool, depth: usize) -> Result<()> {
+    fn execute(&mut self, id: StmtId, env: &mut Updates, edge: bool, depth: usize) -> Result<Flow> {
         let stmt = self.d.stmt(id)?;
         let s = self.d.span(stmt.span)?;
         if depth > 128 {
             return Err(error("E_LIMIT", s, "process nesting limit"));
         }
-        let empty = Map::new();
-        let reads = if edge { &empty } else { &*env };
+        let mut exits = None;
         match &stmt.kind {
+            S::Return => {
+                return Ok(Some(Exit {
+                    when: None,
+                    values: std::mem::take(env),
+                }))
+            }
+            S::Call(body) => {
+                let flow = self
+                    .execute(*body, env, edge, depth + 1)
+                    .map_err(|mut err| {
+                        err.notes
+                            .push(format!("called from {}:{}:{}", s.file, s.line, s.column));
+                        err
+                    })?;
+                if let Some(exit) = flow {
+                    if let Some(sel) = exit.when {
+                        self.merge(sel, exit.values, env, edge, s)?;
+                    } else {
+                        *env = exit.values;
+                    }
+                }
+            }
             S::Empty => {}
             S::Block(body) => {
                 for &sub in body {
-                    self.execute(sub, env, edge, depth + 1)?;
+                    if let Some(mut later) = self.execute(sub, env, edge, depth + 1)? {
+                        if let Some(Exit {
+                            when: Some(earlier),
+                            values,
+                        }) = exits
+                        {
+                            self.merge(earlier, values, &mut later.values, edge, s)?;
+                            if let Some(test) = later.when {
+                                later.when = Some(self.binary(BinaryOp::Or, earlier, test, s)?);
+                            }
+                        }
+                        exits = Some(later);
+                        if finished(&exits) {
+                            break;
+                        }
+                    }
                 }
             }
             S::Assign { target, value, .. } => {
-                let v = self.expr(*value, reads)?;
+                let v = self.process_expr(*value, env, edge)?;
                 for p in self.d.write_parts(*target)? {
-                    let data = self.part(v, p.rhs_offset, self.signals[&p.signal].ty, s)?;
-                    env.insert(p.signal, Some(Update { data, enable: None }));
+                    let signal = p.signal;
+                    let update = self.write_window(env, p, v, edge, s)?;
+                    env.insert(signal, Some(update));
                 }
             }
             S::If {
@@ -110,58 +173,25 @@ impl Lower<'_> {
                 then_stmt,
                 otherwise,
             } => {
-                let sel = self.expr(*test, reads)?;
+                let sel = self.process_expr(*test, env, edge)?;
                 let mut yes = env.clone();
-                self.execute(*then_stmt, &mut yes, edge, depth + 1)?;
+                let taken = self.execute(*then_stmt, &mut yes, edge, depth + 1)?;
                 if let Some(no) = otherwise {
-                    self.execute(*no, env, edge, depth + 1)?;
+                    exits = self.execute(*no, env, edge, depth + 1)?;
                 }
-                self.merge(sel, yes, env, edge, s)?;
+                exits = self.join(sel, (yes, taken), (env, exits), edge, s)?;
             }
             S::Case {
                 selector,
                 arms,
                 default,
             } => {
-                let input = self.expr(*selector, reads)?;
+                let input = self.process_expr(*selector, env, edge)?;
                 let mut choices = vec![];
-                let mut covered = Set::new();
-                let mut domain = *selector;
-                // Undo widening steps in reverse so unreachable labels cannot
-                // fill a coverage gap, even across mixed extension chains.
-                let mut extensions = vec![];
-                while let X::Convert(step, a) = self.d.expr(domain)?.kind {
-                    if step.op == Conversion::Truncate {
-                        break;
-                    }
-                    if step.op != Conversion::Reinterpret {
-                        extensions.push((
-                            self.ty(self.d.expr(a)?.ty)?.width as usize,
-                            step.op == Conversion::SignExtend,
-                        ));
-                    }
-                    domain = a;
-                }
-                let width = self.ty(self.d.expr(domain)?.ty)?.width;
                 for arm in arms {
                     let mut test = None;
                     for &pat in &arm.patterns {
-                        if let X::Bits(c) = self.d.expr(pat)?.kind {
-                            let mut bits = self.d.constant(c)?.bits();
-                            if extensions.iter().all(|&(w, sign)| {
-                                let (hi, lo) = bits.split_at(bits.len() - w);
-                                bits = lo;
-                                let pad = if sign && lo.starts_with('1') {
-                                    b'1'
-                                } else {
-                                    b'0'
-                                };
-                                hi.bytes().all(|b| b == pad)
-                            }) {
-                                covered.insert(bits);
-                            }
-                        }
-                        let b = self.expr(pat, reads)?.id;
+                        let b = self.process_expr(pat, env, edge)?.id;
                         let eq = self.emit(BIT, s, |y| C::Compare {
                             op: CompareOp::Eq,
                             a: input.id,
@@ -177,21 +207,124 @@ impl Lower<'_> {
                 }
                 let incoming = env.clone();
                 if let Some(no) = default {
-                    self.execute(*no, env, edge, depth + 1)?;
-                } else if !edge {
-                    if 1usize.checked_shl(width) != Some(covered.len()) {
-                        return Err(error("E_LATCH", s, "case does not cover selector domain"));
-                    }
-                    self.execute(choices.pop().unwrap().1, env, edge, depth + 1)?;
+                    exits = self.execute(*no, env, edge, depth + 1)?;
+                } else if self.d.case_covers(*selector, arms)? {
+                    // With full coverage the final arm supplies the fallback.
+                    // Otherwise keep the incoming environment for no match.
+                    exits = self.execute(choices.pop().unwrap().1, env, edge, depth + 1)?;
                 }
                 for (test, body) in choices.into_iter().rev() {
                     let mut yes = incoming.clone();
-                    self.execute(body, &mut yes, edge, depth + 1)?;
-                    self.merge(test, yes, env, edge, s)?;
+                    let taken = self.execute(body, &mut yes, edge, depth + 1)?;
+                    exits = self.join(test, (yes, taken), (env, exits), edge, s)?;
                 }
             }
         }
-        Ok(())
+        Ok(exits)
+    }
+
+    fn join(
+        &mut self,
+        sel: Value,
+        (yes, taken): (Updates, Flow),
+        (no, other): (&mut Updates, Flow),
+        edge: bool,
+        s: &SourceSpan,
+    ) -> Result<Flow> {
+        // Only continuing arms contribute to a subsequent read. A return
+        // path may have different definitely-assigned locals.
+        if !finished(&taken) {
+            if finished(&other) {
+                *no = yes;
+            } else {
+                self.merge(sel, yes, no, edge, s)?;
+            }
+        }
+        Ok(match (taken, other) {
+            (None, None) => None,
+            (Some(mut exit), None) => {
+                exit.when = Some(self.gate(sel, exit.when, s)?);
+                Some(exit)
+            }
+            (None, Some(mut exit)) => {
+                let inv = self.invert(sel, s)?;
+                exit.when = Some(self.gate(inv, exit.when, s)?);
+                Some(exit)
+            }
+            (Some(a), Some(mut b)) => {
+                self.merge(sel, a.values, &mut b.values, edge, s)?;
+                if a.when.is_some() || b.when.is_some() {
+                    let one = self.emit(BIT, s, |y| C::Const {
+                        bits: "1".into(),
+                        y,
+                    })?;
+                    b.when =
+                        Some(self.mux(sel, a.when.unwrap_or(one), b.when.unwrap_or(one), s)?);
+                }
+                Some(b)
+            }
+        })
+    }
+    // Merge a static packed write with the last pending value. For an
+    // enabled nonblocking update, the disabled path still contains old Q.
+    fn write_window(
+        &mut self,
+        env: &mut Updates,
+        p: WritePart,
+        rhs: Value,
+        edge: bool,
+        s: &SourceSpan,
+    ) -> Result<Update> {
+        let signal = self.d.signal(p.signal)?;
+        let edge = edge && signal.kind != SignalKind::Temporary;
+        let ty = self.ty(signal.ty)?;
+        if p.width == ty.width {
+            return Ok(Update {
+                data: self.part(rhs, p.rhs_offset, ty, s)?,
+                enable: None,
+                defined: None,
+            });
+        }
+        let (old, mut defined) = match env.remove(&p.signal).flatten() {
+            Some(u) => {
+                let prior = match u.enable {
+                    Some(en) => self.mux(en, u.data, self.signals[&p.signal], s)?,
+                    None => u.data,
+                };
+                (prior, u.defined)
+            }
+            None if edge => (self.signals[&p.signal], None),
+            None => {
+                // Placeholder bits may never reach an observable read.
+                let data = self.emit(ty, s, |y| C::Const {
+                    bits: "0".repeat(ty.width as usize),
+                    y,
+                })?;
+                (data, Some(vec![false; ty.width as usize]))
+            }
+        };
+        let lo = p.target_offset;
+        let hi = lo + p.width;
+        if let Some(mask) = &mut defined {
+            mask[lo as usize..hi as usize].fill(true);
+            if mask.iter().all(|b| *b) {
+                defined = None;
+            }
+        }
+        let mut parts = Vec::with_capacity(3);
+        if hi < ty.width {
+            parts.push(self.slice(old, hi, ty.width - hi, s)?.id);
+        }
+        parts.push(self.part(rhs, p.rhs_offset, unsigned(p.width), s)?.id);
+        if lo > 0 {
+            parts.push(self.slice(old, 0, lo, s)?.id);
+        }
+        let data = self.emit(unsigned(ty.width), s, |y| C::Concat { parts, y })?;
+        Ok(Update {
+            data: self.part(data, 0, ty, s)?,
+            enable: None,
+            defined,
+        })
     }
     fn invert(&mut self, v: Value, s: &SourceSpan) -> Result<Value> {
         self.emit(BIT, s, |y| C::Unary {
@@ -216,8 +349,8 @@ impl Lower<'_> {
     ) -> Result<()> {
         let keys: Set<_> = yes.keys().chain(no.keys()).copied().collect();
         for id in keys {
-            let t = yes.get(&id).copied().flatten();
-            let f = no.get(&id).copied().flatten();
+            let t = yes.get(&id).cloned().flatten();
+            let f = no.remove(&id).flatten();
             let update = match (t, f) {
                 (Some(a), Some(b)) => {
                     let data = self.mux(sel, a.data, b.data, s)?;
@@ -230,10 +363,25 @@ impl Lower<'_> {
                         })?;
                         Some(self.mux(sel, a.enable.unwrap_or(one), b.enable.unwrap_or(one), s)?)
                     };
-                    Some(Update { data, enable })
+                    let defined = match (a.defined, b.defined) {
+                        (Some(mut left), Some(right)) => {
+                            for (x, y) in left.iter_mut().zip(right) {
+                                *x &= y;
+                            }
+                            Some(left)
+                        }
+                        (left, right) => left.or(right),
+                    };
+                    Some(Update {
+                        data,
+                        enable,
+                        defined,
+                    })
                 }
-                (Some(u), None) | (None, Some(u)) if edge => {
-                    let permit = if t.is_some() {
+                (Some(u), None) | (None, Some(u))
+                    if edge && self.d.signal(id)?.kind != SignalKind::Temporary =>
+                {
+                    let permit = if yes.get(&id).is_some_and(Option::is_some) {
                         sel
                     } else {
                         self.invert(sel, s)?
@@ -311,6 +459,11 @@ impl Lower<'_> {
                     };
                     let bits = self.d.constant(c)?.bits();
                     for p in self.d.write_parts(*target)? {
+                        if self.d.signal(p.signal)?.kind == SignalKind::Temporary
+                            || p.width != self.signals[&p.signal].ty.width
+                        {
+                            return Ok(None);
+                        }
                         let end = bits.len() - p.rhs_offset as usize;
                         out.insert(p.signal, bits[end - p.width as usize..end].into());
                     }
@@ -421,9 +574,13 @@ impl Lower<'_> {
             updates.entry(*id).or_insert(Some(Update {
                 data: self.signals[id],
                 enable: None,
+                defined: None,
             }));
         }
         for (id, u) in updates {
+            if self.d.signal(id)?.kind == SignalKind::Temporary {
+                continue;
+            }
             let mut u = u.unwrap();
             let reset = resets.get(&id).cloned();
             if reset.is_none() && prefix.is_empty() {

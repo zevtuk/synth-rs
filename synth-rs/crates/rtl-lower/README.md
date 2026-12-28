@@ -38,10 +38,16 @@ its SAT budget. `Hardware.memory_proof` carries the completed check statistics.
   For static wire arrays multiply the element's distance from the right
   bound by the element width and add the packed offset.
 * [Processes](src/process.rs) collect all write targets before evaluation.
-  Blocking reads use the current environment. Edge reads use pre-edge
-  state. Branch merging propagates missing definitions in combinational
-  logic and infers enables for conditional state updates. Reset recognition
+  [R18](../../benchmarks/r18/README.md) keeps blocking temporaries
+  in the current environment, including on clock edges. Register reads
+  use pre-edge state. Branch merging propagates missing definitions in combinational
+  logic and infers enables for conditional state updates. [R15](../../benchmarks/r15/README.md)
+  tracks per-bit coverage for partial combinational writes and merges
+  pending field writes over pre-edge state. Reset recognition
   checks the outer guard against both event identities.
+  [R19](../../benchmarks/r19/README.md) keeps returned paths separate
+  until the enclosing call finishes. Only continuing paths execute the
+  remaining statements. Copy-back uses the merged exit values.
 * [Memory](src/memory.rs) builds the restricted synchronous wrapper from
   entry DFFs and a registered read mux over old Q. `Hardware.rows` maps
   the array ID and logical address to the entry Q wire.
@@ -56,3 +62,8 @@ python3 -B benchmarks/r0/parity.py
 
 See the [optional slang build](../slang-sys/README.md) and
 [proof scope and fixture matrix](../../../docs/synth-rs/TypedRTL.md).
+
+The [R20–R24 reference tests](tests/profile.rs) check flattened connections,
+packed storage with ordered writes, clock events and pattern masks.
+[Release checks](../../benchmarks/r26/README.md) compare simulated source,
+word, bit and mapped behavior for these fixtures.

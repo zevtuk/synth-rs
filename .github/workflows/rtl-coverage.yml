@@ -1,0 +1,21 @@
+name: Typed RTL coverage
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  coverage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        frontend: [native, slang]
+    defaults:
+      run:
+        working-directory: synth-rs
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog verilator ninja-build
+      - if: matrix.frontend == 'slang'
+        run: JOBS=2 crates/slang-sys/build-slang.sh
+      - run: bash benchmarks/r26/release.sh ${{ matrix.frontend }}

@@ -32,7 +32,9 @@ COMMANDS:
     synth [-frontend direct|native|slang] [-top <name> [-assume-reset <port> high|low]]
                           direct (default) uses the original Rust lowering
                           native uses Rust through Typed RTL
-                          slang uses Typed RTL (requires feature slang, one file)
+                          slang uses Typed RTL (requires feature slang)
+                          slang only: [-I DIR]... [-D NAME[=VALUE]]...
+                          [-P NAME=INTEGER]... [-unit file|single] [-std 2017|2023]
                           -assume-reset proves startup independence after reset
     bitblast              Start or restart bit lowering from the word netlist
     normalize_ff          Prove and extract enables from feedback muxes

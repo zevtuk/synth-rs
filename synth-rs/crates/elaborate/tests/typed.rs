@@ -64,7 +64,8 @@ fn drop_frontend_and_compare_r0_boundaries() {
             use r::StmtKind::*;
             match &d.stmt(id).unwrap().kind {
                 Assign { .. } => assignments += 1,
-                Empty => (),
+                Empty | Return => (),
+                Call(body) => todo.push(*body),
                 Block(items) => todo.extend(items),
                 If {
                     then_stmt,
@@ -415,5 +416,26 @@ fn source_files_must_cover_the_selected_top() {
         vec![("m.sv", text), ("m.sv", text)],
     ] {
         assert_eq!(typed_rtl(&ast, "m", &files).err().unwrap().code, "E_SPAN");
+    }
+}
+
+#[test]
+fn parenthesized_direct_events_match_native_clock_rules() {
+    for keyword in ["always", "always_ff"] {
+        let src = format!(
+            "module m(input clk,d,output reg q);
+            {keyword} @(posedge ((clk))) q<=d; endmodule"
+        );
+        let ast = parse_file("m.sv", &src).unwrap();
+        elaborate_top(&ast, "m").unwrap();
+        let design = produce("m", &src).unwrap();
+        let d = design.design();
+        let top = d.instance(design.top()).unwrap();
+        let event = d.process(top.processes[0]).unwrap().events[0];
+        assert_eq!(event.signal, top.ports[0].signal);
+        let span = d.span(event.span).unwrap();
+        assert_eq!(&src[span.start as usize..span.end as usize], "((clk))");
+        let derived = src.replace("((clk))", "((clk & d))");
+        assert_eq!(produce("m", &derived).err().unwrap().code, "E_CLOCK");
     }
 }
