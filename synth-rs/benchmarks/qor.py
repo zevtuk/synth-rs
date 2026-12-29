@@ -181,6 +181,13 @@ def trial(out, sta, family, width, flow, flows=FLOWS):
         if flow != "abc":
             if "active mapped proof Equivalent (UNSAT)" not in log:
                 raise Failure("missing_native_proof")
+        if flow in ("prefix", "hybrid", "ripple", "auto"):
+            searches = re.findall(r"timing search: k (\d+) trials (\d+)", log)
+            recovery = re.findall(r"area recovery: trials (\d+)", log)
+            if len(searches) != len(recovery) or not searches:
+                raise Failure("missing_search_counts")
+            row["searches"] = [dict(k=int(k), timing=int(total)-int(rec), recovery=int(rec))
+                               for (k, total), rec in zip(searches, recovery)]
         if flow == "auto":
             selection = re.search(r"^synth_auto: selected .* adder (\w+)$", log, re.M)
             if not selection:
@@ -265,6 +272,10 @@ def record_selection(row, log):
     row["candidates"] = {arch: dict(area=float(area), depth=int(depth), feasible=ok == "true",
                                     slack_ns=float(slacks[arch]))
                          for area, depth, ok, arch in candidates if arch in slacks}
+    retry = re.search(r"retry \w+ adder (\w+) k 3 area ([.\d]+) depth (\d+) slack ([-.\d]+) feasible (true|false)", log)
+    if retry:
+        row["retry"] = dict(adder=retry[1], k=3, area=float(retry[2]), depth=int(retry[3]),
+                            slack_ns=float(retry[4]), feasible=retry[5] == "true")
     if row["status"] == "synthesis_error" and "E_MAP: no verified reduction" in log:
         row["status"] = "infeasible"
     if row["status"] in ("ok", "infeasible"):
@@ -273,6 +284,11 @@ def record_selection(row, log):
             raise ValueError("missing carry candidate")
         legal = [a for a in options if options[a]["slack_ns"] >= 0]
         winner = min(legal, key=lambda a: (options[a]["area"], options[a]["depth"]), default=None)
+        if retry:
+            if winner or retry[1] != max(("prefix", "hybrid"), key=lambda a: options[a]["slack_ns"]):
+                raise ValueError("unexpected carry retry")
+            if row["retry"]["feasible"]:
+                winner = retry[1]
         if winner != row.get("selected"):
             raise ValueError("selected architecture disagrees with measured area and timing")
 

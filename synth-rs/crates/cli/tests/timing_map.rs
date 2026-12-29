@@ -408,3 +408,36 @@ fn automatic_carry_selection_obeys_objective_and_constraints() {
     assert!(err.contains("no verified reduction"), "{err}");
     assert!(!case.0.join("rejected.v").exists());
 }
+
+#[test]
+fn near_miss_retries_smaller_cuts_without_relaxing_limits() {
+    // The cheap four-input AND alone exceeds the deadline. A three-input
+    // cover can decompose it into smaller, faster cells.
+    let mut cell = String::from("cell (SLOW4) { area : 0.5;");
+    for p in ["I", "J", "K", "L"] {
+        cell.push_str(&format!(
+            "pin ({p}) {{ direction : input; capacitance : 0.01; }}"
+        ));
+    }
+    cell.push_str(r#"pin (Z) {direction : output; function : "I & J & K & L";"#);
+    for p in ["I", "J", "K", "L"] {
+        cell.push_str(&format!(
+            r#"timing () {{ related_pin : "{p}";
+        cell_rise (scalar) {{ values ("2.5"); }}
+        cell_fall (scalar) {{ values ("2.5"); }} }}"#
+        ));
+    }
+    cell.push_str("} }");
+    let case = Case::new("retry", "a+b", &cell, 2.4);
+    fs::write(
+        case.0.join("test.sv"),
+        "module test(input clk,c,d,input [3:0] a,b,output [4:0] y); assign y={&a,a+b}; endmodule",
+    )
+    .unwrap();
+    let cmd = "synth_auto -sdc test.sdc -adder hybrid";
+    let log = case.run(&format!("{cmd};equiv"), true);
+    assert!(log.contains("retry balanced adder hybrid k 3"), "{log}");
+    let err = case.run(&format!("{cmd} -max-depth 1;write_verilog bad.v"), false);
+    assert!(err.contains("no verified reduction"), "{err}");
+    assert!(!case.0.join("bad.v").exists());
+}

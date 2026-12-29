@@ -22,8 +22,14 @@ struct Change {
     producer: Option<Instance>,
 }
 
-/// Bound candidate evaluations separately for timing and recovery.
-const MAX_TRIALS: usize = 128;
+// Keep the original first pass and area recovery budgets. Grant one
+// additional batch at a time only while a near miss is improving.
+const BATCH: usize = 128;
+const TIMING_LIMIT: usize = 8 * BATCH;
+
+fn extend_budget(used: usize, previous: f64, slack: f64, period: f64) -> bool {
+    used < TIMING_LIMIT && slack < 0. && slack >= -0.1 * period && slack > previous
+}
 
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct TimingSearch {
@@ -359,6 +365,8 @@ impl Search<'_> {
         let mut checkpoint = (report.endpoints[0].slack_ns, report.graph.area);
         let mut stats = TimingSearch::default();
         let mut steps = 0;
+        let mut budget = BATCH;
+        let mut batch_start = checkpoint.0;
         let audit = std::env::var_os("SYNTH_RS_CHECK_INCREMENTAL").is_some();
         while recover || !goal.meet_only || report.endpoints[0].slack_ns < 0. {
             let limits = recover.then(|| RecoveryLimits::new(&report));
@@ -376,13 +384,14 @@ impl Search<'_> {
             let roots: Vec<_> = if recover {
                 report.graph.combinational_order.clone()
             } else {
-                report
-                    .path(0)
-                    .unwrap()
-                    .iter()
-                    .rev()
-                    .map(|step| step.bit)
-                    .collect()
+                let mut path = report.path(0).unwrap();
+                path.reverse();
+                // A late pin permutation at the far end of the path can otherwise
+                // consume the budget before a slow carry stage gets a trial.
+                if budget > BATCH {
+                    path.sort_by(|a, b| b.delay_ns.total_cmp(&a.delay_ns));
+                }
+                path.iter().map(|step| step.bit).collect()
             };
             'path: for bit in roots {
                 let Driver::Logic { instance, .. } = report.graph.nodes[&bit].driver else {
@@ -431,7 +440,7 @@ impl Search<'_> {
                                 continue;
                             }
                         }
-                        if stats.trials == MAX_TRIALS {
+                        if stats.trials == budget {
                             stats.truncated = true;
                             break 'path;
                         }
@@ -524,9 +533,31 @@ impl Search<'_> {
                 stats.changes = steps;
             }
             if stats.truncated {
+                if !recover && extend_budget(budget, batch_start, slack, sdc.clock.period_ns) {
+                    budget += BATCH;
+                    batch_start = slack;
+                    stats.truncated = false;
+                    continue;
+                }
                 break;
             }
         }
         Ok(stats)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn extra_batches_require_progress_near_the_deadline_and_have_a_hard_cap() {
+        assert!(extend_budget(BATCH, -0.15, -0.1, 1.));
+        assert!(extend_budget(TIMING_LIMIT - BATCH, -1., -0.2, 2.));
+        assert!(!extend_budget(TIMING_LIMIT, -0.02, -0.01, 1.));
+        assert!(!extend_budget(BATCH, -0.1, -0.1, 1.));
+        assert!(!extend_budget(BATCH, -0.2, -0.101, 1.));
+        assert!(!extend_budget(BATCH, -0.1, 0., 1.));
+        assert!(!extend_budget(BATCH, -0.1, 0.01, 1.));
     }
 }

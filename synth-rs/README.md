@@ -245,8 +245,12 @@ Brent-Kung prefix and hybrid four-bit block carry implementations.
 Without SDC the default is ripple. Use `-adder ripple|prefix|hybrid`
 to force one architecture or `-adder auto` to compare all three.
 The same choice applies to all eligible operations in a candidate.
-The selector uses the same optimization passes, four-input cuts and
-SAT limits for each trial. It checks each mapping against that
+The selector starts with four-input cuts and the same optimization
+passes and SAT limits for each trial. If no mapping qualifies, it can
+retry one prefix or hybrid mapping with three-input cuts. The retry
+uses the closest setup miss within 20% of the clock period and keeps
+all area, depth and timing limits. See the [adaptive search results](benchmarks/ADAPTIVE.md).
+The selector checks each mapping against that
 strategy's bitblast result. If a trial
 fails, a proof is inconclusive or no candidate meets both limits, the
 command fails without publishing a partial result.

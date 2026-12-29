@@ -65,7 +65,7 @@ reported truncation. Raising the budget would need a separate experiment.
 ## Reproduce
 
 Build the baseline CLI from commit `b8a10ce` in a separate checkout,
-then run from the current Rust workspace with the [P0 library](QOR.md#reproduce)
+then run from the P3 Rust workspace at commit `76dca1c` with the [P0 library](QOR.md#reproduce)
 and a fresh output directory.
 
 ```sh

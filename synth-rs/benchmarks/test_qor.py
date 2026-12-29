@@ -119,3 +119,37 @@ class QorTests(unittest.TestCase):
             self.assertEqual(row["vectors"], old["vectors"])
             if row["flow"] != "abc":
                 self.assertAlmostEqual(row["native_ns"], row["delay_ns"], delta=0.000017)
+
+    def test_adaptive_search_matches_constraints_and_preserves_closed_designs(self):
+        def read(name):
+            return json.loads(Path(__file__).with_name(name).read_text())
+
+        report = read("adaptive-reference.json")
+        rows = report["rows"]
+        self.assertEqual(report["liberty"], qor.LIB_HASH)
+        self.assertEqual(report["summary"], qor.summarize(rows))
+        baseline = {(r["family"], r["width"], r["flow"]): r
+                    for r in read("carry-reference.json")["rows"]}
+        self.assertCountEqual([(r["family"], r["width"], r["flow"]) for r in rows], list(baseline))
+        for r in rows:
+            key = r["family"], r["width"], r["flow"]
+            old = baseline[key]
+            self.assertEqual(old["rtl"], r["rtl"])
+            self.assertEqual(r["status"], "ok")
+            if r["width"] < 256 or r["flow"] in ("abc", "ripple"):
+                self.assertEqual(r["mapped"], old["mapped"])
+            if r["flow"] == "abc":
+                continue
+            self.assertAlmostEqual(r["native_ns"], r["delay_ns"], delta=0.000017)
+            for batch in r["searches"]:
+                self.assertLessEqual(batch["timing"], 1024)
+                self.assertLessEqual(batch["recovery"], 128)
+            if r["flow"] == "auto":
+                self.assertLessEqual(r["delay_ns"], 1.)
+                self.assertEqual("retry" in r, key == ("alu", 256, "auto"))
+                if "retry" in r:
+                    self.assertFalse(any(c["feasible"] for c in r["candidates"].values()))
+                    self.assertEqual(r["searches"][-1]["k"], 3)
+                    self.assertEqual(r["selected"], r["retry"]["adder"])
+                    self.assertAlmostEqual(r["area"], r["retry"]["area"])
+                    self.assertTrue(r["retry"]["feasible"])

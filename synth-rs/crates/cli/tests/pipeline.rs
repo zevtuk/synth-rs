@@ -808,7 +808,9 @@ fn auto_times_each_reduction_before_publication() {
     for (period, objective, expected) in [
         ("4", "area", "csa31"),
         ("4", "slack", "balanced"),
-        ("3", "area", "balanced"),
+        // Extra timing batches take csa31/prefix from -72 ps to +4 ps,
+        // making its smaller area eligible at this deadline.
+        ("3", "area", "csa31"),
     ] {
         fs::write(&path, sdc(period)).unwrap();
         let output = script(
@@ -826,6 +828,10 @@ fn auto_times_each_reduction_before_publication() {
             "{log}"
         );
         assert!(log.contains("setup: MET"));
+        if period == "3" {
+            assert!(log.contains("selected csa31 area 332.5 depth 35 adder prefix"));
+            assert!(log.contains("setup: MET worst slack 0.004000"));
+        }
     }
     fs::write(&path, sdc("2")).unwrap();
     reject(

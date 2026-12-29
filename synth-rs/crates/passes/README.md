@@ -584,9 +584,13 @@ Unavailable library timing on a replacement disqualifies that trial.
 The search orders endpoint slack vectors worst first to make progress
 on tied paths. The timing phase keeps only a better worst slack or equal worst
 slack at lower area. A checkpoint preserves the incumbent if improvements
-on some tied paths fail to improve the overall result. The search stops
-at a local optimum or after 128 trial evaluations per cover. The timing
-statistics report truncation and unavailable trials.
+on some tied paths fail to improve the overall result. The first timing batch allows 128 trials. If it exhausts the budget
+and improves worst slack to within 10% of the clock period while still
+missing setup, the next batch focuses on the largest arc delays along
+the worst path. Each additional 128 trials requires continued improvement
+within that window. The timing phase has a hard limit of 1,024 trials.
+The timing statistics report truncation and unavailable trials. See
+the [adaptive search measurements](../../benchmarks/ADAPTIVE.md).
 
 `TimingGoal` limits trial area and depth. The baseline stays available
 for comparison, so callers must check the returned cover against hard

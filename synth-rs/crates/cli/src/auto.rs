@@ -128,6 +128,15 @@ fn evaluate(
     for step in FLOW {
         execute_command(step, &mut trial)?;
     }
+    map_candidate(trial, options, sdc, passes::TechMapPass::default())
+}
+
+fn map_candidate(
+    mut trial: Design,
+    options: &Options,
+    sdc: Option<(&str, &str)>,
+    pass: passes::TechMapPass,
+) -> Result<(Score, Design), String> {
     let goal = passes::techmap::TimingGoal {
         max_area: options.max_area,
         max_depth: options.max_depth,
@@ -136,7 +145,7 @@ fn evaluate(
     };
     super::mapped::execute(
         &mut trial,
-        passes::TechMapPass::default(),
+        pass,
         sdc.map(|(file, text)| (file, text, goal)),
         false,
     )?;
@@ -176,6 +185,7 @@ pub(super) fn select(args: &[&str], d: &mut Design) -> Result<(), String> {
         .map_err(|e| format!("E_IO: synth_auto -sdc: {e}"))?;
     let sdc = options.sdc.zip(text.as_deref());
     let mut best: Option<(Score, &str, &str, Design)> = None;
+    let mut retry: Option<(f64, &str, &str, Design)> = None;
     let mut seen = Vec::new();
     let requested = options
         .adder
@@ -224,9 +234,33 @@ pub(super) fn select(args: &[&str], d: &mut Design) -> Result<(), String> {
                     .is_none_or(|(old, _, _, _)| options.compare(score, *old).is_lt())
             {
                 best = Some((score, mode, adder, trial));
+                retry = None;
+            } else if best.is_none() && wide && matches!(adder, "hybrid" | "prefix") {
+                // Save just the closest timing miss. A smaller cut can break
+                // chains of slow high-fanin gates. Reuse the proved AIG.
+                let mapped = trial.bits.as_ref().unwrap().mapped.as_ref().unwrap();
+                if let (Some(slack), Some(sdc)) = (score.slack, &mapped.constraints) {
+                    if slack < 0.
+                        && slack >= -0.2 * sdc.clock.period_ns
+                        && retry.as_ref().is_none_or(|(old, ..)| slack > *old)
+                    {
+                        retry = Some((slack, mode, adder, trial));
+                    }
+                }
             }
         }
         seen.push(base.net.unwrap());
+    }
+    if let Some((_, mode, adder, mut trial)) = retry {
+        // No feasible four-input mapping exists. Drop the rejected cover
+        // before remapping so it cannot influence the fresh timing report.
+        trial.bits.as_mut().unwrap().mapped = None;
+        let (score, trial) = map_candidate(trial, &options, sdc, passes::TechMapPass { k: 3 })?;
+        let feasible = options.feasible(score);
+        println!("synth_auto: retry {mode} adder {adder} k 3 area {} depth {} slack {:.9} feasible {feasible}",score.area,score.depth,score.slack.unwrap());
+        if feasible {
+            best = Some((score, mode, adder, trial));
+        }
     }
     let (score, mode, adder, trial) =
         best.ok_or("E_MAP: no verified reduction satisfies the area, depth and setup limits")?;
