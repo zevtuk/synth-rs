@@ -607,3 +607,63 @@ fn malformed_comparisons_shifts_and_registers_fail_word_validation() {
         assert_eq!((e.layer, e.code), ("word", "E_RESET"));
     }
 }
+
+#[test]
+fn carry_architectures_preserve_modular_arithmetic_and_limits() {
+    use passes::{equiv::sat::Limits, Adder};
+    for width in [1, 3, 4, 5, 6, 7, 8, 9, 13, 17, 33, 65, 97] {
+        let mut builder = WordBuilder::new("carry");
+        let signed = width % 2 == 1;
+        let a = port(&mut builder, "a", Input, width, signed);
+        let b = port(&mut builder, "b", Input, width, signed);
+        for op in [B::Add, B::Sub] {
+            let y = port(&mut builder, &format!("{op:?}"), Output, width, signed);
+            builder.add_cell(C::Binary { a, b, op, y }, None).unwrap();
+        }
+        let word = builder.finish().unwrap();
+        let (ripple, baseline) = bitblast(&word).unwrap();
+        for adder in [Adder::Prefix, Adder::Hybrid] {
+            let (net, stats) = BitLowerPass::default()
+                .run_with_adder(&word, Limits::default(), adder)
+                .unwrap();
+            if width < 4 {
+                assert_eq!(net, ripple);
+            }
+            if width >= 33 {
+                assert!(stats.depth < baseline.depth);
+            }
+            let mask = (1u128 << width) - 1;
+            let check = |x: u128, y: u128| {
+                assert_eq!(
+                    simulate(&net, &[x, y]),
+                    [(x + y) & mask, x.wrapping_sub(y) & mask],
+                    "{adder:?} w={width} x={x} y={y}"
+                )
+            };
+            if width <= 6 {
+                for x in 0..=mask {
+                    for y in 0..=mask {
+                        check(x, y);
+                    }
+                }
+            } else {
+                for i in 0..width {
+                    let x = 1u128 << i;
+                    check(x - 1, 1);
+                    check(x, 1);
+                    check(mask ^ x, x);
+                    check(mask, x);
+                }
+            }
+            assert_eq!(
+                BitLowerPass {
+                    max_bits: stats.bits - 1
+                }
+                .run_with_adder(&word, Limits::default(), adder)
+                .unwrap_err()
+                .code,
+                "E_LIMIT"
+            );
+        }
+    }
+}

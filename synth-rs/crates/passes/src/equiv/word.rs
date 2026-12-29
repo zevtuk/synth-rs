@@ -15,14 +15,26 @@ type Bus = Vec<BitId>;
 type Values = BTreeMap<SignalId, Bus>;
 type Result<T> = std::result::Result<T, BitError>;
 
-pub(crate) fn verify(
+#[cfg(test)]
+fn verify(
     word: &WordNetlist,
     order: &[CellId],
     candidate: &BitNetlist,
     wires: &Values,
     limits: Limits,
 ) -> Result<ProofStats> {
-    let (reference, values) = evaluate(word, order)?;
+    verify_adder(word, order, candidate, wires, limits, crate::Adder::Ripple)
+}
+
+pub(crate) fn verify_adder(
+    word: &WordNetlist,
+    order: &[CellId],
+    candidate: &BitNetlist,
+    wires: &Values,
+    limits: Limits,
+    adder: crate::Adder,
+) -> Result<ProofStats> {
+    let (reference, values) = evaluate_adder(word, order, adder)?;
     let mut boundary = match_signals(word, &reference, values, candidate, wires)?;
     // Equality uses dual reductions in the two independent encodings.
     // Match opposite phases for branching without changing the query.
@@ -92,7 +104,16 @@ fn match_signals<'a>(
     Ok(pair)
 }
 
+#[cfg(test)]
 fn evaluate(word: &WordNetlist, order: &[CellId]) -> Result<(BitNetlist, Values)> {
+    evaluate_adder(word, order, crate::Adder::Ripple)
+}
+
+fn evaluate_adder(
+    word: &WordNetlist,
+    order: &[CellId],
+    adder: crate::Adder,
+) -> Result<(BitNetlist, Values)> {
     let m = &word.module;
     let mut b = Symbols::new(&m.name)?;
     let mut values = Values::new();
@@ -129,6 +150,17 @@ fn evaluate(word: &WordNetlist, order: &[CellId]) -> Result<(BitNetlist, Values)
                 .map(|bit| if bit == b'1' { b.one } else { b.zero })
                 .collect(),
             C::Unary { op, a, .. } => b.unary(op, get(a))?,
+            C::Binary {
+                op: op @ (B::Add | B::Sub),
+                a,
+                b: r,
+                ..
+            } if adder != crate::Adder::Ripple && width >= 4 => b.interval_sum(
+                get(a),
+                get(r),
+                op == B::Sub,
+                if adder == crate::Adder::Hybrid { 4 } else { 2 },
+            )?,
             C::Binary { op, a, b: r, .. } => b.binary(op, get(a), get(r))?,
             C::Compare { op, a, b: r, .. } => {
                 vec![b.compare(op, get(a), get(r), signals[&a].signed)?]
@@ -313,6 +345,75 @@ impl Symbols {
                 })
                 .collect(),
         }
+    }
+
+    // Evaluate carries from aligned intervals ending at each bit. An interval
+    // maps c to g | (p & c). The stack holds a partition of the low bits,
+    // independent of the recursive distribution in the production lowerer.
+    fn interval_sum(&mut self, x: &[BitId], z: &[BitId], sub: bool, block: usize) -> Result<Bus> {
+        let mut stack = Vec::new();
+        let mut carries = vec![if sub { self.one } else { self.zero }];
+        let mut sum = Vec::new();
+        for (i, (&a, &rhs)) in x.iter().zip(z).enumerate() {
+            let b = if sub {
+                self.gate(|y| Not { a: rhs, y })?
+            } else {
+                rhs
+            };
+            let mut p = self.gate(|y| Xor2 { a, b, y })?;
+            sum.push(self.gate(|y| Xor2 {
+                a: p,
+                b: carries[i],
+                y,
+            })?);
+            if i + 1 == x.len() {
+                break;
+            }
+            let mut g = if sub && i == 0 {
+                // Majority(a,b,1) fixes the first carry for all intervals starting at zero.
+                self.gate(|y| Or2 { a, b, y })?
+            } else {
+                self.gate(|y| And2 { a, b, y })?
+            };
+            let single = (g, p);
+            let mut size = 1;
+            // Merge the previous adjacent interval on every completed block,
+            // then on each completed power-of-two multiple of that block.
+            while let Some(&(len, generate, propagate)) = stack.last() {
+                if !(size < block && len < block || size >= block && size == len) {
+                    break;
+                }
+                stack.pop();
+                let pass = self.gate(|y| And2 {
+                    a: p,
+                    b: generate,
+                    y,
+                })?;
+                g = self.gate(|y| Or2 { a: g, b: pass, y })?;
+                p = self.gate(|y| And2 {
+                    a: p,
+                    b: propagate,
+                    y,
+                })?;
+                size += len;
+            }
+            stack.push((size, g, p));
+            if size < block {
+                (g, p) = single;
+                size = 1;
+            }
+            if size == i + 1 {
+                carries.push(g);
+                continue;
+            }
+            let pass = self.gate(|y| And2 {
+                a: p,
+                b: carries[i + 1 - size],
+                y,
+            })?;
+            carries.push(self.gate(|y| Or2 { a: g, b: pass, y })?);
+        }
+        Ok(sum)
     }
 
     fn sub(&mut self, x: &[BitId], z: &[BitId]) -> Result<Bus> {

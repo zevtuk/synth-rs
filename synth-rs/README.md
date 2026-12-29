@@ -237,17 +237,24 @@ loaded library's units. Depth counts combinational cell levels from
 inputs or flip-flop outputs, using each cell output's Boolean dependencies.
 It is a structural estimate. Use the timing flow for characterized delays.
 
-The selector maps the entire design separately with each [reduction
-strategy](benchmarks/REDUCTIONS.md). It uses the same P3 optimization
-passes, four-input cuts and SAT limits for all three trials. This costs
-three synthesis runs even when the source has no eligible loops. It
-checks each mapping against that strategy's bitblast result. If a trial
+The selector elaborates each [reduction strategy](benchmarks/REDUCTIONS.md)
+and maps identical word netlists only once per carry architecture.
+With SDC, the default is `-adder auto`. For each distinct design with
+addition or subtraction at least four bits wide, it measures ripple,
+Brent-Kung prefix and hybrid four-bit block carry implementations.
+Without SDC the default is ripple. Use `-adder ripple|prefix|hybrid`
+to force one architecture or `-adder auto` to compare all three.
+The same choice applies to all eligible operations in a candidate.
+The selector uses the same optimization passes, four-input cuts and
+SAT limits for each trial. It checks each mapping against that
+strategy's bitblast result. If a trial
 fails, a proof is inconclusive or no candidate meets both limits, the
 command fails without publishing a partial result.
 
 Among feasible candidates the default objective minimizes area, breaking
 ties by depth. The depth objective reverses those priorities. Exact ties
-favor balanced, then csa31, then csa63. The winning mapping is retained
+favor balanced, then csa31, then csa63. Within a reduction the tie order
+is ripple, prefix, hybrid. The winning mapping is retained
 without rerunning the mapper.
 
 With `-sdc FILE`, every candidate must have fully constrained timing paths
@@ -288,7 +295,8 @@ give three different selections.
 
 ## Standard-cell mapping
 
-See the [P0 comparison with Yosys/ABC](benchmarks/QOR.md) for verified
+See the [carry architecture results](benchmarks/CARRY.md) for the timed
+selector and the [P0 comparison with Yosys/ABC](benchmarks/QOR.md) for verified
 area, OpenSTA delay, runtime, memory and coverage across 27 designs.
 
 Run from this workspace after building the release CLI and creating `build/`.

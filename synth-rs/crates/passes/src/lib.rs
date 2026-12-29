@@ -4,7 +4,7 @@ pub mod sequential;
 pub mod techmap;
 pub use aig::{aig, AigPass, AigPassStats, AigStats};
 mod bitblast;
-pub use bitblast::{bitblast, BitLowerPass, BitLowerStats};
+pub use bitblast::{bitblast, Adder, BitLowerPass, BitLowerStats};
 
 mod const_prop;
 mod dce;

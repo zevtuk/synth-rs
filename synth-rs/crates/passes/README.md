@@ -8,11 +8,21 @@ to change it. Exceeding the budget returns `E_LIMIT` without a partial result.
 Each word signal gets a distinct LSB-first group. Ports retain their
 source names and order. Buffers implement wiring between groups. Reductions
 use balanced trees, with a final inversion for negative reductions and
-logical NOT. Addition uses ripple carry. Subtraction inverts the second
+logical NOT. Addition defaults to ripple carry. Subtraction inverts the second
 operand and sets carry-in. Negation flips bits above the lowest set bit.
 Multiplication adds shifted partial products and discards terms above
 the result width. All arithmetic wraps at the word width. Signed extension
 must already be explicit in the input.
+
+Use `BitLowerPass::run_with_adder` or `bitblast -adder prefix` to select
+a Brent-Kung network. The hybrid mode combines four-bit blocks with a
+prefix tree between blocks and ripple carry inside each block. Both
+handle incomplete blocks, discard overflow and leave multiplication's
+internal additions unchanged. The lowerer recursively reduces and
+distributes group carries. The symbolic reference independently scans
+bits in order, maintaining a stack of adjacent intervals. This exposes
+corresponding carries to SAT without assuming any signal is equivalent.
+See the [independent RTL checks](../../benchmarks/CARRY.md).
 
 Equality reduces XOR differences. For ordering, the highest differing bit
 decides the result, with reversed priority at a signed operand's sign bit.

@@ -41,6 +41,9 @@ impl Gates<'_> {
             C::Binary { op, a, b, .. } => {
                 let (left, right) = (&w[&a], &w[&b]);
                 match op {
+                    B::Add | B::Sub if self.adder != super::Adder::Ripple && out.len() >= 4 => {
+                        self.prefix_add(left, right, out, op == B::Sub)?
+                    }
                     B::Add | B::Sub => self.add(left, right, out, op == B::Sub)?,
                     B::Mul => self.multiply(left, right, out)?,
                     B::Shl | B::ShrLogical | B::ShrArith => self.shift(op, left, right, out)?,

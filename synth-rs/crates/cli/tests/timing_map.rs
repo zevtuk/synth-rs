@@ -368,3 +368,43 @@ fn overloaded_inverter_uses_compatible_drive_or_verified_buffer() {
         assert!(err.contains("outside characterized range"), "{err}");
     }
 }
+
+#[test]
+fn automatic_carry_selection_obeys_objective_and_constraints() {
+    let case = Case::new("carry", "a + b", "", 20.);
+    fs::write(
+        case.0.join("test.sv"),
+        "module test(input clk,c,d,input [15:0] a,b,output [15:0] y); assign y=a+b; endmodule",
+    )
+    .unwrap();
+    let command = "synth_auto -sdc test.sdc -objective slack";
+    let log = case.run(&format!("{command};equiv"), true);
+    let slack = |name: &str| {
+        log.lines()
+            .find(|l| l.contains(&format!("balanced adder {name} worst setup slack")))
+            .unwrap()
+            .split_whitespace()
+            .nth_back(1)
+            .unwrap()
+            .parse::<f64>()
+            .unwrap()
+    };
+    let best = slack("prefix").max(slack("hybrid"));
+    assert!(best > slack("ripple"), "{log}");
+    let selected = log
+        .lines()
+        .find(|l| l.contains("synth_auto: selected"))
+        .unwrap()
+        .split_whitespace()
+        .last()
+        .unwrap();
+    assert_eq!(slack(selected), best);
+    let fixed = case.run(&format!("{command} -adder ripple;equiv"), true);
+    assert!(fixed.contains("adder ripple") && !fixed.contains("adder prefix"));
+    let err = case.run(
+        &format!("{command} -max-depth 1;write_verilog rejected.v"),
+        false,
+    );
+    assert!(err.contains("no verified reduction"), "{err}");
+    assert!(!case.0.join("rejected.v").exists());
+}

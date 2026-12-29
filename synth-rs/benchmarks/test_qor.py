@@ -85,3 +85,37 @@ class QorTests(unittest.TestCase):
                     self.assertGreater(row["load_repairs"], 0)
                 else:
                     self.assertEqual(row["load_repairs"], 0)
+
+    def test_carry_archive(self):
+        def read(name):
+            return json.loads(Path(__file__).with_name(name).read_text())
+
+        report = read("carry-reference.json")
+        rows = report["rows"]
+        self.assertEqual(report["liberty"], qor.LIB_HASH)
+        self.assertEqual(report["summary"], qor.summarize(rows))
+        baseline = {(r["family"], r["width"]): r for r in read("load-repair-reference.json")["rows"]
+                    if r["flow"] == "native"}
+        self.assertEqual({(r["family"], r["width"], r["flow"]) for r in rows},
+                         {(f, w, flow) for f in ("add", "alu") for w in qor.WIDTHS
+                          for flow in qor.carry_flows()})
+        for row in rows:
+            old = baseline[row["family"], row["width"]]
+            self.assertEqual(row["rtl"], old["rtl"])
+            if row["flow"] == "ripple":
+                self.assertEqual(row["mapped"], old["mapped"])
+            if row["flow"] == "auto":
+                options = row["candidates"]
+                self.assertEqual(set(options), {"ripple", "prefix", "hybrid"})
+                legal = [a for a in options if options[a]["slack_ns"] >= 0]
+                if not legal:
+                    self.assertEqual(row["status"], "infeasible")
+                    self.assertNotIn("mapped", row)
+                    continue
+                self.assertEqual(row["selected"], min(legal, key=lambda a: options[a]["area"]))
+                self.assertLessEqual(row["delay_ns"], 1)
+                self.assertAlmostEqual(options[row["selected"]]["area"], row["area"])
+            self.assertEqual(row["status"], "ok")
+            self.assertEqual(row["vectors"], old["vectors"])
+            if row["flow"] != "abc":
+                self.assertAlmostEqual(row["native_ns"], row["delay_ns"], delta=0.000017)

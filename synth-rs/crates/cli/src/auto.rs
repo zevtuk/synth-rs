@@ -3,9 +3,8 @@ use super::{cmd_synth, execute_command, Design};
 use std::cmp::Ordering;
 
 const USAGE: &str =
-    "E_CLI: usage: synth_auto [-top name] [-objective area|depth|slack] [-sdc FILE] [-max-area A] [-max-depth N]";
+    "E_CLI: usage: synth_auto [-top name] [-adder auto|ripple|prefix|hybrid] [-objective area|depth|slack] [-sdc FILE] [-max-area A] [-max-depth N]";
 const FLOW: &[&str] = &[
-    "bitblast",
     "const_prop",
     "dce",
     "hashing",
@@ -18,6 +17,7 @@ const FLOW: &[&str] = &[
 #[derive(Default)]
 struct Options<'a> {
     top: Option<&'a str>,
+    adder: Option<&'a str>,
     objective: Option<&'a str>,
     sdc: Option<&'a str>,
     max_area: Option<f64>,
@@ -39,6 +39,11 @@ impl<'a> Options<'a> {
             match pair {
                 ["-top", name] if options.top.is_none() && !name.starts_with('-') => {
                     options.top = Some(name)
+                }
+                ["-adder", value @ ("auto" | "ripple" | "prefix" | "hybrid")]
+                    if options.adder.is_none() =>
+                {
+                    options.adder = Some(value)
                 }
                 ["-sdc", file] if options.sdc.is_none() && !file.starts_with('-') => {
                     options.sdc = Some(file)
@@ -89,12 +94,7 @@ impl<'a> Options<'a> {
     }
 }
 
-fn evaluate(
-    d: &Design,
-    mode: &str,
-    options: &Options,
-    sdc: Option<(&str, &str)>,
-) -> Result<(Score, Design), String> {
+fn prepare(d: &Design, mode: &str, options: &Options) -> Result<Design, String> {
     let mut trial = Design {
         sources: d.sources.clone(),
         library: d.library.clone(),
@@ -106,6 +106,25 @@ fn evaluate(
         args.extend(["-top", name]);
     }
     cmd_synth(&args, &mut trial)?;
+    Ok(trial)
+}
+
+fn evaluate(
+    base: &Design,
+    adder: &str,
+    options: &Options,
+    sdc: Option<(&str, &str)>,
+) -> Result<(Score, Design), String> {
+    let mut trial = Design {
+        sources: base.sources.clone(),
+        net: base.net.clone(),
+        reset: base.reset.clone(),
+        settled: base.settled,
+        library: base.library.clone(),
+        limits: base.limits,
+        bits: None,
+    };
+    super::cmd_bit("bitblast", &["-adder", adder], &mut trial)?;
     for step in FLOW {
         execute_command(step, &mut trial)?;
     }
@@ -156,31 +175,63 @@ pub(super) fn select(args: &[&str], d: &mut Design) -> Result<(), String> {
         .transpose()
         .map_err(|e| format!("E_IO: synth_auto -sdc: {e}"))?;
     let sdc = options.sdc.zip(text.as_deref());
-    let mut best: Option<(Score, &str, Design)> = None;
-    // A strict comparison preserves this order on exact ties.
+    let mut best: Option<(Score, &str, &str, Design)> = None;
+    let mut seen = Vec::new();
+    let requested = options
+        .adder
+        .unwrap_or(if sdc.is_some() { "auto" } else { "ripple" });
+    // Keep the first reduction on identical elaborations and exact ties.
     for mode in ["balanced", "csa31", "csa63"] {
-        let (score, trial) =
-            evaluate(d, mode, &options, sdc).map_err(|e| format!("synth_auto {mode}: {e}"))?;
-        if let Some(slack) = score.slack {
-            println!("synth_auto: {mode} worst setup slack {slack:.9} ns");
+        let base = prepare(d, mode, &options).map_err(|e| format!("synth_auto {mode}: {e}"))?;
+        let word = base.net.as_ref().unwrap();
+        if seen.contains(word) {
+            continue;
         }
-        let feasible = options.feasible(score);
-        println!(
-            "synth_auto: candidate {mode} area {} depth {} feasible {feasible}",
-            score.area, score.depth
-        );
-        if feasible
-            && best
-                .as_ref()
-                .is_none_or(|(old, _, _)| options.compare(score, *old).is_lt())
-        {
-            best = Some((score, mode, trial));
+        let wide_outputs: std::collections::BTreeSet<_> = word
+            .module
+            .signals
+            .iter()
+            .filter(|s| s.width >= 4)
+            .map(|s| s.id)
+            .collect();
+        let wide = word.module.cells.iter().any(|c| match c.kind {
+            ir::CellKind::Binary {
+                op: ir::BinaryOp::Add | ir::BinaryOp::Sub,
+                y,
+                ..
+            } => wide_outputs.contains(&y),
+            _ => false,
+        });
+        let adders: &[&str] = match requested {
+            "auto" if wide => &["ripple", "prefix", "hybrid"],
+            "auto" => &["ripple"],
+            _ => std::slice::from_ref(&requested),
+        };
+        for &adder in adders {
+            let (score, trial) = evaluate(&base, adder, &options, sdc)
+                .map_err(|e| format!("synth_auto {mode} adder {adder}: {e}"))?;
+            if let Some(slack) = score.slack {
+                println!("synth_auto: {mode} adder {adder} worst setup slack {slack:.9} ns");
+            }
+            let feasible = options.feasible(score);
+            println!(
+                "synth_auto: candidate {mode} area {} depth {} feasible {feasible} adder {adder}",
+                score.area, score.depth
+            );
+            if feasible
+                && best
+                    .as_ref()
+                    .is_none_or(|(old, _, _, _)| options.compare(score, *old).is_lt())
+            {
+                best = Some((score, mode, adder, trial));
+            }
         }
+        seen.push(base.net.unwrap());
     }
-    let (score, mode, trial) =
+    let (score, mode, adder, trial) =
         best.ok_or("E_MAP: no verified reduction satisfies the area, depth and setup limits")?;
     println!(
-        "synth_auto: selected {mode} area {} depth {}",
+        "synth_auto: selected {mode} area {} depth {} adder {adder}",
         score.area, score.depth
     );
     *d = trial;
@@ -218,6 +269,8 @@ mod tests {
             "-top",
             "-top m -top n",
             "-objective delay",
+            "-adder carry",
+            "-adder auto -adder prefix",
             "-objective slack",
             "-sdc one -sdc two",
             "-objective depth -objective area",
@@ -282,7 +335,13 @@ mod tests {
             (&[][..], "csa63"),
             (&["-objective", "depth"][..], "balanced"),
         ] {
-            let (_, reference) = evaluate(&d, expected, &Options::default(), None).unwrap();
+            let (_, reference) = evaluate(
+                &prepare(&d, expected, &Options::default()).unwrap(),
+                "ripple",
+                &Options::default(),
+                None,
+            )
+            .unwrap();
             select(args, &mut d).unwrap();
             assert_eq!(
                 d.bits.as_ref().unwrap().mapped,
@@ -296,7 +355,13 @@ mod tests {
                 cell.area = 0.01;
             }
         }
-        let (_, reference) = evaluate(&d, "csa31", &Options::default(), None).unwrap();
+        let (_, reference) = evaluate(
+            &prepare(&d, "csa31", &Options::default()).unwrap(),
+            "ripple",
+            &Options::default(),
+            None,
+        )
+        .unwrap();
         select(&[], &mut d).unwrap();
         assert_eq!(d.bits.unwrap().mapped, reference.bits.unwrap().mapped);
     }

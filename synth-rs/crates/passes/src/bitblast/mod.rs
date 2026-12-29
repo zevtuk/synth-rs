@@ -47,6 +47,13 @@ pub fn bitblast(net: &WordNetlist) -> Result<(BitNetlist, BitLowerStats), BitErr
     BitLowerPass::default().run(net)
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Adder {
+    Ripple,
+    Prefix,
+    Hybrid,
+}
+
 pub(crate) type Wires = BTreeMap<SignalId, Vec<BitId>>;
 
 impl BitLowerPass {
@@ -59,7 +66,16 @@ impl BitLowerPass {
         net: &WordNetlist,
         limits: Limits,
     ) -> Result<(BitNetlist, BitLowerStats), BitError> {
-        let (result, stats, _) = self.run_with_wires(net, limits)?;
+        self.run_with_adder(net, limits, Adder::Ripple)
+    }
+
+    pub fn run_with_adder(
+        &self,
+        net: &WordNetlist,
+        limits: Limits,
+        adder: Adder,
+    ) -> Result<(BitNetlist, BitLowerStats), BitError> {
+        let (result, stats, _) = self.lower(net, limits, adder)?;
         Ok((result, stats))
     }
 
@@ -68,9 +84,18 @@ impl BitLowerPass {
         net: &WordNetlist,
         limits: Limits,
     ) -> Result<(BitNetlist, BitLowerStats, Wires), BitError> {
+        self.lower(net, limits, Adder::Ripple)
+    }
+
+    fn lower(
+        &self,
+        net: &WordNetlist,
+        limits: Limits,
+        adder: Adder,
+    ) -> Result<(BitNetlist, BitLowerStats, Wires), BitError> {
         let order = net.validate()?;
-        let (result, wires, word_bits) = self.candidate(net)?;
-        let proof_stats = word::verify(net, &order, &result, &wires, limits)?;
+        let (result, wires, word_bits) = self.candidate(net, adder)?;
+        let proof_stats = word::verify_adder(net, &order, &result, &wires, limits, adder)?;
         let measured = NetlistStats::measure(&result);
         let stats = BitLowerStats {
             options: *self,
@@ -87,7 +112,11 @@ impl BitLowerPass {
     }
 
     // Keep the unproved candidate private until the independent word check succeeds.
-    fn candidate(&self, net: &WordNetlist) -> Result<(BitNetlist, Wires, usize), BitError> {
+    fn candidate(
+        &self,
+        net: &WordNetlist,
+        adder: Adder,
+    ) -> Result<(BitNetlist, Wires, usize), BitError> {
         let m = &net.module;
         let mut builder = BitBuilder::new(&m.name);
         let mut wires = Wires::new();
@@ -119,6 +148,7 @@ impl BitLowerPass {
                 .or(signals[&cell.kind.output()].span.as_ref())
                 .or(m.span.as_ref());
             let mut gates = Gates {
+                adder,
                 builder: &mut builder,
                 cell,
                 origin,
@@ -133,7 +163,7 @@ impl BitLowerPass {
     #[cfg(test)]
     pub(crate) fn candidate_for_test(&self, net: &WordNetlist) -> (BitNetlist, Wires) {
         net.validate().unwrap();
-        let (bits, wires, _) = self.candidate(net).unwrap();
+        let (bits, wires, _) = self.candidate(net, Adder::Ripple).unwrap();
         (bits, wires)
     }
 }
@@ -150,6 +180,7 @@ fn limit(at: Option<&SourceSpan>) -> BitError {
 
 /// Per-word-cell allocator. All generated gates and temporary bits retain provenance.
 struct Gates<'a> {
+    adder: Adder,
     builder: &'a mut BitBuilder,
     cell: &'a Cell,
     origin: Option<&'a SourceSpan>,

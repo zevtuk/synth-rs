@@ -162,17 +162,31 @@ def evaluate(folder, row, inputs, outputs, count):
             raise
 
 
-def trial(out, sta, family, width, flow):
+def carry_flows():
+    native = FLOWS["native"]
+    fixed = {name: [*native[:-1], native[-1].replace("bitblast;", f"bitblast -adder {name};")]
+             for name in ("ripple", "prefix", "hybrid")}
+    auto = [str(CLI), "-p", "read_liberty -comb ../cells.lib; read_verilog rtl.sv; "
+            "synth_auto -sdc test.sdc; report_area; report_timing 1; equiv; write_verilog mapped.v"]
+    return dict(auto=auto, **fixed, abc=FLOWS["abc"])
+
+
+def trial(out, sta, family, width, flow, flows=FLOWS):
     folder = out / f"{family}-{width}-{flow}"
     folder.mkdir()
     inputs, outputs, count = prepare(folder, family, width)
     row = dict(family=family, width=width, flow=flow, rtl=run.digest(folder / "rtl.sv"))
     try:
-        log = invoke(folder, "synthesis", FLOWS[flow], 60, row)
+        log = invoke(folder, "synthesis", flows[flow], 180 if flow == "auto" else 60, row)
         if flow != "abc":
             if "active mapped proof Equivalent (UNSAT)" not in log:
                 raise Failure("missing_native_proof")
-        if flow == "native":
+        if flow == "auto":
+            selection = re.search(r"^synth_auto: selected .* adder (\w+)$", log, re.M)
+            if not selection:
+                raise Failure("missing_selection")
+            row["selected"] = selection[1]
+        if flow not in ("abc", "area"):
             row["truncated"] = "truncated true" in log
             repairs = re.search(r"^load repairs: (\d+)$", log, re.M)
             row["load_repairs"] = int(repairs[1]) if repairs else 0
@@ -213,14 +227,18 @@ def summarize(rows):
                 raise ValueError(f"invalid verified result for {key}")
         index[key] = row
     coverage = {}
-    for flow in FLOWS:
+    carry = any(r["flow"] == "auto" for r in rows)
+    for flow in (carry_flows() if carry else FLOWS):
         group = [r for r in rows if r["flow"] == flow]
         coverage[flow] = dict(status=dict(Counter(r["status"] for r in group)),
                               truncated=sum(bool(r.get("truncated")) for r in group),
                               meets_target=sum(r["status"] == "ok" and r["delay_ns"] <= 1
                                                for r in group))
     comparisons = {}
-    for left, right in (("native", "abc"), ("area", "abc"), ("native", "area")):
+    comparisons_to_run = (("native", "abc"), ("area", "abc"), ("native", "area"))
+    if carry:
+        comparisons_to_run = [(a, b) for a in ("prefix", "hybrid", "auto") for b in ("ripple", "abc")]
+    for left, right in comparisons_to_run:
         pairs = []
         for case in hashes:
             a, b = index.get((*case, left)), index.get((*case, right))
@@ -239,7 +257,31 @@ def summarize(rows):
     return dict(coverage=coverage, comparisons=comparisons)
 
 
+def record_selection(row, log):
+    # Each carry fixture has one distinct reduction. Preserve the measured
+    # options even when the setup requirement rules out every architecture.
+    slacks = dict(re.findall(r"adder (\w+) worst setup slack ([-.\d]+) ns", log))
+    candidates = re.findall(r"candidate \w+ area ([.\d]+) depth (\d+) feasible (true|false) adder (\w+)", log)
+    row["candidates"] = {arch: dict(area=float(area), depth=int(depth), feasible=ok == "true",
+                                    slack_ns=float(slacks[arch]))
+                         for area, depth, ok, arch in candidates if arch in slacks}
+    if row["status"] == "synthesis_error" and "E_MAP: no verified reduction" in log:
+        row["status"] = "infeasible"
+    if row["status"] in ("ok", "infeasible"):
+        options = row["candidates"]
+        if set(options) != {"ripple", "prefix", "hybrid"}:
+            raise ValueError("missing carry candidate")
+        legal = [a for a in options if options[a]["slack_ns"] >= 0]
+        winner = min(legal, key=lambda a: (options[a]["area"], options[a]["depth"]), default=None)
+        if winner != row.get("selected"):
+            raise ValueError("selected architecture disagrees with measured area and timing")
+
+
 def finish(report, out):
+    for row in report["rows"]:
+        if row["flow"] == "auto":
+            folder = out / f"{row['family']}-{row['width']}-auto"
+            record_selection(row, (folder / "synthesis.log").read_text())
     report.update(abc=run.output("yosys-abc", "-c", "version").splitlines()[-1],
                   iverilog=run.output("iverilog", "-V").splitlines()[0],
                   summary=summarize(report["rows"]))
@@ -255,7 +297,10 @@ def main():
     p.add_argument("output", type=Path)
     p.add_argument("--sta", default="sta")
     p.add_argument("--jobs", type=int, default=1)
+    p.add_argument("--carry", action="store_true", help="compare carry architectures and timed selection")
     args = p.parse_args()
+    flows = carry_flows() if args.carry else FLOWS
+    cases = [(f, w) for w in reversed(WIDTHS) for f in ("alu", "add")] if args.carry else CASES
     if "/" in args.sta:
         args.sta = str(Path(args.sta).resolve())
     if run.digest(args.liberty) != LIB_HASH or args.jobs < 1:
@@ -272,8 +317,8 @@ def main():
     report = dict(liberty=LIB_HASH, jobs=args.jobs, sta=run.output(args.sta, "-version"),
                   yosys=run.output("yosys", "-V"), cli=run.digest(CLI))
     with ThreadPoolExecutor(args.jobs) as pool:
-        tasks = [pool.submit(trial, out, args.sta, family, w, flow)
-                 for family, w in CASES for flow in FLOWS]
+        tasks = [pool.submit(trial, out, args.sta, family, w, flow, flows)
+                 for family, w in cases for flow in flows]
         report["rows"] = [task.result() for task in tasks]
     finish(report, out)
 

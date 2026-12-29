@@ -40,11 +40,11 @@ COMMANDS:
                           -settled (slang only) checks settled combinational values
                           -assume-domain <clock> <reset> high|low per domain (typed)
                           -assume-reset proves startup independence after reset
-    synth_auto [-top name] [-objective area|depth|slack] [-sdc FILE] [-max-area A] [-max-depth N]
+    synth_auto [-top name] [-adder auto|ripple|prefix|hybrid] [-objective area|depth|slack] [-sdc FILE] [-max-area A] [-max-depth N]
                           -sdc requires nonnegative setup slack for all timed paths
                           Select a proved direct reduction using the loaded library
                           and leave the best mapped design active (default area)
-    bitblast              Start or restart bit lowering from the word netlist
+    bitblast [-adder ripple|prefix|hybrid]  Lower word logic to gates
     normalize_ff          Prove and extract enables from feedback muxes
     fsm                   Inspect a synchronous binary state machine
     onehot [depth]        Prove and recode after reset (default 16 trace steps)
@@ -246,9 +246,12 @@ fn cmd_synth(args: &[&str], design: &mut Design) -> Result<(), String> {
 }
 
 fn cmd_bit(verb: &str, args: &[&str], design: &mut Design) -> Result<(), String> {
-    if !args.is_empty() {
-        return Err(format!("E_CLI: usage: {verb}"));
-    }
+    let adder = match (verb, args) {
+        (_, []) | ("bitblast", ["-adder", "ripple"]) => passes::Adder::Ripple,
+        ("bitblast", ["-adder", "prefix"]) => passes::Adder::Prefix,
+        ("bitblast", ["-adder", "hybrid"]) => passes::Adder::Hybrid,
+        _ => return Err(format!("E_CLI: usage: {verb}")),
+    };
     let pass = match verb {
         "bitblast" => {
             let word = design
@@ -256,7 +259,7 @@ fn cmd_bit(verb: &str, args: &[&str], design: &mut Design) -> Result<(), String>
                 .as_ref()
                 .ok_or("E_CLI: bitblast requires a successful synth")?;
             let (net, lowering) = passes::BitLowerPass::default()
-                .run_with_limits(word, design.limits)
+                .run_with_adder(word, design.limits, adder)
                 .map_err(|e| e.to_string())?;
             let (net, controls) = if design.reset.is_some() {
                 let (plain, stats) = passes::sequential::lower_sync_controls(&net, design.limits)

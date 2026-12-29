@@ -97,3 +97,116 @@ impl Gates<'_> {
         Ok(())
     }
 }
+
+// A group maps incoming carry c to generate | (propagate & c).
+#[derive(Clone, Copy)]
+struct Group {
+    g: BitId,
+    p: BitId,
+}
+
+impl Gates<'_> {
+    fn combine(&mut self, lo: Group, hi: Group) -> Result<Group, BitError> {
+        let through = self.temp(|y| And2 {
+            a: hi.p,
+            b: lo.g,
+            y,
+        })?;
+        let g = self.temp(|y| Or2 {
+            a: hi.g,
+            b: through,
+            y,
+        })?;
+        let p = self.temp(|y| And2 {
+            a: hi.p,
+            b: lo.p,
+            y,
+        })?;
+        Ok(Group { g, p })
+    }
+
+    // Brent-Kung reduction and distribution. Hybrid uses four-bit
+    // ripple blocks at the leaves, then pairs at every higher level.
+    fn prefixes(&mut self, bits: &[Group], block: usize) -> Result<Vec<BitId>, BitError> {
+        let mut groups = Vec::new();
+        for chunk in bits.chunks_exact(block) {
+            let mut group = chunk[0];
+            for &hi in &chunk[1..] {
+                group = self.combine(group, hi)?;
+            }
+            groups.push(group);
+        }
+        let boundaries = if groups.len() > 1 {
+            self.prefixes(&groups, 2)?
+        } else {
+            groups.iter().map(|g| g.g).collect()
+        };
+        let mut result = Vec::with_capacity(bits.len());
+        for (i, bit) in bits.iter().enumerate() {
+            let carry = if (i + 1) % block == 0 {
+                boundaries[i / block]
+            } else if i == 0 {
+                bit.g
+            } else {
+                let through = self.temp(|y| And2 {
+                    a: bit.p,
+                    b: result[i - 1],
+                    y,
+                })?;
+                self.temp(|y| Or2 {
+                    a: bit.g,
+                    b: through,
+                    y,
+                })?
+            };
+            result.push(carry);
+        }
+        Ok(result)
+    }
+
+    pub(super) fn prefix_add(
+        &mut self,
+        left: &[BitId],
+        right: &[BitId],
+        out: &[BitId],
+        subtract: bool,
+    ) -> Result<(), BitError> {
+        let mut bits = Vec::new();
+        let mut sums = Vec::new();
+        for (i, (&a, &b)) in left.iter().zip(right).enumerate() {
+            let b = if subtract {
+                self.temp(|y| Not { a: b, y })?
+            } else {
+                b
+            };
+            let p = self.temp(|y| Xor2 { a, b, y })?;
+            sums.push(p);
+            if i + 1 < out.len() {
+                // Fold subtraction's initial carry into the low generate.
+                let g = if i == 0 && subtract {
+                    self.temp(|y| Or2 { a, b, y })?
+                } else {
+                    self.temp(|y| And2 { a, b, y })?
+                };
+                bits.push(Group { g, p });
+            }
+        }
+        let block = if self.adder == super::Adder::Hybrid {
+            4
+        } else {
+            2
+        };
+        let carries = self.prefixes(&bits, block)?;
+        let a = sums[0];
+        let y = out[0];
+        self.emit(if subtract { Not { a, y } } else { Buf { a, y } })?;
+        for i in 1..out.len() {
+            self.emit(Xor2 {
+                a: sums[i],
+                b: carries[i - 1],
+                y: out[i],
+            })?;
+        }
+        Ok(())
+    }
+}
