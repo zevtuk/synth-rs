@@ -68,7 +68,7 @@ fn and_gate_matches_spec_and_preserves_order() {
     let net = builder.finish().unwrap();
     assert_eq!(
         (&*net.ir_version, &*net.kind, &*net.module.name),
-        ("0.2", "word_netlist", "and_gate")
+        ("0.3", "word_netlist", "and_gate")
     );
     assert_eq!(
         net.module
@@ -334,7 +334,7 @@ fn malformed_documents_fail_independent_validation() {
         invalid(&net, code);
     };
     bad("E_UNSUPPORTED", |n| n.ir_version = "0.1".into());
-    bad("E_UNSUPPORTED", |n| n.ir_version = "0.3".into());
+    bad("E_UNSUPPORTED", |n| n.ir_version = "0.2".into());
     bad("E_UNSUPPORTED", |n| n.kind = "aig".into());
     bad("E_ID", |n| n.module.signals[1].id = A);
     bad("E_ID", |n| n.module.cells.push(n.module.cells[0].clone()));

@@ -55,6 +55,22 @@ SourceRange loc(const Symbol &s) {
     return syntax->sourceRange();
   return {s.location, s.location};
 }
+std::string_view netTag(const NetSymbol &net) {
+  if (net.getDelay() || net.getDriveStrength().first || net.isImplicit)
+    throw Failure{loc(net), "unsupported net"};
+  switch (net.netType.netKind) {
+  case NetType::Wire:
+    return "net";
+  case NetType::WAnd:
+  case NetType::TriAnd:
+    return "wand";
+  case NetType::WOr:
+  case NetType::TriOr:
+    return "wor";
+  default:
+    throw Failure{loc(net), "unsupported net"};
+  }
+}
 // A folded expression can mask a four-state literal. Reject it before
 // copying constants, even if the final value happens to be two-state.
 void checkSyntax(const syntax::SyntaxTree &tree, const std::vector<SourceRange> &masks) {
@@ -265,7 +281,40 @@ struct Snapshot {
     activeCalls.erase(&sub);
     return id;
   }
+  bool settled = false;
   std::vector<SourceRange> masks;
+
+  // Only finite, constant propagation delays and ordinary driving
+  // strengths can be ignored at a settled single-driver boundary.
+  template<typename T>
+  void drive(const T &driver, EvalContext &ctx) {
+    const TimingControl *delay = driver.getDelay();
+    auto [zero, one] = driver.getDriveStrength();
+    auto s = loc(driver);
+    if (!settled && (delay || zero || one))
+      throw Failure{s, "delay or strength"};
+    if (zero == DriveStrength::HighZ || one == DriveStrength::HighZ)
+      throw Failure{s, "high impedance strength"};
+    if (!delay)
+      return;
+    const Expression *value = nullptr;
+    if (delay->kind == TimingControlKind::Delay)
+      value = &delay->as<DelayControl>().expr;
+    else if (delay->kind == TimingControlKind::Delay3) {
+      auto &d = delay->as<Delay3Control>();
+      if (!d.expr2 && !d.expr3)
+        value = &d.expr1;
+    }
+    if (value && value->kind == ExpressionKind::IntegerLiteral) {
+      auto v = value->eval(ctx);
+      if (v.isInteger()) {
+        auto amount = v.integer().as<int64_t>();
+        if (amount && *amount >= 0 && *amount <= 65535)
+          return;
+      }
+    }
+    throw Failure{s, "expected one literal delay in 0..65535"};
+  }
   size_t pattern(const Expression &e, EvalContext &ctx, bool zOnly) {
     auto raw = &e;
     while (raw->kind == ExpressionKind::Conversion &&
@@ -311,7 +360,20 @@ struct Snapshot {
       auto &v = e.as<HierarchicalValueExpression>().symbol;
       if (v.kind == SymbolKind::ModportPort) {
         auto &port = v.as<ModportPortSymbol>();
-        if (!port.internalSymbol || port.explicitConnection ||
+        if (port.explicitConnection && (port.direction == ArgumentDirection::In ||
+                                        port.direction == ArgumentDirection::Out)) {
+          auto i = make(port.direction == ArgumentDirection::In ? "view_expr" : "view_alias",
+                        loc(port), port.getHierarchicalPath(), t);
+          nodes[i].add(expr(*port.explicitConnection, ctx));
+          return i;
+        }
+        if (port.direction == ArgumentDirection::InOut && port.internalSymbol &&
+            port.internalSymbol->kind == SymbolKind::Net) {
+          auto &net = port.internalSymbol->as<NetSymbol>();
+          return make("view_io_" + std::string(netTag(net)), loc(port),
+                      net.getHierarchicalPath(), t);
+        }
+        if (!port.internalSymbol ||
             (port.direction != ArgumentDirection::In && port.direction != ArgumentDirection::Out))
           throw Failure{s, "expected direct directional modport member"};
         auto i = make(port.direction == ArgumentDirection::In ? "view_in" : "view_out",
@@ -331,6 +393,15 @@ struct Snapshot {
     }
     if (e.kind == K::BinaryOp) {
       auto &a = e.as<BinaryExpression>();
+      // Keep controlling bits visible to the Rust observability check,
+      // including operations that would fold to a known value.
+      if (settled && (a.op == BinaryOperator::BinaryAnd ||
+                      a.op == BinaryOperator::BinaryOr)) {
+        auto i = mk("binary", toString(a.op));
+        nodes[i].add(expr(a.left(), ctx));
+        nodes[i].add(expr(a.right(), ctx));
+        return i;
+      }
       if (a.op == BinaryOperator::WildcardEquality ||
           a.op == BinaryOperator::WildcardInequality) {
         auto i = mk("wild", toString(a.op));
@@ -346,6 +417,16 @@ struct Snapshot {
         auto &x = val.integer();
         // Defer the literal diagnostic until all genuine pattern sites
         // are known. Other unknown results remain unsupported in Rust.
+        if (settled && x.hasUnknown() && e.kind == K::IntegerLiteral &&
+            x.getBitWidth() <= 65536) {
+          std::string bits;
+          for (int32_t j = x.getBitWidth(); j--;) {
+            auto b = x[j];
+            bits += b.isUnknown() ? '?' : bool(b) ? '1' : '0';
+          }
+          masks.push_back(s);
+          return mk("four_state", bits);
+        }
         if (x.hasUnknown())
           return mk("unknown", "constant");
         if (x.getBitWidth() > 65536)
@@ -686,8 +767,7 @@ struct Snapshot {
         structural(n, *element, ctx);
     } else if (m.kind == SymbolKind::PrimitiveInstance) {
       auto &gate = m.as<PrimitiveInstanceSymbol>();
-      if (gate.getDelay() || gate.getDriveStrength().first)
-        throw Failure{s, "gate delay or strength"};
+      drive(gate, ctx);
       auto i = make("gate", s, gate.primitiveType.name);
       for (auto arg : gate.getPortConnections()) {
         if (arg->kind == ExpressionKind::Assignment)
@@ -772,15 +852,9 @@ struct Snapshot {
         break;
       case K::Net:
       case K::Variable: {
-        if (m.kind == K::Net) {
-          auto &net = m.as<NetSymbol>();
-          if (net.netType.netKind != NetType::Wire || net.getDelay() ||
-              net.getDriveStrength().first || net.isImplicit)
-            throw Failure{s, "unsupported net"};
-        }
+        auto tag = m.kind == K::Net ? netTag(m.as<NetSymbol>()) : "var";
         auto &v = m.as<ValueSymbol>();
-        auto i = make(m.kind == K::Net ? "net" : "var", s,
-                      m.getHierarchicalPath(), &v.getType());
+        auto i = make(tag, s, m.getHierarchicalPath(), &v.getType());
         n.add(i);
         if (auto a = v.getInitializer())
           nodes[i].add(expr(*a, ctx));
@@ -788,12 +862,13 @@ struct Snapshot {
       }
       case K::ContinuousAssign: {
         auto &a = m.as<ContinuousAssignSymbol>();
-        if (a.getDelay() || a.getDriveStrength().first)
-          throw Failure{s, "delay or strength"};
+        drive(a, ctx);
         n.add(expr(a.getAssignment(), ctx));
         break;
       }
       case K::ProceduralBlock: {
+        if (settled)
+          throw Failure{s, "settled mode requires structural combinational RTL"};
         auto &p = m.as<ProceduralBlockSymbol>();
         if (p.procedureKind == ProceduralBlockKind::Initial) {
           auto &st = p.getBody();
@@ -857,9 +932,11 @@ struct Snapshot {
       auto &p = sym->as<PortSymbol>();
       if (!p.internalSymbol || p.hasInitializer() || p.name != p.internalSymbol->name ||
           (p.direction != ArgumentDirection::In &&
-           p.direction != ArgumentDirection::Out))
+           p.direction != ArgumentDirection::Out &&
+           (top || p.direction != ArgumentDirection::InOut)))
         throw Failure{loc(p), "port form"};
-      auto port = make(p.direction == ArgumentDirection::In ? "in" : "out",
+      auto port = make(p.direction == ArgumentDirection::In ? "in" :
+                       p.direction == ArgumentDirection::Out ? "out" : "inout",
                        loc(p), p.internalSymbol->getHierarchicalPath());
       if (!top) {
         auto conn = inst.getPortConnection(p);
@@ -869,7 +946,7 @@ struct Snapshot {
         if (!e)
           throw Failure{s, "unconnected input port"};
         EvalContext ctx(inst);
-        if (p.direction == ArgumentDirection::Out) {
+        if (p.direction != ArgumentDirection::In) {
           if (e->kind == ExpressionKind::Assignment)
             e = &e->as<AssignmentExpression>().left();
           else if (e->kind != ExpressionKind::NamedValue &&
@@ -905,7 +982,7 @@ struct Project {
   const char *const *parameters;
   size_t parameterCount;
   const char *top;
-  bool singleUnit, sv2023;
+  bool singleUnit, sv2023, settled, inactiveOnly;
 };
 Snapshot *compile_sv(const Project *project) noexcept {
   try {
@@ -913,6 +990,7 @@ Snapshot *compile_sv(const Project *project) noexcept {
     SourceManager sm;
     auto out = std::make_unique<Snapshot>();
     out->sm = &sm;
+    out->settled = p.settled;
     try {
       CompilationOptions opts;
       opts.maxInstanceDepth = 32;
@@ -939,6 +1017,48 @@ Snapshot *compile_sv(const Project *project) noexcept {
         auto buf = sm.assignText(p.paths[i], p.texts[i]);
         out->fileIndex(buf.id);
         buffers.push_back(buf);
+      }
+      if (p.inactiveOnly) {
+        out->make("inactive", {});
+        auto scan = [&](std::span<const SourceBuffer> unit) {
+          using namespace parsing;
+          BumpAllocator alloc;
+          Diagnostics diagnostics;
+          Preprocessor pre(sm, alloc, diagnostics, options);
+          for (auto it = unit.rbegin(); it != unit.rend(); ++it)
+            pre.pushSource(*it);
+          Token token;
+          do {
+            token = pre.next();
+            // Slang attaches skipped tokens to the opening branch. Leading
+            // and trailing comments belong to the interval between directives.
+            SourceLocation start;
+            for (auto trivia : token.trivia()) {
+              auto node = trivia.syntax();
+              if (!node || trivia.kind != TriviaKind::Directive)
+                continue;
+              auto cond = node->as_if<syntax::ConditionalBranchDirectiveSyntax>();
+              auto other = node->as_if<syntax::UnconditionalBranchDirectiveSyntax>();
+              if (!cond && !other)
+                continue;
+              auto directive = cond ? cond->directive : other->directive;
+              auto end = directive.location();
+              if (start && start.buffer() == end.buffer() && start.offset() < end.offset())
+                out->nodes.front().add(out->make("skipped", {start, end}));
+              start = {};
+              auto &disabled = cond ? cond->disabledTokens : other->disabledTokens;
+              if (!disabled.empty() && out->indices.contains(end.buffer().getId()))
+                start = cond ? cond->expr->sourceRange().end() : directive.range().end();
+            }
+          } while (token.kind != TokenKind::EndOfFile);
+        };
+        if (p.singleUnit)
+          scan(buffers);
+        else
+          for (auto &buf : buffers)
+            scan({&buf, 1});
+        out->sm = nullptr;
+        return out.release();
       }
       std::vector<std::shared_ptr<syntax::SyntaxTree>> trees;
       if (p.singleUnit)

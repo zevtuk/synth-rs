@@ -161,7 +161,8 @@ pub fn validate(net: &WordNetlist) -> Result<Vec<CellId>, WordError> {
         let unsigned =
             |id: &SignalId, w| signals.get(id).is_some_and(|s| !s.signed && s.width == w);
         for (id, w) in [
-            (mem.clock, 1),
+            (mem.read_clock, 1),
+            (mem.write_clock, 1),
             (mem.write_enable, 1),
             (mem.write_data, width),
             (mem.read_address, depth.ilog2()),
@@ -170,6 +171,17 @@ pub fn validate(net: &WordNetlist) -> Result<Vec<CellId>, WordError> {
             if !inputs.contains(&id) || !unsigned(&id, w) {
                 return Err(invalid("invalid memory input"));
             }
+        }
+        if [
+            mem.read_address,
+            mem.write_address,
+            mem.write_enable,
+            mem.write_data,
+        ]
+        .iter()
+        .any(|id| *id == mem.read_clock || *id == mem.write_clock)
+        {
+            return Err(invalid("memory clocks must be dedicated"));
         }
         let mut state = BTreeSet::new();
         for &q in mem.entries.iter().chain([&mem.read_data]) {
@@ -186,7 +198,12 @@ pub fn validate(net: &WordNetlist) -> Result<Vec<CellId>, WordError> {
             else {
                 return Err(invalid("invalid memory register"));
             };
-            if *clk != mem.clock || en.is_some() != (q != mem.read_data) {
+            let expected_clock = if q == mem.read_data {
+                mem.read_clock
+            } else {
+                mem.write_clock
+            };
+            if *clk != expected_clock || en.is_some() != (q != mem.read_data) {
                 return Err(invalid("wrong memory clock or write enable"));
             }
         }

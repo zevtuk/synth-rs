@@ -46,7 +46,6 @@ impl Lower<'_> {
         let addr = unsigned(depth.ilog2());
         let mut read = None;
         let mut write = None;
-        let mut clock = None;
         for &id in &top.processes {
             let p = self.d.process(id)?;
             let [event] = p.events.as_slice() else {
@@ -56,8 +55,8 @@ impl Lower<'_> {
                 .controls
                 .get(&event.signal)
                 .ok_or_else(|| fail("expected direct clock"))?;
-            if event.edge != Edge::Posedge || clock.replace(clk).is_some_and(|v| v != clk) {
-                return Err(fail("expected shared rising edge"));
+            if event.edge != Edge::Posedge {
+                return Err(fail("expected a rising edge"));
             }
             let body = match &self.d.stmt(p.body)?.kind {
                 S::Block(v) => v.as_slice(),
@@ -80,7 +79,7 @@ impl Lower<'_> {
                         {
                             return Err(fail("expected variable output"));
                         }
-                        read = Some((self.input(top, *index, addr)?, self.signals[rd]));
+                        read = Some((clk, self.input(top, *index, addr)?, self.signals[rd]));
                     }
                     S::If {
                         test,
@@ -100,6 +99,7 @@ impl Lower<'_> {
                             return Err(fail("wrong array"));
                         }
                         write = Some((
+                            clk,
                             self.input(top, index, addr)?,
                             self.input(top, value, ty)?,
                             self.input(top, test, BIT)?,
@@ -109,11 +109,14 @@ impl Lower<'_> {
                 }
             }
         }
-        let (Some((ra, rd)), Some((wa, wd, we)), Some(clk)) = (read, write, clock) else {
+        let (Some((read_clock, ra, rd)), Some((clk, wa, wd, we))) = (read, write) else {
             return Err(fail("expected one read and one guarded write"));
         };
         let depth = depth as u32;
-        if [ra, wa, wd, we].iter().any(|v| v.id == clk) {
+        if [ra, wa, wd, we]
+            .iter()
+            .any(|v| v.id == clk || v.id == read_clock)
+        {
             return Err(fail("memory clock must be dedicated"));
         }
         let mut rows = vec![];
@@ -147,7 +150,8 @@ impl Lower<'_> {
             self.rows.insert((array, i as u32), row.id);
         }
         self.builder.set_memory(SyncMemory {
-            clock: clk,
+            write_clock: clk,
+            read_clock,
             read_address: ra.id,
             read_data: rd.id,
             write_address: wa.id,
@@ -167,7 +171,7 @@ impl Lower<'_> {
         }
         self.cell(
             C::Dff {
-                clk,
+                clk: read_clock,
                 clk_edge: ir::Edge::Posedge,
                 q: rd.id,
                 d: rows[0].id,

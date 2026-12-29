@@ -1,6 +1,6 @@
 # sv2-1.0 release checks
 
-[Compatibility by fixture](compatibility.md) · [Stage report](../r12/report.md) · [IR contract](../../../docs/synth-rs/IR_SPEC.md#r20-interfaces-and-modports) · [Follow-up milestones](../../../docs/synth-rs/CURRICULUM.md#follow-up-milestones-outside-sv2-10)
+[Compatibility by fixture](compatibility.md) · [Stage report](../r12/report.md) · [IR contract](../../../docs/synth-rs/IR_SPEC.md#r20-interfaces-and-modports) · [Follow-up milestones](../../../docs/synth-rs/CURRICULUM.md#r27--interface-expressions-bidirectional-ports-and-resolved-nets)
 
 This two-state ASIC synthesis profile targets selected IEEE 1800-2017
 constructs. Each result applies to a specific top, configuration and library.

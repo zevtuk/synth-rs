@@ -73,6 +73,22 @@ fresh formal, local and result identities. Rust checks the destinations
 and schedules copy-in and copy-back around the expanded body. The adapter
 limits active calls to 32 and charges the shared expansion budget.
 
+[R27](../../benchmarks/r27/README.md) adds explicit modport expressions,
+internal inout connections and binary wired AND/OR resolution to the slang
+frontend. The linked tests distinguish source and reference simulation.
+
+[R29](../../benchmarks/r29/README.md) adds `-frontend slang -settled` for
+single-driver combinational logic with masked X/Z literal bits, bounded
+delays and explicit drive strengths. Observe binary results only after
+all paths have settled.
+
+[R32](../../benchmarks/r31/README.md#r32-controller-guard) adds a
+preprocessing query for conditional branches with skipped tokens. It uses
+the same project options as compilation and returns owned byte ranges for
+direct sources. Rust checks the range order and bounds before applying
+the active synthesis directive rules. Comment-only branches can still
+trigger a conservative rejection.
+
 The [sv2-1.0 release checks](../../benchmarks/r26/README.md) cover
 static interfaces, structural wiring, bounded memories, explicit clock
 events and two-state masks. See the [compatibility table](../../benchmarks/r26/compatibility.md)
@@ -88,7 +104,7 @@ initializers. Its limits include 32 hierarchy levels, 16,384 expansions,
 single declared `for` index with evaluable initializer, condition and
 step, constant `repeat` counts and fixed `foreach` dimensions. The adapter
 retains loop boundaries, local identities, jumps and decision qualifiers
-for Rust to check. Include depth is limited to 64. Four-state data outside literal masks, unsupported
-port forms, explicit delays, unpacked structs and runtime recursion
+for Rust to check. Include depth is limited to 64. Observable four-state data, unsupported
+port forms, delays outside R29, unpacked structs and runtime recursion
 are outside the tested profile. Slang compilation errors use `E_SLANG`. Unsupported forms and
 validation failures keep their own diagnostic classes.

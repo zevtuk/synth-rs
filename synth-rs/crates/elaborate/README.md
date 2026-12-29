@@ -217,12 +217,12 @@ cargo test -p elaborate --test icarus -- --ignored --nocapture
 
 Use [memory.sv](../../examples/memory.sv) as the top-level template.
 The module may contain parameters, one unsigned `logic` or `reg` array
-and one or two clocked processes on a shared dedicated rising-edge
-clock. Use direct ports for an unconditional registered read and a
+and one or two clocked processes with dedicated rising-edge clocks.
+The read and write clocks may be shared or independent. Use direct ports for an unconditional registered read and a
 guarded nonblocking full-word write. The index range starts or ends
 at zero, with 2, 4, 8, 16 or 32 entries and exact unsigned addresses.
 Words are 1–32 bits. Reads observe old contents on collision. There
 is no initialization, reset or read enable. The [lowering](src/memory.rs)
 builds enabled registers and a read mux tree. Bit lowering independently
-checks the IR 0.2 memory contract. The CLI also runs this proof at
+checks the IR 0.3 memory contract. The CLI also runs this proof at
 `synth` before permitting word emission.

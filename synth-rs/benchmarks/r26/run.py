@@ -1,4 +1,4 @@
-"""Exercise R20 through R25 against independent testbenches and mapped proofs."""
+"""Exercise R20 through R25 and R27 against independent testbenches and mapped proofs."""
 import hashlib
 import json
 from pathlib import Path
@@ -17,7 +17,7 @@ PROJECTS = {
     "subsystem": ["cc_stream_intf", "ibex_counter"],
 }
 CASES = {"20":["channels"], "21":["wiring"], "22":["store","rom"],
-         "23":["domains"], "24":["decode"], "25":list(PROJECTS)}
+         "23":["domains"], "24":["decode"], "25":list(PROJECTS), "27":["buses","views","computed","shared"]}
 
 
 def run(cmd, cwd):
@@ -43,10 +43,13 @@ def extract(folder, work):
 
 def qualify(number, top, frontend, work):
     folder = BENCH / ("r"+number)
+    design = top
+    if design == "computed":
+        top = "views"
     bench = folder / f"tb_{top}.sv"
     liberty = LIB / "educational.lib"
     models = [LIB / "educational.v"]
-    sources = [folder / f"{top}.sv"]
+    sources = [folder / f"{design}.sv"]
     flags = []
     defines = []
     if number == "25":
@@ -82,7 +85,12 @@ def qualify(number, top, frontend, work):
              *options,*files,bench],folder)
         return run(["vvp","-N",work/"sim"],folder)
 
-    if number in ("20","25"):
+    # Verilator rejects a computed modport and mis-simulates multiple
+    # interface net drivers. Compare these two against flat references.
+    reference = design in {"shared","computed"}
+    if reference:
+        source = simulate([folder / f"ref_{design}.sv"])
+    elif number in ("20","25") or top == "views":
         run(["verilator","--binary","--timing","-Wno-fatal","--top-module","tb",
              "--Mdir",work/"obj","-I"+str(work),*["-D"+d for d in defines],*sources,bench],folder)
         source = run([work/"obj/Vtb"],folder)
@@ -94,7 +102,8 @@ def qualify(number, top, frontend, work):
     stats = [line for line in log.splitlines() if line.startswith(("top:","bitblast:","techmap:"))]
     if len(stats) < 3:
         raise RuntimeError(log)
-    print(f"PASS {frontend} {top} source word bit mapped", *stats, sep="\n", flush=True)
+    origin = "reference" if reference else "source"
+    print(f"PASS {frontend} {design} {origin} word bit mapped", *stats, sep="\n", flush=True)
 
 
 if __name__ == "__main__":

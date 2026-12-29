@@ -478,9 +478,11 @@ impl Lower<'_> {
         let asynchronous = p.events.len() == 2;
         let mut candidate = body;
         let mut prefix = &[][..];
-        if let (false, Some(contract), S::Block(stmts)) =
-            (asynchronous, self.contract, &self.d.stmt(body)?.kind)
-        {
+        if let (false, false, S::Block(stmts)) = (
+            asynchronous,
+            self.contract.is_empty(),
+            &self.d.stmt(body)?.kind,
+        ) {
             if let Some((&last, prior)) = stmts.split_last() {
                 if let S::If {
                     test,
@@ -489,7 +491,10 @@ impl Lower<'_> {
                 } = self.d.stmt(last)?.kind
                 {
                     let (guard, active) = self.guard(test)?;
-                    if self.control(guard)?.map(|v| (v, active)) == Some(contract) {
+                    if self
+                        .control(guard)?
+                        .is_some_and(|v| self.contract.contains(&(v, active)))
+                    {
                         candidate = last;
                         prefix = prior;
                     }

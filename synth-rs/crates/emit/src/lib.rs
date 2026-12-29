@@ -15,6 +15,16 @@ use std::fmt::Write;
 
 /// Validate before rendering. No output is returned for invalid IR.
 pub fn emit_verilog(net: &WordNetlist) -> Result<String, WordError> {
+    render_word(net, false)
+}
+
+/// Bind a proved M7 wrapper to the fixed educational 4x8 read-first macro.
+/// The caller must have completed the memory miter before substitution.
+pub fn emit_ram_verilog(net: &WordNetlist) -> Result<String, WordError> {
+    render_word(net, true)
+}
+
+fn render_word(net: &WordNetlist, ram: bool) -> Result<String, WordError> {
     let order = net.validate()?;
     let m = &net.module;
     let signals: BTreeMap<_, _> = m.signals.iter().map(|s| (s.id, s)).collect();
@@ -35,7 +45,11 @@ pub fn emit_verilog(net: &WordNetlist) -> Result<String, WordError> {
         reserved.insert(p.name.as_str());
         names.insert(p.signal, identifier("word", &p.name, p.span.as_ref())?);
     }
-    let mut out = String::from("// synth-rs: word-level simulation netlist (unmapped)\n");
+    let mut out = String::from(if ram {
+        "// synth-rs: educational read-first 4x8 RAM wrapper\n"
+    } else {
+        "// synth-rs: word-level simulation netlist (unmapped)\n"
+    });
     writeln!(
         out,
         "module {}(",
@@ -51,12 +65,40 @@ pub fn emit_verilog(net: &WordNetlist) -> Result<String, WordError> {
         writeln!(
             out,
             "  {dir} {} {}{comma}",
-            declaration(signals[&p.signal], registers.contains(&p.signal)),
+            declaration(signals[&p.signal], !ram && registers.contains(&p.signal)),
             names[&p.signal]
         )
         .unwrap();
     }
     out.push_str(");\n");
+    if ram {
+        let invalid = || WordError {
+            code: "E_MEMORY",
+            layer: "word",
+            message: "expected a single 4x8 read-first RAM wrapper".into(),
+            span: m.span.clone(),
+            notes: vec![],
+        };
+        let mem = m.memory.as_ref().ok_or_else(invalid)?;
+        if mem.entries.len() != 4
+            || signals[&mem.read_data].width != 8
+            || m.name == "SYNTH_RAM4X8_RF"
+            || m.ports
+                .iter()
+                .any(|p| p.direction == Direction::Output && p.signal != mem.read_data)
+        {
+            return Err(invalid());
+        }
+        let mut instance = String::from("_ram");
+        while reserved.contains(instance.as_str()) {
+            instance.push('_');
+        }
+        writeln!(out,"  SYNTH_RAM4X8_RF {instance} (.RCLK({}), .WCLK({}), .WE({}), .RA({}), .WA({}), .WD({}), .RD({}));",
+            names[&mem.read_clock],names[&mem.write_clock],names[&mem.write_enable],names[&mem.read_address],
+            names[&mem.write_address],names[&mem.write_data],names[&mem.read_data]).unwrap();
+        out.push_str("endmodule\n");
+        return Ok(out);
+    }
     for (&id, signal) in &signals {
         if names.contains_key(&id) {
             continue;

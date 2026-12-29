@@ -98,7 +98,7 @@ impl Solver<'_> {
         Ok(())
     }
 
-    fn attach(&mut self, clause: Vec<Lit>) -> usize {
+    pub(super) fn attach(&mut self, clause: Vec<Lit>) -> usize {
         let asserting = clause[0];
         let id = self.watched.len();
         self.watched.push([0, 1]);

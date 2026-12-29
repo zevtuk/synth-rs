@@ -1,11 +1,12 @@
 //! Source selection and proof-gated publication for one synth command.
 use super::Design;
 use ir::{Polarity, WordNetlist};
-use passes::{sequential::ResetProof, BitLowerStats};
+use passes::BitLowerStats;
 
 pub(super) struct ResultNet {
     pub net: WordNetlist,
-    pub proof: Option<ResetProof>,
+    pub settled: bool,
+    pub proof: Option<String>,
     pub memory_proof: Option<BitLowerStats>,
 }
 
@@ -31,7 +32,7 @@ impl Frontend {
     }
 }
 
-const USAGE: &str = "E_CLI: usage: synth [-frontend direct|native|slang] [-top <name> [-assume-reset <port> high|low]] [-I DIR] [-D NAME[=VALUE]] [-P NAME=INTEGER] [-unit file|single] [-std 2017|2023]";
+const USAGE: &str = "E_CLI: usage: synth [-frontend direct|native|slang] [-top <name> [-assume-reset <port> high|low | -assume-domain <clock> <reset> high|low ...]] [-I DIR] [-D NAME[=VALUE]] [-P NAME=INTEGER] [-unit file|single] [-std 2017|2023] [-settled]";
 
 struct Options<'a> {
     choice: Frontend,
@@ -39,6 +40,7 @@ struct Options<'a> {
     project: slang_frontend::Options<'a>,
     top: Option<&'a str>,
     reset: Option<(&'a str, Polarity)>,
+    domains: Vec<(&'a str, &'a str, Polarity)>,
 }
 
 fn options<'a>(mut args: &[&'a str]) -> Result<Options<'a>, String> {
@@ -47,6 +49,7 @@ fn options<'a>(mut args: &[&'a str]) -> Result<Options<'a>, String> {
     let (mut project, mut unit, mut standard) = (slang_frontend::Options::default(), None, None);
     let mut top = None;
     let mut reset = None;
+    let mut domains = Vec::new();
     while !args.is_empty() {
         args = match args {
             ["-frontend", name, rest @ ..] if frontend.is_none() => {
@@ -57,8 +60,28 @@ fn options<'a>(mut args: &[&'a str]) -> Result<Options<'a>, String> {
                 top = Some(*name);
                 rest
             }
+            ["-assume-domain", clock, port, level @ ("high" | "low"), rest @ ..]
+                if reset.is_none()
+                    && top.is_some()
+                    && !clock.starts_with('-')
+                    && !port.starts_with('-') =>
+            {
+                domains.push((
+                    *clock,
+                    *port,
+                    if *level == "high" {
+                        Polarity::High
+                    } else {
+                        Polarity::Low
+                    },
+                ));
+                rest
+            }
             ["-assume-reset", port, level @ ("high" | "low"), rest @ ..]
-                if reset.is_none() && top.is_some() && !port.starts_with('-') =>
+                if domains.is_empty()
+                    && reset.is_none()
+                    && top.is_some()
+                    && !port.starts_with('-') =>
             {
                 reset = Some((
                     *port,
@@ -103,6 +126,11 @@ fn options<'a>(mut args: &[&'a str]) -> Result<Options<'a>, String> {
                 rest
             }
             #[cfg(feature = "slang")]
+            ["-settled", rest @ ..] if !project.settled => {
+                project.settled = true;
+                rest
+            }
+            #[cfg(feature = "slang")]
             ["-unit", mode @ ("file" | "single"), rest @ ..] if unit.is_none() => {
                 unit = Some(*mode);
                 rest
@@ -118,7 +146,8 @@ fn options<'a>(mut args: &[&'a str]) -> Result<Options<'a>, String> {
     #[cfg(feature = "slang")]
     {
         if !matches!(frontend, Some(Frontend::Slang))
-            && (unit.is_some()
+            && (project.settled
+                || unit.is_some()
                 || standard.is_some()
                 || !project.parameters.is_empty()
                 || !project.defines.is_empty()
@@ -135,6 +164,7 @@ fn options<'a>(mut args: &[&'a str]) -> Result<Options<'a>, String> {
         choice: frontend.unwrap_or(Frontend::Direct),
         top,
         reset,
+        domains,
     })
 }
 
@@ -143,6 +173,7 @@ pub(super) fn synthesize(args: &[&str], design: &Design) -> Result<ResultNet, St
         choice,
         top,
         reset,
+        domains,
         #[cfg(feature = "slang")]
         project,
     } = options(args)?;
@@ -175,6 +206,9 @@ pub(super) fn synthesize(args: &[&str], design: &Design) -> Result<ResultNet, St
                 None => elaborate::single_top(&ast).map_err(|e| e.to_string())?,
             };
             if matches!(choice, Frontend::Direct) {
+                if !domains.is_empty() {
+                    return Err("E_CLI: -assume-domain requires native or slang".into());
+                }
                 return direct(&ast, name, reset, design.limits);
             }
             ("native", elaborate::typed_rtl(&ast, name, &sources))
@@ -184,14 +218,20 @@ pub(super) fn synthesize(args: &[&str], design: &Design) -> Result<ResultNet, St
         .and_then(|builder| builder.finish())
         .map_err(|e| e.to_string())?;
     let (hw, proof) = match reset {
+        None if !domains.is_empty() => rtl_lower::lower_with_domains(&rtl, &domains, design.limits)
+            .map(|(hw, proofs)| (hw, Some(domain_summary(&proofs)))),
         Some((port, level)) => rtl_lower::lower_with_reset(&rtl, port, level, design.limits)
-            .map(|(hw, p)| (hw, Some(p))),
+            .map(|(hw, p)| (hw, Some(super::reset_summary(&p)))),
         None => rtl_lower::lower_with_limits(&rtl, design.limits).map(|hw| (hw, None)),
     }
     .map_err(|e| e.to_string())?;
     println!("frontend: {producer} (Typed RTL)");
     Ok(ResultNet {
         net: hw.net,
+        #[cfg(feature = "slang")]
+        settled: project.settled,
+        #[cfg(not(feature = "slang"))]
+        settled: false,
         proof,
         memory_proof: hw.memory_proof,
     })
@@ -205,7 +245,7 @@ fn direct(
 ) -> Result<ResultNet, String> {
     let (net, proof) = match reset {
         Some((port, level)) => elaborate::elaborate_with_reset(ast, name, port, level, limits)
-            .map(|(net, p)| (net, Some(p))),
+            .map(|(net, p)| (net, Some(super::reset_summary(&p)))),
         None => elaborate::elaborate_top(ast, name).map(|net| (net, None)),
     }
     .map_err(|e| e.to_string())?;
@@ -221,7 +261,27 @@ fn direct(
     };
     Ok(ResultNet {
         net,
+        settled: false,
         proof,
         memory_proof,
     })
+}
+
+fn domain_summary(proofs: &[rtl_lower::DomainProof]) -> String {
+    let conditions = proofs
+        .iter()
+        .map(|p| {
+            let level = if p.active == Polarity::High {
+                "high"
+            } else {
+                "low"
+            };
+            format!(
+                "{} {level} for {} ({} registers)",
+                p.reset, p.clock, p.registers
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!("hold {conditions} through first posedge of every listed clock. All state structurally proven equal from that boundary.")
 }

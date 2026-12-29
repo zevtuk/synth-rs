@@ -19,3 +19,15 @@ jobs:
       - if: matrix.frontend == 'slang'
         run: JOBS=2 crates/slang-sys/build-slang.sh
       - run: bash benchmarks/r26/release.sh ${{ matrix.frontend }}
+      - if: matrix.frontend == 'slang'
+        run: python3 -B benchmarks/r26/run.py 27
+      - if: matrix.frontend == 'native'
+        run: python3 -B benchmarks/r28/run.py
+      - if: matrix.frontend == 'slang'
+        run: python3 -B benchmarks/r28/run.py --slang
+      - if: matrix.frontend == 'slang'
+        run: python3 -B benchmarks/r29/run.py
+      - if: matrix.frontend == 'slang'
+        run: python3 -B benchmarks/r30/run.py
+      - if: matrix.frontend == 'slang'
+        run: python3 -B benchmarks/r31/run.py

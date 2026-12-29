@@ -1,5 +1,7 @@
 //! Hardware inference from an immutable, validated Typed RTL design.
 #![forbid(unsafe_code)]
+mod domains;
+pub use domains::{lower_with_domains, DomainProof};
 mod expression;
 mod memory;
 mod process;
@@ -27,7 +29,7 @@ pub fn lower(design: &ValidatedDesign) -> Result<Hardware> {
 }
 /// Apply the caller's per-query budget to the memory publication check.
 pub fn lower_with_limits(design: &ValidatedDesign, limits: Limits) -> Result<Hardware> {
-    build(design, None, limits).map(|(net, _)| net)
+    build(design, &[], limits).map(|(net, _)| net)
 }
 /// Prove startup independence under the named first-edge assumption.
 /// Retain the returned proof and enforce its assumption when using the net.
@@ -37,7 +39,7 @@ pub fn lower_with_reset(
     active: Polarity,
     limits: Limits,
 ) -> Result<(Hardware, ResetProof)> {
-    let (hw, span) = build(design, Some((port, active)), limits)?;
+    let (hw, span) = build(design, &[(port, active)], limits)?;
     let proof =
         passes::sequential::prove_reset(&hw.net, port, active, limits).map_err(|mut e| {
             e.span.get_or_insert(span);
@@ -70,7 +72,7 @@ struct Lower<'a> {
     lanes: Map<SignalId, (String, Map<u32, Value>)>,
     rows: Map<(SignalId, u32), Wire>,
     controls: Map<SignalId, Wire>,
-    contract: Option<(Wire, Polarity)>,
+    contract: Vec<(Wire, Polarity)>,
     external: bool,
 }
 fn error(code: &'static str, s: &SourceSpan, msg: &str) -> IrError {
@@ -84,7 +86,7 @@ fn error(code: &'static str, s: &SourceSpan, msg: &str) -> IrError {
 }
 fn build(
     valid: &ValidatedDesign,
-    contract: Option<(&str, Polarity)>,
+    contract: &[(&str, Polarity)],
     limits: Limits,
 ) -> Result<(Hardware, SourceSpan)> {
     let d = valid.design();
@@ -98,7 +100,7 @@ fn build(
         lanes: Map::new(),
         rows: Map::new(),
         controls: Map::new(),
-        contract: None,
+        contract: Vec::new(),
         external: false,
     };
     l.builder.set_span(span.clone());
@@ -193,14 +195,14 @@ fn build(
         l.builder
             .add_port(&p.name, dir, v.id, Some(d.span(p.span)?.clone()));
     }
-    if let Some((name, polarity)) = contract {
+    for &(name, polarity) in contract {
         let wire = top
             .ports
             .iter()
             .find(|p| p.name == name)
             .and_then(|p| l.controls.get(&p.signal))
             .ok_or_else(|| error("E_RESET", span, "expected unsigned one-bit reset input"))?;
-        l.contract = Some((*wire, polarity));
+        l.contract.push((*wire, polarity));
     }
     if let Some(&array) = arrays.first() {
         if arrays.len() != 1 || instances.len() != 1 {
@@ -245,7 +247,7 @@ fn build(
         }
         proof_span = s;
     }
-    if contract.is_some() == init.is_empty() {
+    if contract.is_empty() != init.is_empty() {
         return Err(error(
             "E_RESET",
             proof_span,

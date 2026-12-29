@@ -35,7 +35,7 @@ fn builder_orders_cells_without_renumbering_or_changing_port_order() {
     let n = circuit();
     assert_eq!(n, circuit());
     assert_eq!(n.kind, "bit_netlist");
-    assert_eq!(n.ir_version, "0.2");
+    assert_eq!(n.ir_version, "0.3");
     assert_eq!(n.module.ports[1].bits, [BitId(2), BitId(1)]);
     assert_eq!(n.module.bits[2].origin, Some(span()));
     assert_eq!(n.module.cells[1].origin, Some(span()));

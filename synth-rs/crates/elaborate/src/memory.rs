@@ -91,7 +91,6 @@ impl Lower {
         };
         let mut read = None;
         let mut write = None;
-        let mut clock = None;
         for item in items {
             let p = match &item.kind {
                 Item::Net(n) if n.name.kind == array.name.kind => continue,
@@ -112,8 +111,8 @@ impl Lower {
                 return Err(fail("memory requires synchronous always_ff"));
             };
             let clk = self.memory_port(sensitivity, Type::BIT, true)?.id;
-            if edge.kind != Edge::Posedge || clock.replace(clk).is_some_and(|old| old != clk) {
-                return Err(fail("expected a shared rising edge"));
+            if edge.kind != Edge::Posedge {
+                return Err(fail("expected a rising edge"));
             }
             let statements = match &p.body.kind {
                 S::Block(v) => v.as_slice(),
@@ -127,7 +126,7 @@ impl Lower {
                         nonblocking: true,
                     } if read.is_none() => {
                         let ra = self.memory_port(address(rhs, array.name.kind)?, addr, true)?;
-                        read = Some((ra, self.memory_port(lhs, ty, false)?));
+                        read = Some((clk, ra, self.memory_port(lhs, ty, false)?));
                     }
                     S::If {
                         condition,
@@ -144,6 +143,7 @@ impl Lower {
                         };
                         let wa = self.memory_port(address(lhs, array.name.kind)?, addr, true)?;
                         write = Some((
+                            clk,
                             wa,
                             self.memory_port(rhs, ty, true)?,
                             self.memory_port(condition, Type::BIT, true)?,
@@ -159,10 +159,13 @@ impl Lower {
                 }
             }
         }
-        let (Some((ra, rd)), Some((wa, wd, we)), Some(clk)) = (read, write, clock) else {
+        let (Some((read_clock, ra, rd)), Some((clk, wa, wd, we))) = (read, write) else {
             return Err(fail("expected one registered read and one guarded write"));
         };
-        if [ra, wa, wd, we].iter().any(|v| v.id == clk) {
+        if [ra, wa, wd, we]
+            .iter()
+            .any(|v| v.id == clk || v.id == read_clock)
+        {
             return Err(fail("memory clock must be dedicated"));
         }
         let mut rows = vec![];
@@ -194,7 +197,8 @@ impl Lower {
             })?);
         }
         self.builder.set_memory(SyncMemory {
-            clock: clk,
+            write_clock: clk,
+            read_clock,
             read_address: ra.id,
             read_data: rd.id,
             write_address: wa.id,
@@ -214,7 +218,7 @@ impl Lower {
         }
         self.cell(
             C::Dff {
-                clk,
+                clk: read_clock,
                 clk_edge: ir::Edge::Posedge,
                 q: rd.id,
                 d: rows[0].id,

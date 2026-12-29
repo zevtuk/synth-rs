@@ -9,19 +9,19 @@ impl Import {
             if m.tag == "instance" {
                 self.interfaces(m)?;
                 for port in &mut m.children {
-                    if matches!(port.tag.as_str(), "in" | "out") {
+                    if matches!(port.tag.as_str(), "in" | "out" | "inout") {
                         for actual in &mut port.children {
                             self.view(actual, &prefix, &mut views)?;
                         }
                     }
                 }
-            } else if !matches!(m.tag.as_str(), "in" | "out") {
+            } else if !matches!(m.tag.as_str(), "in" | "out" | "inout") {
                 self.view(m, &prefix, &mut views)?;
             }
         }
         for (_, (mut port, actual)) in views {
             let mut decl = port.clone();
-            decl.tag = "var".into();
+            decl.tag = actual.tag.strip_prefix("view_io_").unwrap_or("var").into();
             port.children.push(actual);
             module.children.extend([decl, port]);
         }
@@ -33,9 +33,35 @@ impl Import {
         prefix: &str,
         views: &mut BTreeMap<String, (Node, Node)>,
     ) -> Result<()> {
-        if matches!(n.tag.as_str(), "view_in" | "view_out") {
+        if matches!(n.tag.as_str(), "view_expr" | "view_alias") {
+            // Route the leaves through the same checked proxies as direct
+            // views. Keep the expression's elaborated sizing and selects.
+            fn inputs(n: &mut Node) {
+                if n.tag == "ref" {
+                    n.tag = "view_in".into();
+                }
+                for child in &mut n.children {
+                    inputs(child);
+                }
+            }
+            let mut expr = n.children.remove(0);
+            if n.tag == "view_alias" {
+                if expr.tag != "ref" {
+                    return Err(self.unsupported(n));
+                }
+                expr.tag = "view_out".into();
+            } else {
+                inputs(&mut expr);
+            }
+            *n = expr;
+        }
+        if matches!(n.tag.as_str(), "view_in" | "view_out") || n.tag.starts_with("view_io_") {
             if !n.text.starts_with(prefix) {
-                let dir = if n.tag == "view_in" { "in" } else { "out" };
+                let dir = match n.tag.as_str() {
+                    "view_in" => "in",
+                    "view_out" => "out",
+                    _ => "inout",
+                };
                 let mut port = n.clone();
                 port.text = format!("{prefix}$interface${}", n.text);
                 port.tag = dir.into();

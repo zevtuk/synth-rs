@@ -121,8 +121,28 @@ pub(super) fn build(
 pub(super) fn expand(
     builder: &mut AigBuilder,
     table: &str,
-    inputs: impl Iterator<Item = Option<Literal>>,
+    mut inputs: impl Iterator<Item = Option<Literal>>,
 ) -> Result<Literal, IrError> {
+    // Preserve a single AND in the proof graph for two-input minterms
+    // and their complements, including gates with inverted inputs.
+    if table.len() == 4 {
+        let ones = table.bytes().filter(|&b| b == b'1').count();
+        if matches!(ones, 1 | 3) {
+            let invert = ones == 3;
+            let row = table
+                .find(if invert { '0' } else { '1' })
+                .ok_or_else(|| super::cover::error("invalid gate truth table"))?;
+            let mut pin = |mask| {
+                inputs
+                    .next()
+                    .flatten()
+                    .map(|lit| if row & mask == 0 { !lit } else { lit })
+                    .ok_or_else(|| super::cover::error("unresolved cell input during expansion"))
+            };
+            let y = builder.and(pin(1usize)?, pin(2usize)?)?;
+            return Ok(if invert { !y } else { y });
+        }
+    }
     let mut rows: Vec<_> = table
         .bytes()
         .map(|b| {
@@ -206,6 +226,28 @@ mod tests {
     use super::*;
     use crate::techmap::cover_aig;
     use ir::AigSource;
+
+    #[test]
+    fn binary_expansion_respects_truth_table_order() {
+        for mask in 0..16 {
+            let table: String = (0..4)
+                .map(|i| if mask & (1 << i) == 0 { '0' } else { '1' })
+                .collect();
+            let mut b = AigBuilder::new("binary");
+            let a = b.add_input("a", AigSource::Port(BitId(0))).unwrap();
+            let x = b.add_input("x", AigSource::Port(BitId(1))).unwrap();
+            let y = expand(&mut b, &table, [Some(a), Some(x)].into_iter()).unwrap();
+            b.add_output("y", y).unwrap();
+            let g = b.finish().unwrap();
+            for row in 0..4 {
+                let inputs = [row & 1 != 0, row & 2 != 0];
+                assert_eq!(
+                    crate::aig::simulate(&g, &inputs).unwrap(),
+                    [mask & (1 << row) != 0]
+                );
+            }
+        }
+    }
 
     #[test]
     fn sat_rejects_valid_connectivity_with_a_wrong_data_pin() {

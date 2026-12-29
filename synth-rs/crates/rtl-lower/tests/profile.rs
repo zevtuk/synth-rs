@@ -215,3 +215,89 @@ fn event_schedule() {
         assert_eq!(release.outputs, [x, y]);
     }
 }
+
+#[test]
+fn explicit_modport_views() {
+    let reference = include_str!("../../../benchmarks/r27/ref_computed.sv");
+    for src in [
+        include_str!("../../../benchmarks/r27/views.sv"),
+        include_str!("../../../benchmarks/r27/computed.sv"),
+    ] {
+        prove(src, reference, "views", &[], 0);
+    }
+}
+
+#[test]
+fn resolved_readback() {
+    prove(
+        "module tap(inout wire b,output y);assign y=b;endmodule
+         module m(input wire a,output y);tap u(a,y);endmodule",
+        "module m(input a,output y);assign y=a;endmodule",
+        "m",
+        &[],
+        0,
+    );
+    prove(
+        "module m(input [0:1] a,input [1:0] b,output [1:0] y);
+         triand [0:1] w;assign w=a;assign w=b;assign y=w;endmodule",
+        "module m(input [1:0] a,b,output [1:0] y);assign y=a&b;endmodule",
+        "m",
+        &[],
+        0,
+    );
+    prove(
+        include_str!("../../../benchmarks/r27/buses.sv"),
+        "module buses(input [1:0] a,b,c,output [1:0] requests,grants,x,y);
+        assign requests=a|b|c;assign grants=~a & ~b & c;
+        assign x=requests ^ {grants[0],grants[1]};assign y=x;endmodule",
+        "buses",
+        &[],
+        0,
+    );
+    prove(
+        "module leaf(input a,inout trior b); assign b=a;endmodule
+         module relay(input a,inout wor b);leaf u(a,b);endmodule
+         module tap(inout wor b,output y);assign y=b;endmodule
+         module m(input a,c,d,output y);wor b=c;relay u(a,b);buf g(b,d);tap t(b,y);endmodule",
+        "module m(input a,c,d,output y); assign y=a|c|d;endmodule",
+        "m",
+        &[],
+        0,
+    );
+    prove(
+        "module drive(input a,inout wire b);assign b=a;endmodule
+         module m(input a,output y);wire b;drive u(a,b);assign y=b;endmodule",
+        "module m(input a,output y);assign y=a;endmodule",
+        "m",
+        &[],
+        0,
+    );
+}
+
+#[test]
+fn reject_ambiguous_buses() {
+    for (src,code) in [
+        ("module m(inout wire b,output y);assign y=b;endmodule","E_UNSUPPORTED"),
+        ("module m(input a,output y);wor b;assign y=b;endmodule","E_UNSUPPORTED"),
+        ("module m(input a,output y);wor b;assign b=b|a;assign y=b;endmodule","E_LOOP"),
+        ("module m(input a,output y);wand [1:0] b;assign b[0]=a;assign y=b[0];endmodule","E_UNSUPPORTED"),
+        ("module m(input a,output y);wor b;assign b=a?1'b1:1'bz;assign y=b;endmodule","E_UNSUPPORTED"),
+        ("module c(inout wor b,input a);assign b=a;endmodule module m(input a,output y);wand b;c u(b,a);assign y=b;endmodule","E_UNSUPPORTED"),
+        ("module c(inout wire b,input a);assign b=a;endmodule module m(input a,output y);wire b;c u(b,a);assign b=~a;assign y=b;endmodule","E_MULTIDRIVER"),
+    ] {
+        let err=import(src,"m").unwrap_err();
+        assert_eq!(err.code,code,"{src}: {err}");
+        assert!(err.span.is_some(),"{src}");
+    }
+}
+
+#[test]
+fn shared_modport() {
+    prove(
+        include_str!("../../../benchmarks/r27/shared.sv"),
+        include_str!("../../../benchmarks/r27/ref_shared.sv"),
+        "shared",
+        &[],
+        0,
+    );
+}

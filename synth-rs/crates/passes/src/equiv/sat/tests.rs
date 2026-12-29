@@ -548,3 +548,29 @@ fn learned_pair_follows_both_watches_across_undo() {
     }
     assert_eq!(s.assignment(d.var).unwrap().reason, Some(2));
 }
+
+#[test]
+fn probe_caches_only_propagated_implications_within_budget() {
+    let [a, b, c] = [0, 1, 2].map(lit);
+    // The fourth variable keeps the search open after a implies b then c.
+    let mut f = Cnf::new(4);
+    f.push([!a, b]);
+    f.push([!b, c]);
+    for (budget, second, expected) in [(2, !c, 1), (1, !c, 0), (2, c, 0)] {
+        let mut solver = Solver::new(&f);
+        let limits = Limits {
+            max_learned_literals: budget,
+            ..Limits::default()
+        };
+        let probe = Probe::all(vec![a, second]);
+        let Outcome::Sat(model) = solver.search(limits, std::iter::once(probe)).unwrap() else {
+            panic!("unexpected UNSAT");
+        };
+        assert!(f.is_satisfied_by(&model).unwrap());
+        assert_eq!(solver.stats().learned_clauses, expected);
+        assert_eq!(solver.stats().learned_literals, 2 * expected);
+        if expected == 1 {
+            assert_eq!(&*solver.learned[0], &[!a, c]);
+        }
+    }
+}

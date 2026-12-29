@@ -116,6 +116,29 @@ temporary, `foreach`, early exits and checked decision qualifiers.
 The [R19 call example](benchmarks/r19/README.md) exercises nested
 automatic functions and repeated tasks with output and inout copy-back.
 
+[R27](benchmarks/r27/README.md) adds explicit modport expressions,
+internal inout connections and binary wired AND/OR resolution to the slang
+frontend. The linked tests distinguish source and reference simulation.
+
+[R28](benchmarks/r28/README.md) adds separate RAM port clocks, a 4×8
+functional macro export and typed startup proofs with repeated
+`-assume-domain CLOCK RESET high|low`. The memory schema requires IR 0.3.
+
+[R29](benchmarks/r29/README.md) adds `-frontend slang -settled` for
+single-driver combinational logic with masked X/Z literal bits, bounded
+delays and explicit drive strengths. Observe binary results only after
+all paths have settled.
+
+[R30](benchmarks/r30/README.md) exercises a single-cycle RV32I core
+through slang and two synthetic targets. It also checks the missing
+register cases on both frontends.
+
+[R31](benchmarks/r31/README.md) pins an offline Ibex baseline.
+The default CSR, writeback and decoder blocks pass through mapping.
+[R32](benchmarks/r31/README.md#r32-controller-guard) handles
+the inactive controller guard. Full-core synthesis now stops at compound
+subtraction in the compressed decoder.
+
 The [sv2-1.0 release checks](benchmarks/r26/README.md) cover
 static interfaces, structural wiring, bounded memories, explicit clock
 events and two-state masks. See the [compatibility table](benchmarks/r26/compatibility.md)
@@ -214,12 +237,7 @@ vvp -N build/controls.vvp
   A failed cover, structural check or proof leaves the prior result intact.
 - `stat` reports both proofs, pruning, instance count, registers and total
   area. Educational areas are illustrative. Pruning can discard cheaper covers.
-- The [sv2-1.0 release checks](benchmarks/r26/README.md) cover
-static interfaces, structural wiring, bounded memories, explicit clock
-events and two-state masks. See the [compatibility table](benchmarks/r26/compatibility.md)
-for native and slang results and the four external configurations.
-
-`equiv` checks the mapped document and actual library against the original
+- `equiv` checks the mapped document and actual library against the original
   bitblast or the proved sequential boundary. `write_verilog` emits named instances, including real tie cells,
   with wire-only aliases for passthroughs and repeated output loads.
   Compile with matching cell models.

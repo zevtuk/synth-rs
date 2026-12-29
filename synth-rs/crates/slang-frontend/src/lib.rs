@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 #![cfg(feature = "slang")]
 mod arrays;
+mod buses;
 mod calls;
 mod connectivity;
 mod control;
@@ -25,10 +26,7 @@ pub fn typed_rtl(path: &str, source: &str, top: &str) -> Result<Design> {
 /// Import ordered sources with per-command compilation options.
 pub fn project(sources: &[(&str, &str)], top: &str, options: &Options<'_>) -> Result<Design> {
     let mut d = Design::new()?;
-    let clean = sources
-        .iter()
-        .map(|(path, text)| profile::guards(path, text))
-        .collect::<Result<Vec<_>>>()?;
+    let clean = profile::guarded_sources(sources, options)?;
     let buffers = sources
         .iter()
         .zip(&clean)
@@ -75,6 +73,10 @@ pub fn project(sources: &[(&str, &str)], top: &str, options: &Options<'_>) -> Re
         return Err(err);
     }
     import.interfaces(&mut root)?;
+    if options.settled {
+        import.observe(&mut root, &[])?;
+    }
+    import.buses(&mut root, &Default::default())?;
     import.images(&mut root, &compilation.files)?;
     import.normalize_arrays(&mut root)?;
     import.instance(&root, None, "")?;

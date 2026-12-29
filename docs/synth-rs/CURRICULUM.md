@@ -1472,12 +1472,108 @@ missing evidence, newly skipped cases or unexplained scope reductions.
 coverage counts and open gaps, and assign follow-up milestones for excluded
 hardware models before expanding the profile.
 
-#### Follow-up milestones outside sv2-1.0
+#### R27 — Interface expressions, bidirectional ports and resolved nets
 
-- **R27** Expand interface expressions, bidirectional ports and resolved nets with explicit driver semantics.
-- **R28** Qualify RAM macros, independent port clocks and per-domain startup proofs.
-- **R29** Specify four-state observability, remaining directives, strengths and timing models.
-- **R30** Qualify a complete processor core and additional target libraries, including the missing register cells.
+[Implementation and tests](../../synth-rs/benchmarks/r27/README.md) · [IR contract](IR_SPEC.md#r27-interface-expressions-and-resolved-connections)
+
+**Status.** Implemented in the optional slang frontend outside sv2-1.0.
+Direct source simulation remains open for computed modport expressions
+and shared wired modports. Both have flat reference proofs and mapped tests.
+
+**Goal.** Allow connected modules to contribute to and read a common
+binary bus while preserving single-driver hardware after lowering.
+
+**What to build.** Resolve explicit input expressions and output aliases.
+Separate internal inout contributions from readback. Preserve the declared
+width and resolution function across hierarchy. Reject floating nets,
+ordinary wire conflicts, unsupported electrical models and feedback.
+
+**Acceptance tests and evidence.** Exercise OR and AND resolution,
+two-way member access, aliases and nested passive taps. Compare flat
+references by SAT, exhaust binary inputs through mapping and distinguish
+direct source simulation from reference simulation.
+
+#### R28 — RAM macros, independent port clocks and per-domain startup
+
+[Commands and evidence](../../synth-rs/benchmarks/r28/README.md) · [IR contract](IR_SPEC.md#r28-independent-memory-ports-and-domain-startup)
+
+**Status.** Implemented for the binary read-first wrapper, one educational
+4×8 macro and fully synchronously reset domains. IR 0.3 records both clocks.
+
+**Goal.** Preserve the read and write sampling events and establish when
+initialized RTL can safely use arbitrary power-up state.
+
+**Acceptance tests and evidence.** Check port clocks, all 40 state bits
+of the macro model, colliding reads and writes and all edge subsets.
+Prove reset coverage for each declared domain and reject missing or
+contradictory assumptions. Exercise independent source and emitted
+simulation and retain the startup contract through mapping.
+
+#### R29 — Four-state observability, directives, strengths and timing
+
+[Commands and evidence](../../synth-rs/benchmarks/r29/README.md) · [IR contract](IR_SPEC.md#r29-settled-combinational-observations)
+
+**Status.** Implemented for opt-in settled observations of single-driver
+structural logic through slang. IR 0.3 stays binary.
+
+**Goal.** Prove that discarded unknown literal positions cannot affect the
+settled result. Limit delay and strength handling to circuits where they
+cannot change that result. Preserve the observation assumptions on export.
+
+**Acceptance tests and evidence.** Exhaust small AND/OR literal masks,
+check a flat reference by SAT and compare timed source and emitted circuits
+after propagation. Demonstrate disagreement before settling. Reject visible
+unknowns, contention, feedback, sequential sampling and unsafe directives.
+
+#### R30 — Processor and target library qualification
+
+**Goal.** Qualify a complete processor core and additional target libraries,
+including the missing register cells. Keep the sv2-1.0 baseline reproducible.
+
+**Implementation.** [R30](../../synth-rs/benchmarks/r30/README.md) uses a
+single-cycle RV32I core with external instruction and data buses, a host trap
+interface and 1,024 bits of architectural state. Build two synthetic targets
+with different combinational cell sets and matching register models.
+
+**Acceptance tests and evidence.** Require UNSAT for bitblast, AIG and
+two-input mapping on both targets. Also record four-input mapping results
+and any additional SAT budget. Replay a 284-cycle architectural trace
+against source, word, bit and mapped simulation. Check 277 retirements,
+seven traps, register writes, memory lanes and both outcomes of all branch
+conditions. Map accumulator, ordering and bank through native and slang on
+both targets. Keep all six missing-register diagnostics on the stock library.
+
+#### R31 — Pinned Ibex synthesis baseline and regressions
+
+[Offline inputs, commands and results](../../synth-rs/benchmarks/r31/README.md)
+
+**Goal.** Establish which parts of the R25 Ibex revision pass the slang
+flow. Record reproducible failures on the unmodified core and isolated
+modules. The first R31 failure was the controller directive. R32 advances
+the core to the compound assignment in the compressed decoder.
+
+**Acceptance tests and evidence.** Verify the archived sources and run
+Verilator lint on the default core. For the CSR, writeback and decoder
+blocks, require SAT equivalence through the R30 extended target and
+compare all outputs for 512 vectors per block in source, word, bit and
+mapped simulation. Track five expected failures. R32 promotes the
+controller fixture to a positive test and retains three negative fixtures.
+When fixing a fixture, check the original top again before changing the
+expected result.
+
+#### R32 — Synthesis directives in inactive preprocessor branches
+
+**Goal.** Respect conditional compilation when checking synthesis markers
+in direct buffers. Keep the active R24 and R29 restrictions and original
+diagnostic locations.
+
+**Acceptance tests and evidence.** Use [slang preprocessing](IR_SPEC.md#r32-inactive-preprocessor-branches)
+with the same defines, includes, language version and compilation units as
+the actual import. Check nested branches, macro changes, include files,
+CRLF offsets and active negative controls. Require the [controller reduction](../../synth-rs/benchmarks/r31/README.md#r32-controller-guard)
+to pass through mapping with `SYNTHESIS` defined and reject the active
+marker without that definition. Rerun the pinned core and match the next
+failure at `ibex_compressed_decoder.sv:654`.
 
 ## 6. Rust architecture and crate responsibilities
 
@@ -1653,8 +1749,9 @@ production signoff flow.
   operations remain outside the target. Diagnose unsupported constructs.
 - **No behavioral testbench synthesis.** Testbenches, delays, file I/O,
   `initial` test scaffolding, and verification constructs stay in `tb/`.
-- **No latches, tri-states, `inout`, or implicit tie-offs.** Incomplete
-  combinational logic, multiple drivers, and undriven nets are rejected.
+- **No latches, tri-states, external bidirectional pads or implicit tie-offs.**
+  R27 resolves supported internal buses before publication. Reject incomplete
+  combinational logic, unresolved drivers and undriven nets.
 - **No inferred, gated, divided, or generated clocks.** Clocks and resets must
   match the explicit policy; CDC synchronization and clock-domain checks are not
   implemented.

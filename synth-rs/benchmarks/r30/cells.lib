@@ -1,0 +1,35 @@
+  cell (DFFSN) {
+    area : 4.5;
+    ff (IQ, IQN) { clocked_on : "CK"; next_state : "D"; preset : "!RN"; }
+    pin (CK) { direction : input; clock : true; }
+    pin (D) { direction : input; }
+    pin (RN) { direction : input; }
+    pin (Q) { direction : output; function : "IQ"; }
+  }
+  cell (DFFESN) {
+    area : 5;
+    ff (IQ, IQN) { clocked_on : "CK"; next_state : "(E & D) | (!E & IQ)"; preset : "!RN"; }
+    pin (CK) { direction : input; clock : true; }
+    pin (D) { direction : input; }
+    pin (E) { direction : input; }
+    pin (RN) { direction : input; }
+    pin (Q) { direction : output; function : "IQ"; }
+  }
+  cell (NSDFFES) {
+    area : 5.5;
+    ff (IQ, IQN) { clocked_on : "!CK"; next_state : "S | ((E & D) | (!E & IQ))"; }
+    pin (CK) { direction : input; clock : true; }
+    pin (D) { direction : input; }
+    pin (E) { direction : input; }
+    pin (S) { direction : input; }
+    pin (Q) { direction : output; function : "IQ"; }
+  }
+  cell (NSDFFER) {
+    area : 5.5;
+    ff (IQ, IQN) { clocked_on : "!CK"; next_state : "!R & ((E & D) | (!E & IQ))"; }
+    pin (CK) { direction : input; clock : true; }
+    pin (D) { direction : input; }
+    pin (E) { direction : input; }
+    pin (R) { direction : input; }
+    pin (Q) { direction : output; function : "IQ"; }
+  }

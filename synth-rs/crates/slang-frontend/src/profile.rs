@@ -129,12 +129,53 @@ impl Import {
     }
 }
 
+// A rejected marker can belong to a branch skipped by slang. Consult the
+// preprocessor lazily and reuse its ranges for the remaining direct buffers.
+pub(super) fn guarded_sources(
+    sources: &[(&str, &str)],
+    options: &Options<'_>,
+) -> Result<Vec<String>> {
+    let mut skipped = None;
+    let mut clean = Vec::with_capacity(sources.len());
+    for (i, &(path, src)) in sources.iter().enumerate() {
+        let check = |ranges: &[std::ops::Range<usize>]| guards(path, src, options.settled, ranges);
+        let masked = match &skipped {
+            None => match check(&[]) {
+                Ok(text) => text,
+                Err(error) => {
+                    let ranges = slang_sys::inactive_ranges(sources, options).map_err(|_| error)?;
+                    let text = check(&ranges[i])?;
+                    skipped = Some(ranges);
+                    text
+                }
+            },
+            Some(ranges) => check(&ranges[i])?,
+        };
+        clean.push(masked);
+    }
+    Ok(clean)
+}
+
 // The admitted guard may hide only a literal diagnostic, never a driver,
 // declaration, macro, or expression with side effects. Keep byte offsets.
-pub(super) fn guards(path: &str, src: &str) -> Result<String> {
+fn guards(
+    path: &str,
+    src: &str,
+    settled: bool,
+    skipped: &[std::ops::Range<usize>],
+) -> Result<String> {
     let mut masked = String::with_capacity(src.len());
-    let mut off = false;
+    let mut close = None;
     for (i, line) in src.split_inclusive('\n').enumerate() {
+        let start = masked.len();
+        let index = skipped.partition_point(|r| r.end <= start);
+        if skipped
+            .get(index)
+            .is_some_and(|r| r.start <= start && start + line.len() <= r.end)
+        {
+            masked.push_str(line);
+            continue;
+        }
         let text = line.trim();
         let error = || IrError {
             code: "E_UNSUPPORTED",
@@ -150,9 +191,17 @@ pub(super) fn guards(path: &str, src: &str) -> Result<String> {
             }),
         };
         match text {
-            "// synthesis translate_off" if !off => off = true,
-            "// synthesis translate_on" if off => off = false,
-            _ if off => {
+            "// synthesis translate_off" if close.is_none() => {
+                close = Some("// synthesis translate_on")
+            }
+            "// synopsys translate_off" if settled && close.is_none() => {
+                close = Some("// synopsys translate_on")
+            }
+            "// pragma translate_off" if settled && close.is_none() => {
+                close = Some("// pragma translate_on")
+            }
+            _ if close == Some(text) => close = None,
+            _ if close.is_some() => {
                 let msg = text
                     .strip_prefix("initial $display(\"")
                     .and_then(|x| x.strip_suffix("\");"));
@@ -176,10 +225,60 @@ pub(super) fn guards(path: &str, src: &str) -> Result<String> {
             }
             _ => {}
         }
-        if off && masked.len() + line.len() == src.len() {
+        if close.is_some() && masked.len() + line.len() == src.len() {
             return Err(error());
         }
         masked.push_str(line);
     }
     Ok(masked)
+}
+
+impl Import {
+    /// A true bit is proven irrelevant by a controlling constant in
+    /// this expression. Never propagate that fact across other operators.
+    pub(super) fn observe(&mut self, n: &mut Node, hidden: &[bool]) -> Result<()> {
+        match n.tag.as_str() {
+            "four_state" => {
+                if n.text
+                    .bytes()
+                    .enumerate()
+                    .any(|(i, b)| b == b'?' && !hidden.get(i).copied().unwrap_or(false))
+                {
+                    let mut err = self.unsupported(n);
+                    err.message = "observable X/Z bit in settled expression".into();
+                    return Err(err);
+                }
+                n.tag = "bits".into();
+                n.text = n.text.replace('?', "0");
+            }
+            "wand" | "wor" | "inout" | "process" | "unknown" => return Err(self.unsupported(n)),
+            "binary" if matches!(n.text.as_str(), "BinaryAnd" | "BinaryOr") => {
+                let width = n.width as usize;
+                if width > 65536 || n.children.iter().any(|c| c.width != n.width) {
+                    return Err(self.unsupported(n));
+                }
+                let control = if n.text == "BinaryAnd" { b'0' } else { b'1' };
+                // Compute both masks before replacing any unknown digit.
+                let mask = |other: &Node| {
+                    (0..width)
+                        .map(|i| {
+                            hidden.get(i) == Some(&true)
+                                || (matches!(other.tag.as_str(), "bits" | "four_state")
+                                    && other.text.as_bytes().get(i) == Some(&control))
+                        })
+                        .collect::<Vec<_>>()
+                };
+                let left = mask(&n.children[1]);
+                let right = mask(&n.children[0]);
+                self.observe(&mut n.children[0], &left)?;
+                self.observe(&mut n.children[1], &right)?;
+            }
+            _ => {
+                for child in &mut n.children {
+                    self.observe(child, &[])?;
+                }
+            }
+        }
+        Ok(())
+    }
 }

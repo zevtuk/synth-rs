@@ -35,6 +35,8 @@ COMMANDS:
                           slang uses Typed RTL (requires feature slang)
                           slang only: [-I DIR]... [-D NAME[=VALUE]]...
                           [-P NAME=INTEGER]... [-unit file|single] [-std 2017|2023]
+                          -settled (slang only) checks settled combinational values
+                          -assume-domain <clock> <reset> high|low per domain (typed)
                           -assume-reset proves startup independence after reset
     bitblast              Start or restart bit lowering from the word netlist
     normalize_ff          Prove and extract enables from feedback muxes
@@ -60,7 +62,7 @@ COMMANDS:
     sat_limits <decisions> <conflicts> <learned_literals>
                           Set per-query budgets for subsequent checks
     stat                  Report source, word, bit, AIG, mapped area and proof statistics
-    write_verilog <file>  Write structural mapped or unmapped simulation Verilog
+    write_verilog [-ram] <file>  Write structural mapped or unmapped simulation Verilog
 
 Bit, AIG and mapped transformations require UNSAT before updating the design.
 Use bitblast to restart in bit mode after aig.
@@ -73,7 +75,8 @@ success, 1 command error, 2 usage error.";
 struct Design {
     sources: Vec<(String, String)>,
     net: Option<ir::WordNetlist>,
-    reset: Option<passes::sequential::ResetProof>,
+    reset: Option<String>,
+    settled: bool,
     bits: Option<BitDesign>,
     library: Option<techlib::TechLibrary>,
     limits: Limits,
@@ -201,11 +204,15 @@ fn cmd_read_verilog(args: &[&str], design: &mut Design) -> Result<(), String> {
     Ok(())
 }
 
+const SETTLED: &str =
+    "Settled combinational values only. Binary inputs, no timing or strength equivalence.";
+
 fn cmd_synth(args: &[&str], design: &mut Design) -> Result<(), String> {
     let frontend::ResultNet {
         net,
         proof,
         memory_proof,
+        settled,
     } = frontend::synthesize(args, design)?;
     if let (Some(mem), Some(stats)) = (&net.module.memory, memory_proof) {
         println!(
@@ -218,8 +225,12 @@ fn cmd_synth(args: &[&str], design: &mut Design) -> Result<(), String> {
     }
     println!("synth: validated word netlist for '{}'", net.module.name);
     if let Some(p) = &proof {
-        println!("reset: {}", reset_summary(p));
+        println!("reset: {}", p);
     }
+    if settled {
+        println!("{SETTLED}");
+    }
+    design.settled = settled;
     design.reset = proof;
     design.net = Some(net);
     design.bits = None;
@@ -373,7 +384,7 @@ fn cmd_stat(args: &[&str], design: &Design) -> Result<(), String> {
         return Err("E_CLI: stat requires a loaded source (run read_verilog first)".to_string());
     };
     if let Some(p) = &design.reset {
-        println!("reset contract: {}", reset_summary(p));
+        println!("reset contract: {}", p);
     }
     if let Some(net) = &design.net {
         let m = &net.module;
@@ -430,9 +441,12 @@ fn cmd_stat(args: &[&str], design: &Design) -> Result<(), String> {
 }
 
 fn cmd_write_verilog(args: &[&str], design: &Design) -> Result<(), String> {
-    if args.len() != 1 {
-        return Err("E_CLI: usage: write_verilog <file>".to_string());
-    }
+    let (ram, path) = match args {
+        ["-ram", path] if design.bits.is_none() => (true, *path),
+        ["-ram", _] => return Err("E_CLI: -ram requires word stage".into()),
+        [path] if *path != "-ram" => (false, *path),
+        _ => return Err("E_CLI: usage: write_verilog [-ram] <file>".into()),
+    };
     let net = design
         .net
         .as_ref()
@@ -446,6 +460,7 @@ fn cmd_write_verilog(args: &[&str], design: &Design) -> Result<(), String> {
             (_, Some(active)) => emit::emit_aig_verilog(&bits.net, &active.graph),
             (_, None) => emit::emit_bit_verilog(&bits.net),
         },
+        None if ram => emit::emit_ram_verilog(net),
         None => emit::emit_verilog(net),
     }
     .map_err(|e| e.to_string())?;
@@ -458,9 +473,11 @@ fn cmd_write_verilog(args: &[&str], design: &Design) -> Result<(), String> {
         timing::annotate(&mut output, sdc);
     }
     if let Some(p) = &design.reset {
-        output.insert_str(0, &format!("// {}\n", reset_summary(p)));
+        output.insert_str(0, &format!("// {}\n", p));
     }
-    let path = args[0];
+    if design.settled {
+        output.insert_str(0, &format!("// {SETTLED}\n"));
+    }
     let out_path = Path::new(path);
     let file_name = match out_path.file_name() {
         Some(name) => name,

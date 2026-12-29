@@ -129,28 +129,30 @@ struct State {
     trace: Option<usize>,
 }
 
-struct Step<'a> {
+struct Step<'s, 'a> {
     previous: Option<usize>,
-    gate: Gate<'a>,
+    gate: &'s Gate<'a>,
 }
 
-fn extend<'a>(
-    next: &mut BTreeMap<Demand, State>,
-    trace: &mut Vec<Step<'a>>,
-    mut demand: Demand,
+fn extend<'s, 'a>(
+    next: &mut BTreeMap<Vec<Literal>, State>,
+    trace: &mut Vec<Step<'s, 'a>>,
+    mut demand: Vec<Literal>,
     mut state: State,
-    gates: &[&Gate<'a>],
+    gates: &[&'s Gate<'a>],
     input_count: usize,
 ) {
     for gate in gates {
         state.area += gate.cell.area;
         state.count += 1;
         // A same-node inverter consumes the direct gate in this step or a PI.
-        demand.extend(
-            gate.inputs.iter().copied().filter(|l| {
-                l.node != gate.target.node && (l.neg || l.node.0 as usize > input_count)
-            }),
-        );
+        for &l in &gate.inputs {
+            if l.node != gate.target.node && (l.neg || l.node.0 as usize > input_count) {
+                if let Err(i) = demand.binary_search(&l) {
+                    demand.insert(i, l);
+                }
+            }
+        }
     }
     if next
         .get(&demand)
@@ -162,7 +164,7 @@ fn extend<'a>(
     for gate in gates {
         trace.push(Step {
             previous: state.trace,
-            gate: (*gate).clone(),
+            gate,
         });
         state.trace = Some(trace.len() - 1);
     }
@@ -203,7 +205,14 @@ pub(super) fn select<'a>(
             }));
         }
     }
-    let mut frontier = BTreeMap::from([(roots, State::default())]);
+    // Branches copy the remaining demand many times. Keep the same sorted
+    // set order in contiguous storage and index the fixed phase costs once.
+    let mut prices = vec![[None; 2]; g.node_count()];
+    for (l, price) in cost {
+        prices[l.node.0 as usize][l.neg as usize] = Some(*price);
+    }
+    let sorted = roots.into_iter().collect::<Vec<_>>();
+    let mut frontier = BTreeMap::from([(sorted, State::default())]);
     let mut trace = vec![];
     let mut pruned = false;
     let width = if g.node_count() <= 16 { 256 } else { 8 };
@@ -219,13 +228,22 @@ pub(super) fn select<'a>(
         };
         let mut next = BTreeMap::new();
         for (mut demand, state) in frontier {
-            let plus = demand.remove(&p) && !source;
-            let minus = demand.remove(&!p);
+            // Reverse topological order leaves this node's phases at the
+            // end, with complemented literals last.
+            let minus = demand.last() == Some(&!p);
+            if minus {
+                demand.pop();
+            }
+            let positive = demand.last() == Some(&p);
+            if positive {
+                demand.pop();
+            }
+            let plus = positive && !source;
             if !plus && !minus {
                 extend(&mut next, &mut trace, demand, state, &[], g.inputs.len());
                 continue;
             }
-            let mut add = |gates: &[&Gate<'a>]| {
+            let mut add = |gates: &[_]| {
                 extend(
                     &mut next,
                     &mut trace,
@@ -262,7 +280,12 @@ pub(super) fn select<'a>(
             let mut ranked: Vec<_> = next
                 .into_iter()
                 .map(|(d, s)| {
-                    let score = s.area + d.iter().map(|l| cost[l]).sum::<f64>();
+                    let score = s.area
+                        + d.iter()
+                            .map(|l| {
+                                prices[l.node.0 as usize][l.neg as usize].expect("feasible demand")
+                            })
+                            .sum::<f64>();
                     (score, d, s)
                 })
                 .collect();
@@ -276,12 +299,12 @@ pub(super) fn select<'a>(
         frontier = next;
     }
     let best = frontier
-        .get(&Demand::new())
+        .get(&Vec::new())
         .ok_or_else(|| error("incomplete cover"))?;
     let mut gates = vec![];
     let mut step = best.trace;
     while let Some(i) = step {
-        gates.push(&trace[i].gate);
+        gates.push(trace[i].gate);
         step = trace[i].previous;
     }
     materialize::build(g, lib, gates, pruned, limits)

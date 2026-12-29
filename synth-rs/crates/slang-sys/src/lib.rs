@@ -28,6 +28,7 @@ pub struct Options<'a> {
     pub parameters: Vec<(&'a str, i32)>,
     pub single_unit: bool,
     pub sv2023: bool,
+    pub settled: bool,
 }
 pub struct Compilation {
     pub files: Vec<(String, Vec<u8>)>,
@@ -48,6 +49,8 @@ struct Project {
     top: *const c_char,
     single_unit: bool,
     sv2023: bool,
+    settled: bool,
+    inactive_only: bool,
 }
 unsafe extern "C" {
     fn compile_sv(project: *const Project) -> *mut c_void;
@@ -88,6 +91,7 @@ impl Snapshot {
         sources: &[(&str, &str)],
         top: &str,
         options: &Options<'_>,
+        inactive_only: bool,
     ) -> Result<Self, &'static str> {
         if sources.is_empty() {
             return Err("empty project");
@@ -149,6 +153,8 @@ impl Snapshot {
             top: store(top)?,
             single_unit: options.single_unit,
             sv2023: options.sv2023,
+            settled: options.settled,
+            inactive_only,
         };
         // SAFETY: storage owns each CString allocation for the duration of the
         // call. Arrays have the indicated lengths and no pointers are retained.
@@ -227,14 +233,39 @@ impl Snapshot {
     }
 }
 pub fn compile(src: &str, top: &str) -> Result<Node, &'static str> {
-    Snapshot::new(&[("source", src)], top, &Options::default())?.copy(0, 0)
+    Snapshot::new(&[("source", src)], top, &Options::default(), false)?.copy(0, 0)
+}
+/// Byte ranges skipped by conditional compilation in each direct source buffer.
+pub fn inactive_ranges(
+    sources: &[(&str, &str)],
+    options: &Options<'_>,
+) -> Result<Vec<Vec<std::ops::Range<usize>>>, &'static str> {
+    let root = Snapshot::new(sources, "", options, true)?.copy(0, 0)?;
+    if root.tag != "inactive" {
+        return Err("cannot identify inactive source ranges");
+    }
+    let mut ranges = vec![Vec::new(); sources.len()];
+    for n in root.children {
+        let file = ranges.get_mut(n.file).ok_or("invalid skipped source")?;
+        let span = n.start as usize..n.end as usize;
+        if n.tag != "skipped"
+            || sources[n.file].1.get(span.clone()).is_none()
+            || file
+                .last()
+                .is_some_and(|prior: &std::ops::Range<usize>| prior.end > span.start)
+        {
+            return Err("invalid skipped range");
+        }
+        file.push(span);
+    }
+    Ok(ranges)
 }
 pub fn compile_project(
     sources: &[(&str, &str)],
     top: &str,
     options: &Options<'_>,
 ) -> Result<Compilation, &'static str> {
-    let snapshot = Snapshot::new(sources, top, options)?;
+    let snapshot = Snapshot::new(sources, top, options, false)?;
     Ok(Compilation {
         files: snapshot.files(),
         root: snapshot.copy(0, 0)?,
@@ -246,6 +277,7 @@ fn handles_and_ownership() {
         &[("m.sv", "module m(input a,output y);assign y=a;endmodule")],
         "m",
         &Options::default(),
+        false,
     )
     .unwrap();
     assert!(snapshot.copy(usize::MAX, 0).is_err());

@@ -55,7 +55,7 @@ impl Probe {
 }
 
 // Probe plans only suggest decisions. Contradictory or inconclusive plans
-// can be discarded. All learned clauses come from ordinary CDCL analysis.
+// can be discarded. Only conflict analysis and propagation justify learning.
 pub(in crate::equiv) fn solve_with_probes(
     cnf: &Cnf,
     limits: Limits,
@@ -136,7 +136,27 @@ impl Solver<'_> {
                             self.decide(choice)?;
                             continue;
                         }
+                        // At level one, propagation under a single decision
+                        // proves the binary implication directly.
+                        let implication = if self.level() == 1
+                            && choices.required == 2
+                            && limits.max_learned_literals - self.stats.learned_literals >= 2
+                        {
+                            let a = self.trail[self.starts[0]];
+                            let b = choices.choices[1];
+                            (a == choices.choices[0]
+                                && a.var != b.var
+                                && self
+                                    .assignment(b.var)
+                                    .is_some_and(|v| v.value == b.negated && v.level == 1))
+                            .then_some([!a, !b])
+                        } else {
+                            None
+                        };
                         self.backtrack(0)?;
+                        if let Some(pair) = implication {
+                            self.attach(pair.to_vec());
+                        }
                         plan = plans.next();
                     } else {
                         self.decide(lit)?;

@@ -148,6 +148,29 @@ guarded division and remainder, bounded powers and two-state case equality.
 bounded loops, early exits, constant case ranges and qualifier checks.
 [R19](../../synth-rs/benchmarks/r19/README.md) adds automatic functions
 and zero-time tasks with checked copy-back and early returns.
+[R27](../../synth-rs/benchmarks/r27/README.md) adds explicit modport expressions,
+internal inout connections and binary wired AND/OR resolution to the slang
+frontend. The linked tests distinguish source and reference simulation.
+
+[R28](../../synth-rs/benchmarks/r28/README.md) adds separate RAM port clocks, a 4×8
+functional macro export and typed startup proofs with repeated
+`-assume-domain CLOCK RESET high|low`. The memory schema requires IR 0.3.
+
+[R29](../../synth-rs/benchmarks/r29/README.md) adds `-frontend slang -settled` for
+single-driver combinational logic with masked X/Z literal bits, bounded
+delays and explicit drive strengths. Observe binary results only after
+all paths have settled.
+
+[R30](../../synth-rs/benchmarks/r30/README.md) exercises a single-cycle RV32I core
+through slang and two synthetic targets. It also checks the missing
+register cases on both frontends.
+
+[R31](../../synth-rs/benchmarks/r31/README.md) pins an offline Ibex baseline.
+The default CSR, writeback and decoder blocks pass through mapping.
+[R32](../../synth-rs/benchmarks/r31/README.md#r32-controller-guard) handles
+the inactive controller guard. Full-core synthesis now stops at compound
+subtraction in the compressed decoder.
+
 The [sv2-1.0 release checks](../../synth-rs/benchmarks/r26/README.md) cover
 static interfaces, structural wiring, bounded memories, explicit clock
 events and two-state masks. See the [compatibility table](../../synth-rs/benchmarks/r26/compatibility.md)

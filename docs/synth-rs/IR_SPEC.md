@@ -3,8 +3,8 @@
 | Field | Value |
 | --- | --- |
 | Document status | Draft, includes native Typed RTL and M14 reset qualification |
-| Document version | `0.2.1-draft` |
-| Serialized envelope version | `ir_version: "0.2"` |
+| Document version | `0.3.0-draft` |
+| Serialized envelope version | `ir_version: "0.3"` |
 | Companion curriculum | [`CURRICULUM.md`](CURRICULUM.md) |
 | Scope | IR layers, invariants, lowering and pass contracts for the educational `synth-rs` synthesizer |
 
@@ -66,7 +66,7 @@ and [M7 evidence](M7.md) for tested capabilities and commands.
 
 ### 1.3 Versioning and extension rules
 
-- Every serialized IR document MUST contain `"ir_version": "0.2"`. Readers MUST
+- Every serialized IR document MUST contain `"ir_version": "0.3"`. Readers MUST
   reject a missing version or a version whose major/minor they do not implement.
 - While the major version is `0`, a breaking schema change bumps the minor
   version (`0.1` to `0.2`); editorial or backwards-compatible clarifications
@@ -209,9 +209,9 @@ SourceSpan {
   Unconnected cell inputs are invalid. Unused cell outputs MAY be omitted only
   if the cell type is defined as side-effect-free; otherwise output removal
   needs a pass-level equivalence justification.
-- **No `inout`, tri-state, or multiple strength:** all connections are directed
-  signals. A bus is an ordered group of bits, not a separate multi-driver
-  object.
+- **Directed connections only in published IR.** R27 normalizes a subset
+  of internal source-level inouts and wired nets before validation. No
+  bidirectional, tri-state or strength-dependent hardware remains.
 
 ### 2.4 Clock, reset, and state policy
 
@@ -268,7 +268,7 @@ an opcode not defined for that layer.
 | Mapped | Library cell names from the parsed Liberty subset; no unmapped primitives |
 
 `mem_read` and `mem_write` are **reserved** names and
-MUST NOT be accepted under `ir_version: "0.2"`. Division/remainder and other
+MUST NOT be accepted under `ir_version: "0.3"`. Division/remainder and other
 undefined word opcodes are unsupported and MUST return `E_UNSUPPORTED` (or the
 layer's unsupported-code error), never approximate logic.
 
@@ -284,7 +284,7 @@ A serialized debug document has the common envelope:
 
 ```json
 {
-  "ir_version": "0.2",
+  "ir_version": "0.3",
   "kind": "word_netlist",
   "top": "example",
   "...": "layer-specific fields"
@@ -505,8 +505,9 @@ R16 normalizes fixed data arrays before constructing Typed RTL.
 
 A producer MAY retain declared two-state or four-state provenance for
 diagnostics. All values obey section 2.2. A declaration such as `logic` is
-permitted under that contract. An X/Z data literal, unknown-dependent operation
-or unproven out-of-range access MUST fail. Never coerce unknown bits to zero.
+permitted under that contract. An observable X/Z data literal,
+unknown-dependent operation or unproven out-of-range access MUST fail.
+R29 may eliminate literal bits only after proving them unobservable.
 R24 literal masks are comparison syntax and never become unknown IR data.
 Bounds, products and offsets MUST use checked arithmetic. Reject an exceeded
 implementation limit with `E_LIMIT`.
@@ -815,8 +816,8 @@ before publishing Typed RTL. Identify each member by its elaborated instance
 path. Connect direct input and output modport views through synthetic
 directional ports at each intervening module boundary. Retain declaration
 locations and match widths, owner and direction before ordinary driver
-validation. Interface constructors may bind inputs. Reject virtual handles,
-computed modport expressions and writable input views. See the
+validation. Interface constructors may bind inputs. Reject virtual handles and
+writable input views. R27 extends the direct-member rule for expressions. See the
 [port trace](../../synth-rs/benchmarks/r26/connectivity.txt).
 
 #### R21 structural connectivity
@@ -827,7 +828,7 @@ conversions and declared bit order. Require matching widths on direct
 output targets. Omit explicit open outputs. Reject missing required inputs,
 implicit defaults and resolved multi-driver buses. Translate single-bit,
 single-output buf, not, and, nand, or, nor, xor and xnor primitives to
-ordinary expressions. Reject delays and drive strengths.
+ordinary expressions. Reject delays and drive strengths outside R29.
 
 #### R22 storage and images
 
@@ -874,7 +875,7 @@ mask X, Z and ? positions out of both operands before comparison. For
 `casez` labels expand Z and ? positions into exact labels, preserving
 first-match order and R18 qualifier checks. Reject X in these labels.
 Limit each pattern to 14 wildcard positions and 1,048,576 expanded label
-bits within the shared 16,384 expansion budget. Unknown data remains
+bits within the shared 16,384 expansion budget. Outside R29, unknown data remains
 unsupported even in dead source arms. The [decoder test](../../synth-rs/benchmarks/r24/tb_decode.sv)
 records a four-state disagreement when an unknown input is forced to zero.
 
@@ -898,6 +899,102 @@ The [sv2-1.0 profile](../../synth-rs/benchmarks/r26/README.md) binds
 the inventory to per-frontend outcomes. A positive row requires simulation
 and proof at its stated boundaries. A negative row must reproduce its
 diagnostic and stage. Revalidate both configurations after any scope change.
+
+#### R27 interface expressions and resolved connections
+
+In the slang path, explicit input modport expressions read their bound
+interface members through directional proxies. Explicit output aliases
+must name a writable member. Keep reads of binding expressions distinct
+from writes to their aliases.
+
+A non-top `inout`, including a direct net modport member, connects
+a whole packed net to an equally sized net of the same resolution kind.
+Read the final bus value through an input and
+export local contributions through separate outputs. Resolve all whole
+continuous drivers of `wand` and `triand` by bitwise AND, and `wor` and
+`trior` by bitwise OR. An ordinary wire needs a single driver. Require
+a driver at the root of each bus. Charge one shared expansion unit per
+redirected driver. Treat a directional input as an external driver.
+A passive child need not contribute. Reject floating nets, mixed resolution, partial drives,
+feedback, strength, X/Z and top-level inout pads. Only directed two-state
+signals may reach published Typed RTL.
+
+#### R28 independent memory ports and domain startup
+
+Record separate direct rising-edge read and write clocks for the M7
+wrapper. A write edge updates the selected row only when enabled. A read
+edge samples the addressed old row. Coincident edges sample the same old
+state, including at equal addresses. No edge implies hold. Check both
+register clock identities against the contract and prove data and enables
+for arbitrary state before publishing. The optional R28 4×8 macro uses
+this exact contract and has no power-up guarantee.
+
+The typed domain startup contract requires a distinct direct clock and
+a declared synchronous reset polarity for every register. Hold all
+declared resets active from startup until every clock has had at least
+one rising edge. At this boundary every register has its constant reset
+value regardless of edge ordering, repeated edges or initial state.
+Equal state and shared subsequent inputs and events preserve equality.
+Reject uncovered state and contradictory assumptions. Observations before
+the boundary, physical crossings and analog RAM collisions are excluded.
+
+#### R29 settled combinational observations
+
+The slang-only `-settled` option observes binary primary inputs after all
+events in an acyclic single-driver structural circuit have settled.
+Reject procedural state, bidirectional and wired nets, high-impedance
+drive strengths and unsupported timing controls. A continuous assignment
+or gate may have explicit non-HighZ strengths and one unsigned integer
+literal delay from 0 through 65,535 source time units. Neither affects
+the final value of a single driver. No equivalence is claimed for pulses,
+arrival times, unknown primary inputs or strength-sensitive consumers.
+
+Track observable bits from each expression root through equal-width
+bitwise AND and OR. A constant zero on the opposite AND operand or a
+constant one on the opposite OR operand removes that bit from observation.
+All other operand positions are required. A literal X or Z may be replaced
+by a binary representative only where observation has been removed.
+An observable unknown must fail even when two possible binary replacements
+would happen to agree after reconvergent logic. No new IR values result.
+
+In this mode the R24 diagnostic-only translation guards also accept
+`synopsys` and `pragma` spellings with matching opener and closer.
+No directive may discard a driver or introduce a synthesis assumption.
+
+#### R30 processor and library qualification
+
+The [R30 benchmark](../../synth-rs/benchmarks/r30/README.md) preserves
+the existing IR and register boundary. Its 1,024 state bits cover PC and
+x1 through x31. Instruction and load data are unconstrained primary inputs
+during equivalence checking. The architectural trace supplies concrete bus
+responses during simulation only.
+
+Expand mapped cells from library truth tables and actual pin connections.
+For a two-input function with a single minority row, AND the two literals
+that select that row and complement the result if the row is zero.
+The first pin selects the least significant row bit. Other functions use
+Shannon expansion. Structural matches may guide SAT decisions only.
+If unit propagation from a single decision A forces B at level one,
+the solver can retain the implied clause (¬A ∨ B) after returning to
+level zero. Charge both literals to the learned-literal budget and skip
+caching if they do not fit. A simulation signature alone cannot justify
+a clause. Exhausting a proof budget still prevents publication.
+
+#### R32 inactive preprocessor branches
+
+For direct slang input buffers, a rejected R24 or R29 marker triggers a
+preprocessing pass with the project's compilation options. The adapter
+reports same-buffer byte intervals from a conditional directive with
+disabled tokens to the next conditional directive. Only whole lines inside
+such intervals bypass marker checks. Preserve their bytes for slang to
+preprocess during the actual import. Never infer inactivity from the name
+or value of a macro alone.
+
+The checks remain conservative when there are no disabled tokens, including
+comment-only branches, or the interval cannot be established. Included files
+can define macros but do not become direct buffers. Active hardware guards,
+mispaired markers and synthesis assumptions remain unsupported. This changes
+frontend acceptance only and leaves IR 0.3 unchanged.
 
 ### 3.7 Validation and publication
 
@@ -1022,7 +1119,7 @@ represented by separate documents; every synthesis operation targets one top.
 
 ```text
 WordDesign {
-  ir_version: "0.2",
+  ir_version: "0.3",
   kind: "word_netlist",
   module: Module
 }
@@ -1073,18 +1170,20 @@ Cell {
 - A word signal is indivisible for driver legality: one cell drives all `W`
   bits of the signal. Partial bit drivers require lowering to the bit layer.
 
-#### Synchronous memory contract (0.2)
+#### Synchronous memory contract (0.3)
 
 The optional word module field `memory` records the semantics of one
-lowered 1R1W array. Its fields `clock`, `read_address`, `write_address`,
+lowered 1R1W array. Version 0.3 replaces `clock` with `read_clock` and
+`write_clock`. For a shared clock, set both to the old ID. These fields and
+`read_address`, `write_address`,
 `write_data`, `write_enable` and `read_data` are signal IDs for direct
-unsigned ports. Only `read_data` is an output. The first and fifth
-fields are single bits. The `entries` vector contains distinct unsigned
+unsigned ports. Only `read_data` is an output. Both clocks and write enable are single bits. The `entries` vector contains distinct unsigned
 register Q signal IDs in numeric address order. Its length is 2, 4, 8, 16
 or 32. Both addresses have exactly log2(length) bits. All entries and
 both data ports have identical width in 1..32.
 
-All registers use the rising edge of `clock` without reset. Initial values
+Rows use the rising edge of `write_clock`. The output uses the rising
+edge of `read_clock`. Neither port has reset. Initial values
 are arbitrary. The separate read register always loads the old entry at
 `read_address`, including on collisions. Entry i loads `write_data` iff
 `write_enable && write_address == i`, otherwise it holds. Ordinary word
@@ -1145,7 +1244,7 @@ Semantics: `y[k] = bits[Wy-1-k]` (bit 0 is LSB). No input operands.
 | `shr_arith` | `Wa = Wy = W`, `Wb = A >= 1` | `a.signed = true`, `y.signed = true` | arithmetic right shift; if amount `>= W`, every result bit equals `a[W-1]` |
 
 Word cells for division, remainder, power, wildcard equality and other
-unlisted operations MUST be rejected under `ir_version: "0.2"`. R17 handles
+unlisted operations MUST be rejected under `ir_version: "0.3"`. R17 handles
 bounded division, remainder and power in the slang importer by expanding
 them before word lowering. The elaborator inserts width extensions before
 arithmetic to satisfy the equal-width rule.
@@ -1326,7 +1425,7 @@ conversions MUST NOT appear.
 
 ```text
 BitDesign {
-  ir_version: "0.2",
+  ir_version: "0.3",
   kind: "bit_netlist",
   module: BitModule
 }
@@ -1478,7 +1577,7 @@ the boundary.
 
 ```text
 AigDocument {
-  ir_version: "0.2",
+  ir_version: "0.3",
   kind: "aig",
   inputs: [ AigInput { name: string, node: NodeId } ],     // nodes 1..P in order
   outputs: [ AigOutput { name: string, literal: Literal } ],
@@ -1685,7 +1784,7 @@ Delay = Scalar(ns) | Load([(pF, ns)])
 ```
 
 The optional field above is a library model, external to the serialized
-mapped design. IR 0.2 remains current. A library MUST either omit timing
+mapped design. IR 0.3 remains current. A library MUST either omit timing
 for every cell or provide complete timing, including input capacitance for
 every input pin. Each logic output requires exactly one combinational arc
 from each input that can change its truth table result. Constants require
@@ -1706,7 +1805,7 @@ wire delays, hold checks and physical signoff.
 
 ```text
 MappedDesign {
-  ir_version: "0.2",
+  ir_version: "0.3",
   kind: "mapped_netlist",
   library: string,                // must match the loaded Library name
   module: MappedModule,
@@ -2021,7 +2120,7 @@ Word-level example for the `and_gate` smoke design:
 
 ```json
 {
-  "ir_version": "0.2",
+  "ir_version": "0.3",
   "kind": "word_netlist",
   "module": {
     "name": "and_gate",
@@ -2046,7 +2145,7 @@ Corresponding AIG example (inputs at nodes 1 and 2, AND at node 3):
 
 ```json
 {
-  "ir_version": "0.2",
+  "ir_version": "0.3",
   "kind": "aig",
   "inputs": [
     { "name": "a", "node": 1 },
@@ -2323,8 +2422,8 @@ this draft, not requirements supplied from outside:
 5. **Word cell opcodes, field names, and typing rules** (including unsigned
    slices/concats, equal-width arithmetic operands, and same-signedness compare
    operands) are this draft's chosen IR contract (sections 2.5 and 4.2).
-6. **Memory opcodes remain reserved under `0.2`**. Section 4.1 specifies
-   the optional word memory contract introduced with this version.
+6. **Memory opcodes remain reserved under `0.3`**. Section 4.1 specifies
+   the optional word memory contract introduced in 0.2 and extended in 0.3.
 7. **AIG structural equality is not functional equality**; functional claims
    require SAT. DFF boundaries are matched by a state mapping, and one-step
    combinational LEC is not a full sequential proof (sections 6 and 8.3).

@@ -156,7 +156,7 @@ pub(super) fn check(
     boundary.simulation_probes = true;
     let proof = stats::verify_with_replay("techmap", Ok(boundary), limits, |pair, assignment| {
         // Independently replay a SAT witness with direct table lookup, bypassing
-        // the Shannon expansion and all mapping-time bookkeeping.
+        // the AIG expansion and all mapping-time bookkeeping.
         let expected = settle(
             &view,
             pair.sources().iter().map(|s| s.implementation),
