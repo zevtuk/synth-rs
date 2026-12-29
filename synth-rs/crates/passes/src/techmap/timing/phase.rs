@@ -6,7 +6,7 @@ impl Search<'_> {
     // Match the old truth table with exactly the phases the edit supplies.
     // A negative binding is legal only if its wire is already complemented.
     // CutMatcher handles permutations, so use the matched pin names.
-    fn rematch(
+    pub(super) fn rematch(
         &self,
         inst: &Instance,
         flipped: &BTreeMap<BitId, BitId>,
@@ -62,7 +62,7 @@ impl Search<'_> {
         }))
     }
 
-    fn inverter(&self, inst: &Instance) -> Option<(BitId, BitId)> {
+    pub(super) fn inverter(&self, inst: &Instance) -> Option<(BitId, BitId)> {
         let m = self.lib.cell(&inst.cell).unwrap();
         if m.ff.is_none()
             && m.input_pins.len() == 1

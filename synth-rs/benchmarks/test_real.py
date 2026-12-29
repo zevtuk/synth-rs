@@ -59,6 +59,40 @@ class RealTests(unittest.TestCase):
                 for key in ("status", "mapped", "area", "delay_ns", "proof", "vectors"):
                     self.assertEqual(old.get(key), new.get(key))
 
+    def test_predecode_changes_only_verified_encoder_banks(self):
+        before = json.loads(Path(__file__).with_name("parity-reference.json").read_text())
+        after = json.loads(Path(__file__).with_name("predecode-reference.json").read_text())
+        for key in ("manifest", "liberty", "educational", "models", "yosys", "sta", "iverilog"):
+            self.assertEqual(before[key], after[key])
+        self.assertEqual(real.summarize(after["rows"], self.manifest), after["summary"])
+        improved = {}
+        for old, new in zip(before["rows"], after["rows"], strict=True):
+            for key in ("family", "width", "flow", "rtl", "bench", "status", "proof", "vectors"):
+                self.assertEqual(old.get(key), new.get(key))
+            if new.get("predecode"):
+                self.assertEqual((new["family"], new["flow"]), ("priority_encoder", "auto"))
+                self.assertEqual(new["predecode"], [dict(trials=1, changes=1)])
+                self.assertEqual(new["proof"], "equivalent")
+                self.assertLess(new["area"], old["area"])
+                self.assertLess(new["delay_ns"], old["delay_ns"])
+                improved[new["width"]] = new
+            else:
+                for key in ("mapped", "area", "delay_ns"):
+                    self.assertEqual(old.get(key), new.get(key))
+        self.assertEqual(set(improved), {32, 64})
+        failed, closed = after["tight"]
+        for report, row in [(before, failed), (after, closed)]:
+            self.assertEqual(row["rtl"], improved[64]["rtl"])
+            self.assertEqual(row["period_ns"], 0.6)
+            self.assertEqual(row["cli"], report["cli"])
+        self.assertEqual(failed["status"], "synthesis_error")
+        self.assertIn("E_MAP", failed["reason"])
+        self.assertLess(max(failed["candidate_slack_ns"]), 0)
+        self.assertEqual(closed["status"], "ok")
+        self.assertEqual(closed["proof"], "equivalent")
+        self.assertEqual(closed["vectors"], 195)
+        self.assertLessEqual(closed["delay_ns"], closed["period_ns"])
+
     def test_missing_or_duplicate_flow(self):
         for rows in (self.rows[:-1], [self.rows[1], *self.rows[1:]]):
             with self.assertRaises(ValueError):

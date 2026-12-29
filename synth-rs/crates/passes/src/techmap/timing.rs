@@ -2,6 +2,7 @@
 //! Fully analyze every candidate that could replace the incumbent.
 mod group;
 mod phase;
+mod predecode;
 use super::{cover::error, CutMatcher};
 use crate::aig::Cut;
 use ir::{BitId, Instance, IrError, MappedNetlist, NodeId};
@@ -45,6 +46,9 @@ pub struct TimingSearch {
     pub area_before_recovery: Option<f64>,
     pub recovery_trials: usize,
     pub recovery_changes: usize,
+    /// Full timing trials and accepted output-bank factorizations.
+    pub predecode_trials: usize,
+    pub predecode_changes: usize,
     /// Subset of area recovery devoted to multi-cell polarity changes.
     pub phase_trials: usize,
     pub phase_changes: usize,
@@ -270,6 +274,8 @@ pub(super) fn refine(
         let start = analyze_timing(net, lib, sdc)?;
         stats.area_before_recovery = Some(start.graph.area);
         let recovery = search.phase(net, start, true)?;
+        stats.predecode_trials = recovery.predecode_trials;
+        stats.predecode_changes = recovery.predecode_changes;
         stats.phase_trials = recovery.phase_trials;
         stats.phase_changes = recovery.phase_changes;
         stats.recovery_trials = recovery.trials;
@@ -388,10 +394,17 @@ impl Search<'_> {
         recover: bool,
     ) -> Result<TimingSearch, IrError> {
         let (lib, sdc, k, goal) = (self.lib, self.sdc, self.k, self.goal);
+        let mut stats = TimingSearch::default();
+        // Share terms before sizing so reduced fanout can expose cheaper
+        // drivers. RecoveryLimits also guards each failing endpoint.
+        if recover {
+            self.predecode(net, &mut report, &mut stats)?;
+            stats.predecode_trials = stats.trials;
+            stats.predecode_changes = stats.changes;
+        }
         let mut current = net.clone();
         let mut checkpoint = (report.endpoints[0].slack_ns, report.graph.area);
-        let mut stats = TimingSearch::default();
-        let mut steps = 0;
+        let mut steps = stats.changes;
         let mut budget = BATCH;
         let mut batch_start = checkpoint.0;
         let audit = std::env::var_os("SYNTH_RS_CHECK_INCREMENTAL").is_some();

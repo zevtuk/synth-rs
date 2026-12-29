@@ -320,6 +320,9 @@ The [P9 third-party RTL comparison](benchmarks/REAL.md) covers 17 pinned
 tops, with separate results for combinational timing and sequential area.
 [P10](benchmarks/PARITY.md) verifies all 16 combinational configurations
 under the same SAT limits, including the 64-bit Gray decoder.
+[P11](benchmarks/PREDECODE.md) shares repeated output terms during timed
+area recovery and reduces both area and delay on the 32- and 64-bit
+priority encoders.
 
 See the [incremental timing measurements](benchmarks/INCREMENTAL.md),
 the [carry architecture results](benchmarks/CARRY.md) for the timed

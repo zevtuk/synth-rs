@@ -155,6 +155,12 @@ impl Active {
                     search.recovery_trials, search.recovery_changes, area, self.stats.area
                 );
             }
+            if search.predecode_trials > 0 {
+                println!(
+                    "predecode: trials {} changes {}",
+                    search.predecode_trials, search.predecode_changes
+                );
+            }
             if search.phase_trials > 0 {
                 println!(
                     "phase rewriting: trials {} changes {}",
