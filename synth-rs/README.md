@@ -316,7 +316,8 @@ vvp -N build/controls.vvp
   with one to four cut leaves, default four. Repeat it to try another bound.
   A failed cover, structural check or proof leaves the prior result intact.
 - `techmap [k] -sdc FILE [-max-area A] [-recover-area]` rematches critical
-  cuts to maximize worst setup slack. Add `-recover-area` to trade spare
+  cuts to maximize worst setup slack. It first tries [load repair](crates/passes/README.md#timing-driven-rematching)
+  for overloaded drivers. Add `-recover-area` to trade spare
   slack for smaller cells. Each passing endpoint must keep meeting its
   deadline. A failing endpoint cannot lose further slack during recovery.
   The optional area cap applies to this command.

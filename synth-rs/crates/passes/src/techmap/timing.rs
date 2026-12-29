@@ -27,6 +27,7 @@ const MAX_TRIALS: usize = 128;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct TimingSearch {
+    pub load_repairs: usize,
     pub trials: usize,
     pub unavailable: usize,
     pub changes: usize,
@@ -186,7 +187,27 @@ pub(super) fn refine(
     {
         return Err(error("invalid timing area limit"));
     }
-    let report = analyze_timing(net, lib, sdc)?;
+    let mut repairs = 0;
+    let report = match analyze_timing(net, lib, sdc) {
+        Ok(report) => report,
+        Err(original) if original.code == "E_LIB" => {
+            let mut trial = net.clone();
+            repairs = super::load::repair(&mut trial, lib, sdc)?;
+            if repairs == 0 {
+                return Err(original);
+            }
+            let report = analyze_timing(&trial, lib, sdc)?;
+            let stats = techlib::validate_mapped(&trial, lib)?;
+            if goal.max_area.is_some_and(|max| stats.area > max)
+                || goal.max_depth.is_some_and(|max| stats.depth > max)
+            {
+                return Err(error("load repair exceeds mapping limit"));
+            }
+            *net = trial;
+            report
+        }
+        Err(e) => return Err(e),
+    };
     if !report.unconstrained.is_empty() || report.endpoints.is_empty() {
         return Err(IrError {
             code: "E_SDC",
@@ -198,7 +219,11 @@ pub(super) fn refine(
         });
     }
     if goal.meet_only && report.endpoints[0].slack_ns >= 0. && !goal.recover_area {
-        return Ok(TimingSearch::default());
+        return Ok(TimingSearch {
+            load_repairs: repairs,
+            changes: repairs,
+            ..Default::default()
+        });
     }
     let search = Search {
         lib,
@@ -219,6 +244,8 @@ pub(super) fn refine(
         None
     };
     let mut stats = search.phase(net, report, false)?;
+    stats.load_repairs = repairs;
+    stats.changes += repairs;
     if goal.recover_area {
         // Timing may have explored tied paths past its published checkpoint.
         // Always recover from the committed cover, under the original SDC.

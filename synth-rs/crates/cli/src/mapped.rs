@@ -152,6 +152,9 @@ impl Active {
                     search.recovery_trials, search.recovery_changes, area, self.stats.area
                 );
             }
+            if search.load_repairs > 0 {
+                println!("load repairs: {}", search.load_repairs);
+            }
             println!("timing search: k {} trials {} unavailable {} changes {} truncated {} proof Equivalent (UNSAT)",self.stats.k,search.trials,search.unavailable,search.changes,search.truncated);
         }
     }

@@ -230,6 +230,11 @@ pub fn build_timing_graph(
     // Resolve cell delays only after all physical loads and upstream
     // transition times are known, independent of instance declaration order.
     for id in &stats.combinational_order {
+        // A spare output on a multi-output gate has no path to time.
+        // Keep all input pin loads and still time connected zero-load ports.
+        if wires[id].sinks.is_empty() && wires[id].outputs.is_empty() {
+            continue;
+        }
         for (from, cell, arc) in pending.remove(id).unwrap_or_default() {
             let slews = wires[&from].slews_ns;
             let w = wires.get_mut(id).unwrap();

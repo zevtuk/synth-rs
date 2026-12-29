@@ -99,3 +99,55 @@ reference coverage above. Run the offline tests independently with
   statuses, netlist hashes, areas and delays. The median native timing
   to ABC runtime ratio varied from 4.14 to 4.65. Use the default one
   worker and repeated runs for performance tuning.
+
+## P1 load repair
+
+The [follow-up run](load-repair-reference.json) uses the P0 commands and
+the same 15-second external proof budget. All 27 native timing designs now
+synthesize, pass built-in equivalence and simulate against RTL. The 19
+previously emitted native netlists retained their exact hashes. The largest
+absolute difference between native and OpenSTA arrival was 0.017 ps
+after rounding up.
+
+| Formerly rejected design | Initial driver repairs | OpenSTA arrival (ns) | External proof |
+|---|---:|---:|---|
+| Shift 128 | 1 | 0.448 | Passed |
+| Shift 256 | 2 | 0.509 | Passed |
+| ALU 32 | 1 | 2.116 | Passed |
+| ALU 64 | 1 | 4.304 | Passed |
+| ALU 128 | 1 | 8.633 | Passed |
+| ALU 256 | 1 | 17.119 | Passed |
+| Multiply 16 | 0 | 3.588 | Timeout |
+| Multiply 32 | 0 | 7.822 | Timeout |
+
+The area-only 256-bit ALU had an INV_X1 driving 506 input pins. Its
+0.745 pF load exceeded the cell's 0.061 pF table. The repaired mapping
+uses INV_X16 with a 0.969 pF upper bound. The six overloaded designs
+needed only stronger inverters. A [CLI regression](../crates/cli/tests/timing_map.rs)
+exercises the buffer fallback with a library lacking a stronger inverter.
+
+The multipliers exposed spare sum or carry outputs of full adders.
+A disconnected output with no sinks and no port has no timing path.
+The graph still counts all input pin capacitances and checks the table
+for connected outputs, including zero-load ports. The
+[graph regression](../crates/techlib/tests/graph.rs) distinguishes those cases.
+
+The archived six-worker run verified 22 pairs within the proof limit.
+Median native/ABC ratios were 0.943 for area, 1.078 for delay and 1.007
+for area-delay product. Native met 10 deadlines and ABC met 12. The
+native 64-bit population count missed the proof limit in this run and
+a ten-worker repeat. Its netlist and proof input were byte-identical to
+P0. A separate ABC check with a 60-second budget proved equivalence in
+15.16 seconds wall time. The archived comparison excludes that row.
+
+On the 23 independently verified pairs in the six-worker pilot, median
+native/ABC ratios were 0.949 for area, 1.077 for delay and 1.002 for
+area-delay product. Native met 11 deadlines and ABC met 12 on those pairs.
+The four ALUs missed 1 ns. The change in median delay from P0 reflects
+the expanded sample. The same 17 original verified pairs have unchanged
+area and delay. Carry architecture is the next experiment to prioritize
+on both adders and ALUs.
+
+The 128- and 256-bit population counts and 16- and 32-bit multipliers
+still exceeded the external proof budget in both native flows. Check
+proof coverage before comparing medians across runs.

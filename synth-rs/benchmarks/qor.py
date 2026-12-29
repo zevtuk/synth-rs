@@ -174,6 +174,8 @@ def trial(out, sta, family, width, flow):
                 raise Failure("missing_native_proof")
         if flow == "native":
             row["truncated"] = "truncated true" in log
+            repairs = re.search(r"^load repairs: (\d+)$", log, re.M)
+            row["load_repairs"] = int(repairs[1]) if repairs else 0
             arrival = re.search(r"arrival ([\d.]+) required", log)
             if not arrival:
                 raise Failure("missing_native_timing")

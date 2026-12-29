@@ -61,3 +61,27 @@ class QorTests(unittest.TestCase):
                 if r["status"] == "ok":
                     self.assertEqual(r["vectors"], count)
                     self.assertAlmostEqual(r["adp"], r["area"] * r["delay_ns"], delta=1e-6)
+
+    def test_load_repair_archive(self):
+        def read(name):
+            report = json.loads(Path(__file__).with_name(name).read_text())
+            self.assertEqual(report["liberty"], qor.LIB_HASH)
+            self.assertEqual(report["summary"], qor.summarize(report["rows"]))
+            return {(r["family"], r["width"], r["flow"]): r for r in report["rows"]}
+
+        old = read("qor-reference.json")
+        new = read("load-repair-reference.json")
+        self.assertEqual(old.keys(), new.keys())
+        for case, row in new.items():
+            before = old[case]
+            self.assertEqual(row["rtl"], before["rtl"])
+            if "mapped" in before:
+                self.assertEqual(row["mapped"], before["mapped"], case)
+            if row["flow"] == "native":
+                self.assertGreater(row["vectors"], 0)
+                self.assertLess(abs(row["native_ns"] - row["delay_ns"]), 0.000017, case)
+                if before["status"] == "synthesis_error" and row["family"] != "mul":
+                    self.assertEqual(row["status"], "ok")
+                    self.assertGreater(row["load_repairs"], 0)
+                else:
+                    self.assertEqual(row["load_repairs"], 0)

@@ -391,3 +391,34 @@ fn distinct_launch_phases_survive_reconvergence() {
     let r = analyze_timing(&n, &library, &c).unwrap();
     near(r.falling[&BitId(5)].required_ns.unwrap(), 1.8);
 }
+
+#[test]
+fn spare_output_has_no_path_but_a_zero_load_port_still_needs_timing() {
+    let mut n = design();
+    let mut library = lib();
+    let inv = library.cells.iter_mut().find(|c| c.name == "INV").unwrap();
+    let mut spare = inv.output_pins[0].clone();
+    spare.name = "Z".into();
+    inv.output_pins.push(spare);
+    let arcs = &mut inv.timing.as_mut().unwrap().arcs;
+    let mut arc = arcs[0].clone();
+    arc.pin = "Z".into();
+    arc.rise = techlib::Delay::Load(vec![(0.001, 0.01), (0.3, 0.1)]);
+    arcs.push(arc);
+    // Reuse the disconnected tie's wire for the second output.
+    n.module.instances.pop();
+    n.module.instances[1].pins.insert("Z".into(), BitId(6));
+    let c = parse_sdc("test", SDC, &n).unwrap();
+    let g = build_timing_graph(&n, &library, &c).unwrap();
+    near(g.nodes[&BitId(4)].load_pf, 0.01);
+    n.module.ports.push(MappedPort {
+        name: "spare".into(),
+        direction: Output,
+        bits: vec![BitId(6)],
+    });
+    let err = build_timing_graph(&n, &library, &c).unwrap_err();
+    assert!(
+        err.message.contains("outside characterized range"),
+        "{err:?}"
+    );
+}

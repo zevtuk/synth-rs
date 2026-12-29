@@ -334,3 +334,37 @@ fn feasible_initial_cover_survives_irreversible_gate_absorption() {
         "{log}"
     );
 }
+
+#[test]
+fn overloaded_inverter_uses_compatible_drive_or_verified_buffer() {
+    for (name, function) in [("STRONG", "!A"), ("REPEATER", "A")] {
+        let extra = format!(
+            r#"
+        cell ({name}) {{
+            area : 2;
+            pin (A) {{ direction : input; capacitance : 0.02; }}
+            pin (Y) {{ direction : output; function : "{function}";
+                timing () {{ related_pin : "A";
+                    cell_rise (load3) {{ index_1 ("0, 0.2, 0.5"); values ("0.04, 0.08, 0.18"); }}
+                    cell_fall (load3) {{ index_1 ("0, 0.2, 0.5"); values ("0.04, 0.08, 0.18"); }}
+                }}
+            }}
+        }}"#
+        );
+        let case = Case::new(name, "~a", &extra, 1.);
+        let path = case.0.join("test.sdc");
+        let sdc = fs::read_to_string(&path).unwrap();
+        fs::write(&path, sdc.replace("0.01 y", "0.4 y")).unwrap();
+        let log = case.timed();
+        assert!(log.contains("load repairs: 1"), "{log}");
+        assert!(log.contains(&format!("cell {name} count 1")), "{log}");
+        let err = case.run(
+            "synth;bitblast;aig;techmap -sdc test.sdc -max-area 1",
+            false,
+        );
+        assert!(err.contains("limit"), "{err}");
+        fs::write(&path, sdc.replace("0.01 y", "0.6 y")).unwrap();
+        let err = case.run("synth;bitblast;aig;techmap -sdc test.sdc", false);
+        assert!(err.contains("outside characterized range"), "{err}");
+    }
+}

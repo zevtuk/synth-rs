@@ -531,6 +531,20 @@ Multiple outputs can load the same driver.
 
 `TechMapPass::run_timed` starts from the area cover and requires an
 analyzable baseline with at least one check and no missing constraints.
+
+If the initial analysis encounters a library error, [load repair](src/techmap/load.rs)
+checks single-output combinational drivers in reverse dependency order.
+It totals output loads and physical sink capacitances separately for rise
+and fall. A stronger cell's input load therefore reaches upstream drivers.
+Above the delay or transition table limits, it tries the smallest-area
+compatible cell with the same ordered pins and truth table. If none fits,
+it tries a single identity buffer at the output, preserving all port aliases.
+It does not build buffer trees or retry other choices after full analysis
+rejects a proposal. The complete proposal must pass timing analysis and
+the requested area and depth limits. Both equivalence checks include new
+wires and instances. The CLI reports the initial repair count separately
+from subsequent timing and recovery moves.
+
 The [search](src/techmap/timing.rs) walks the worst path from the
 endpoint toward the source. It evaluates single-output combinational
 matches with real, uninverted wires. Alternatives include equivalent

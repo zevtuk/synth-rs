@@ -117,8 +117,26 @@ impl TechMapPass {
                     .filter(|i| lib.cell(&i.cell).unwrap().ff.is_none())
                     .cloned()
                     .collect();
-                let live: BTreeSet<_> = net.module.bits.iter().map(|b| b.id).collect();
-                slice.module.bits.retain(|b| live.contains(&b.id));
+                let live: BTreeSet<_> = slice
+                    .module
+                    .instances
+                    .iter()
+                    .flat_map(|i| i.pins.values().copied())
+                    .chain(
+                        slice
+                            .module
+                            .ports
+                            .iter()
+                            .flat_map(|p| p.bits.iter().copied()),
+                    )
+                    .collect();
+                slice.module.bits = net
+                    .module
+                    .bits
+                    .iter()
+                    .filter(|b| live.contains(&b.id))
+                    .cloned()
+                    .collect();
                 techlib::validate_mapped(&slice, lib)?;
                 cover_proof = super::materialize::prove(&physical, lib, &slice, limits)?;
             }
