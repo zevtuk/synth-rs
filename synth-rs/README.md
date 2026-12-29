@@ -288,6 +288,9 @@ give three different selections.
 
 ## Standard-cell mapping
 
+See the [P0 comparison with Yosys/ABC](benchmarks/QOR.md) for verified
+area, OpenSTA delay, runtime, memory and coverage across 27 designs.
+
 Run from this workspace after building the release CLI and creating `build/`.
 This example maps seven flip-flops with both clock edges, enabled asynchronous
 reset and synchronous reset. It checks the generated Verilog with Icarus.

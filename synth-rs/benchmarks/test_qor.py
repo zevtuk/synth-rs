@@ -1,0 +1,63 @@
+"""Offline checks of the P0 comparison and archived evidence."""
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+import qor
+
+
+def example(flow, value, width=32):
+    return dict(flow=flow, family="add", width=width, rtl="same", status="ok",
+                proof="equivalent", vectors=3, **dict.fromkeys(qor.METRICS, value))
+
+
+class QorTests(unittest.TestCase):
+    def test_paired_ratios_and_coverage(self):
+        rows = [example("native", 1), example("abc", 2),
+                example("native", 9, 64), example("abc", 3, 64),
+                dict(example("native", 1, 128), status="unverified", proof="cec_timeout"),
+                example("abc", 8, 128), example("abc", 1, 256)]
+        summary = qor.summarize(rows)
+        pair = summary["comparisons"]["native/abc"]
+        self.assertEqual(pair["pairs"], 2)
+        self.assertEqual(pair["area"], dict(median_ratio=1.75, wins=1, ties=0, losses=1))
+        self.assertEqual(summary["coverage"]["native"]["meets_target"], 1)
+        self.assertEqual(summary["comparisons"]["native/area"], {"pairs": 0})
+
+    def test_invalid_pairs(self):
+        a, b = example("native", 1), example("abc", 1)
+        for bad in [a, dict(b, rtl="other"), dict(b, proof="cec_timeout"),
+                    dict(b, delay_ns=float("nan")), dict(b, area=0)]:
+            with self.assertRaises(ValueError):
+                qor.summarize([a, bad])
+
+    def test_constraints_and_vectors(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            inputs, outputs, size = qor.prepare(path, "mux", 32)
+            self.assertEqual((inputs, outputs, size), (131, 32, 261))
+            sta = (path / "sta.tcl").read_text()
+            self.assertNotIn("get_ports c*", sta)
+            self.assertEqual(sta.count("set_input_transition 0.05"), 5)
+            self.assertIn("set_load 5 [all_outputs]", sta)
+            self.assertIn("set_load 0.005 y", (path / "test.sdc").read_text())
+            before = (path / "vectors").read_text()
+            qor.prepare(path, "mux", 32)
+            self.assertEqual(before, (path / "vectors").read_text())
+
+    def test_archive(self):
+        report = json.loads(Path(__file__).with_name("qor-reference.json").read_text())
+        rows = report["rows"]
+        self.assertEqual(report["liberty"], qor.LIB_HASH)
+        self.assertEqual(report["summary"], qor.summarize(rows))
+        self.assertEqual({(r["family"], r["width"], r["flow"]) for r in rows},
+                         {(*case, flow) for case in qor.CASES for flow in qor.FLOWS})
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            for r in rows:
+                _, _, count = qor.prepare(path, r["family"], r["width"])
+                self.assertEqual(r["rtl"], qor.run.digest(path / "rtl.sv"))
+                if r["status"] == "ok":
+                    self.assertEqual(r["vectors"], count)
+                    self.assertAlmostEqual(r["adp"], r["area"] * r["delay_ns"], delta=1e-6)
