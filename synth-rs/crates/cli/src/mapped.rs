@@ -155,6 +155,12 @@ impl Active {
                     search.recovery_trials, search.recovery_changes, area, self.stats.area
                 );
             }
+            if search.phase_trials > 0 {
+                println!(
+                    "phase rewriting: trials {} changes {}",
+                    search.phase_trials, search.phase_changes
+                );
+            }
             if search.load_repairs > 0 {
                 println!("load repairs: {}", search.load_repairs);
             }

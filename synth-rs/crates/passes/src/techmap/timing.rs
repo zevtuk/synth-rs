@@ -1,6 +1,7 @@
 //! Screen local edits through affected fanout, including sibling paths.
 //! Fully analyze every candidate that could replace the incumbent.
 mod group;
+mod phase;
 use super::{cover::error, CutMatcher};
 use crate::aig::Cut;
 use ir::{BitId, Instance, IrError, MappedNetlist, NodeId};
@@ -44,6 +45,9 @@ pub struct TimingSearch {
     pub area_before_recovery: Option<f64>,
     pub recovery_trials: usize,
     pub recovery_changes: usize,
+    /// Subset of area recovery devoted to multi-cell polarity changes.
+    pub phase_trials: usize,
+    pub phase_changes: usize,
 }
 
 // A local cut contains a gate and optionally one private producer. Its
@@ -266,6 +270,8 @@ pub(super) fn refine(
         let start = analyze_timing(net, lib, sdc)?;
         stats.area_before_recovery = Some(start.graph.area);
         let recovery = search.phase(net, start, true)?;
+        stats.phase_trials = recovery.phase_trials;
+        stats.phase_changes = recovery.phase_changes;
         stats.recovery_trials = recovery.trials;
         stats.recovery_changes = recovery.changes;
         stats.changes += recovery.changes;
@@ -556,6 +562,9 @@ impl Search<'_> {
         }
         if recover && stats.truncated && report.endpoints[0].slack_ns >= 0. {
             self.recover_groups(net, &mut report, &mut stats)?;
+        }
+        if recover && report.endpoints[0].slack_ns >= 0. {
+            self.rewrite_phases(net, &mut report, &mut stats)?;
         }
         Ok(stats)
     }

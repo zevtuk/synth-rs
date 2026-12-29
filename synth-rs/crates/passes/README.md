@@ -642,6 +642,22 @@ On failure the mapper tries each half separately, up to five splits along
 any branch (63 group trials at most). Groups must satisfy the same slack,
 area and depth checks. This bounded search can miss legal substitutions.
 
+After single-edit and optional grouped recovery, a timing-clean design
+gets one [polarity rewrite pass](src/techmap/timing/phase.rs). It scans
+backward for gates whose only sink is an inverter. To implement the
+complemented output, the mapper tries complementing every input.
+It bypasses existing input inverters, removing only private ones. For
+other inputs it requires a complementary producer and compatible
+replacements for every affected sink. Externally observed signals keep
+their polarity. The matcher uses Liberty truth tables and named pins.
+It excludes sequential and multi-output replacements.
+
+Only strictly cheaper combinations enter a group. The pass bounds
+fanout per changed producer and the number of disjoint rewrites at 128
+each. The same five-level split limit applies, allowing at most 63 extra
+full analyses. The CLI reports these trials and accepted rewrites as a
+subset of area recovery. See [P8 results](../../benchmarks/PHASE.md).
+
 The CLI reports recovery trials, changes and before/after area separately.
 A group counts as one trial and each committed substitution as one change.
 Truncation still records that the single-edit scan hit its budget.

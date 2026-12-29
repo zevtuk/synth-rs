@@ -279,6 +279,10 @@ objective then runs [area recovery](benchmarks/TIMING_MAP.md#timing-aware-area-r
 on each architecture before selection. When the initial search runs out of
 trials on a timing-clean cover, [grouped recovery](benchmarks/GROUP_RECOVERY.md)
 tries cheaper substitutions together and splits unsuccessful groups.
+Once setup is met, [Liberty-based polarity rewriting](benchmarks/PHASE.md)
+can remove inverters by changing a gate and its neighbors together.
+The mapper charges the full area of the replacement cells and checks
+timing across every endpoint before keeping a rewrite.
 The slack objective searches
 even after setup is met. The selector excludes negative worst
 setup slack before ranking. Use `-objective slack` with `-sdc` to maximize

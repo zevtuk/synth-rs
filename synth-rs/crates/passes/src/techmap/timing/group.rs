@@ -1,13 +1,13 @@
-//! Try disjoint substitutions together after the single-edit budget runs out.
+//! Try disjoint substitutions together and split rejected groups.
 use super::*;
 use ir::InstanceId;
 
 // At most 63 full timing analyses, even if every group fails.
-const MAX_SPLITS: usize = 5;
+pub(super) const MAX_SPLITS: usize = 5;
 
-struct Edit {
-    root: Instance,
-    remove: Option<(InstanceId, BitId)>,
+pub(super) struct Edit {
+    pub(super) replace: Vec<Instance>,
+    pub(super) remove: Vec<(InstanceId, BitId)>,
 }
 
 impl Search<'_> {
@@ -44,15 +44,15 @@ impl Search<'_> {
                     if delta > saving {
                         saving = delta;
                         best = Some(Edit {
-                            root: change.root,
-                            remove: child.map(|(p, b)| (p.id, b)),
+                            replace: vec![change.root],
+                            remove: child.map(|(p, b)| (p.id, b)).into_iter().collect(),
                         });
                     }
                 }
             }
             if let Some(edit) = best {
                 used.insert(instance);
-                if let Some((id, _)) = edit.remove {
+                for &(id, _) in &edit.remove {
                     used.insert(id);
                 }
                 edits.push(edit);
@@ -77,9 +77,9 @@ impl Search<'_> {
         Ok(())
     }
 
-    // Private wires cannot feed another edit. Loads and timing paths can
+    // Each edit preserves its external functions. Loads and timing paths can
     // still interact, so score the entire group against the latest cover.
-    fn try_group(
+    pub(super) fn try_group(
         &self,
         net: &mut MappedNetlist,
         report: &mut TimingReport,
@@ -88,9 +88,13 @@ impl Search<'_> {
         splits: usize,
     ) -> Result<(), IrError> {
         let mut trial = net.clone();
-        let roots: BTreeMap<_, _> = edits.iter().map(|e| (e.root.id, &e.root)).collect();
+        let roots: BTreeMap<_, _> = edits
+            .iter()
+            .flat_map(|e| &e.replace)
+            .map(|r| (r.id, r))
+            .collect();
         let (removed, wires): (BTreeSet<_>, BTreeSet<_>) =
-            edits.iter().filter_map(|e| e.remove).unzip();
+            edits.iter().flat_map(|e| e.remove.iter().copied()).unzip();
         trial.module.instances.retain_mut(|i| {
             if let Some(root) = roots.get(&i.id) {
                 i.clone_from(root);
