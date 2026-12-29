@@ -2350,13 +2350,18 @@ guarantees of §9.4. Bit optimizations in graph mode are errors. A new
 `read_liberty [-comb] <file>` validates one technology library (§7.1).
 The optional [combinational mode](../../synth-rs/crates/techlib/README.md#mixed-library-import)
 reports excluded cells and validates the retained set. The loaded
-library survives design restarts. `techmap [k] [-sdc FILE [-max-area A]]`
-requires a library and the
-retained AIG. It selects a cover with 1–4 leaves per cut (default 4),
+library survives design restarts.
+`techmap [k] [-sdc FILE [-max-area A] [-recover-area]]` requires a library
+and the retained AIG. It selects a cover with 1–4 leaves per cut (default 4),
 restores the bit interface, and binds each register by its source DFF ID.
 With `-sdc`, rematch critical cuts under the same constraints, keep
 the best worst setup slack with lower area as a tie breaker, and reject
 incomplete coverage or a final area above the optional inclusive limit.
+Optional area recovery follows timing rematching. Each recovery move
+must reduce total mapped area without losing checks, creating a new
+setup violation or worsening any existing violation. Compare checks
+individually by endpoint and clock phases. The default area objective
+of `synth_auto -sdc` also applies recovery before comparing architectures.
 An explicit timing query may report negative slack. Automatic selection
 requires nonnegative worst slack. Repeated mapping starts from the
 retained graph. Only successful structural

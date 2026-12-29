@@ -12,6 +12,8 @@ pub struct TimingGoal {
     pub max_depth: Option<usize>,
     /// Stop at setup closure and prefer the cheapest closing move.
     pub meet_only: bool,
+    /// Spend positive setup slack on lower-area realizations after rematching.
+    pub recover_area: bool,
 }
 
 struct Change {
@@ -20,15 +22,18 @@ struct Change {
     producer: Option<Instance>,
 }
 
-/// Bound the expensive full STA rebuilds per cover independently of design size.
+/// Bound full STA rebuilds separately for timing and recovery.
 const MAX_TRIALS: usize = 128;
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct TimingSearch {
     pub trials: usize,
     pub unavailable: usize,
     pub changes: usize,
     pub truncated: bool,
+    pub area_before_recovery: Option<f64>,
+    pub recovery_trials: usize,
+    pub recovery_changes: usize,
 }
 
 // A local cut contains a gate and optionally one private producer. Its
@@ -181,7 +186,7 @@ pub(super) fn refine(
     {
         return Err(error("invalid timing area limit"));
     }
-    let mut report = analyze_timing(net, lib, sdc)?;
+    let report = analyze_timing(net, lib, sdc)?;
     if !report.unconstrained.is_empty() || report.endpoints.is_empty() {
         return Err(IrError {
             code: "E_SDC",
@@ -192,117 +197,258 @@ pub(super) fn refine(
             notes: vec![],
         });
     }
-    if goal.meet_only && report.endpoints[0].slack_ns >= 0. {
+    if goal.meet_only && report.endpoints[0].slack_ns >= 0. && !goal.recover_area {
         return Ok(TimingSearch::default());
     }
-    let matcher = CutMatcher::new(lib)?;
-    let mut current = net.clone();
-    let mut checkpoint = (report.endpoints[0].slack_ns, report.graph.area);
-    let mut stats = TimingSearch::default();
-    let mut steps = 0;
-    while !goal.meet_only || report.endpoints[0].slack_ns < 0. {
-        let mut best = None;
-        let indices: BTreeMap<_, _> = current
-            .module
-            .instances
-            .iter()
-            .enumerate()
-            .map(|(i, inst)| (inst.id, i))
-            .collect();
-        let mut visited = BTreeSet::new();
-        'path: for step in report.path(0).unwrap().iter().rev() {
-            let Driver::Logic { instance, .. } = report.graph.nodes[&step.bit].driver else {
-                continue;
-            };
-            let index = indices[&instance];
-            let root = &current.module.instances[index];
-            if !visited.insert(instance) {
-                continue;
+    let search = Search {
+        lib,
+        sdc,
+        k,
+        goal,
+        matcher: CutMatcher::new(lib)?,
+    };
+    // Absorption can remove a cheaper implementation that downsizing
+    // alone cannot reconstruct. Keep it if it met every requested limit.
+    let fallback = if goal.recover_area
+        && !goal.meet_only
+        && report.endpoints[0].slack_ns >= 0.
+        && search.within_limits(net, &report)?
+    {
+        Some((report.graph.area, net.clone()))
+    } else {
+        None
+    };
+    let mut stats = search.phase(net, report, false)?;
+    if goal.recover_area {
+        // Timing may have explored tied paths past its published checkpoint.
+        // Always recover from the committed cover, under the original SDC.
+        let start = analyze_timing(net, lib, sdc)?;
+        stats.area_before_recovery = Some(start.graph.area);
+        let recovery = search.phase(net, start, true)?;
+        stats.recovery_trials = recovery.trials;
+        stats.recovery_changes = recovery.changes;
+        stats.changes += recovery.changes;
+        stats.trials += recovery.trials;
+        stats.unavailable += recovery.unavailable;
+        stats.truncated |= recovery.truncated;
+        if let Some((area, baseline)) = fallback {
+            if techlib::validate_mapped(net, lib)?.area > area {
+                *net = baseline;
+                stats.recovery_changes += 1;
+                stats.changes += 1;
             }
-            let mut cones = vec![None];
-            for pin in &lib.cell(&root.cell).unwrap().input_pins {
-                let id = root.pins[pin];
-                let node = &report.graph.nodes[&id];
-                if node.sinks.len() == 1 && node.outputs.is_empty() {
-                    if let Driver::Logic { instance, .. } = node.driver {
-                        cones.push(Some((&current.module.instances[indices[&instance]], id)));
-                    }
-                }
-            }
-            for child in cones {
-                // The cover proof expands gates in producer-first order.
-                // Move only leaves already available before the producer.
-                let rotation_safe = child.is_some_and(|(producer, wire)| {
-                    lib.cell(&root.cell).unwrap().input_pins.iter().all(|pin| {
-                        let id = root.pins[pin];
-                        id == wire
-                            || match report.graph.nodes[&id].driver {
-                                Driver::Logic { instance, .. } => {
-                                    indices[&instance] < indices[&producer.id]
-                                }
-                                _ => true,
-                            }
-                    })
-                });
-                for replacement in alternatives(root, child, lib, &matcher, rotation_safe, k)? {
-                    if stats.trials == MAX_TRIALS {
-                        stats.truncated = true;
-                        break 'path;
-                    }
-                    stats.trials += 1;
-                    let mut trial = current.clone();
-                    trial.module.instances[index] = replacement.root;
-                    if let Some((producer, wire)) = child {
-                        if let Some(inner) = replacement.producer {
-                            trial.module.instances[indices[&producer.id]] = inner;
-                        } else {
-                            trial.module.instances.retain(|i| i.id != producer.id);
-                            trial.module.bits.retain(|b| b.id != wire);
-                        }
-                    }
-                    let next = match analyze_timing(&trial, lib, sdc) {
-                        Ok(r) => r,
-                        // A legal alternative can move a load or slew outside
-                        // characterization. Never extrapolate to score it.
-                        Err(e) if e.code == "E_LIB" => {
-                            stats.unavailable += 1;
-                            continue;
-                        }
-                        Err(e) => return Err(e),
-                    };
-                    if goal.max_area.is_some_and(|cap| next.graph.area > cap)
-                        || !next.unconstrained.is_empty()
-                        || next.endpoints.len() != report.endpoints.len()
-                    {
-                        continue;
-                    }
-                    if let Some(limit) = goal.max_depth {
-                        if techlib::validate_mapped(&trial, lib)?.depth > limit {
-                            continue;
-                        }
-                    }
-                    let incumbent = best.as_ref().map_or(&report, |(_, r)| r);
-                    if better(&next, incumbent, goal.meet_only) {
-                        best = Some((trial, next));
-                    }
-                }
-            }
-        }
-        let Some((trial, next)) = best else {
-            break;
-        };
-        steps += 1;
-        current = trial;
-        report = next;
-        let slack = report.endpoints[0].slack_ns;
-        if slack > checkpoint.0 || (slack == checkpoint.0 && report.graph.area < checkpoint.1) {
-            checkpoint = (slack, report.graph.area);
-            net.clone_from(&current);
-            stats.changes = steps;
-        }
-        if stats.truncated {
-            break;
         }
     }
     Ok(stats)
+}
+
+// A global worst-slack comparison alone can hide a new violation on a
+// different endpoint. Match checks by identity even when slack order changes.
+type Check<'a> = (&'a str, BitId, bool, bool);
+fn check_key(e: &techlib::sta::Endpoint) -> Check<'_> {
+    (
+        &e.label,
+        e.bit,
+        e.launch == ir::Edge::Posedge,
+        e.capture == ir::Edge::Posedge,
+    )
+}
+
+struct RecoveryLimits<'a> {
+    area: f64,
+    floors: BTreeMap<Check<'a>, f64>,
+}
+
+impl<'a> RecoveryLimits<'a> {
+    fn new(report: &'a TimingReport) -> Self {
+        Self {
+            area: report.graph.area,
+            floors: report
+                .endpoints
+                .iter()
+                .map(|e| (check_key(e), e.slack_ns.min(0.)))
+                .collect(),
+        }
+    }
+
+    fn improves(&self, next: &TimingReport, incumbent: &TimingReport) -> bool {
+        next.graph.area < self.area
+            && (next.graph.area < incumbent.graph.area
+                || (next.graph.area == incumbent.graph.area && better(next, incumbent, false)))
+            && next.endpoints.len() == self.floors.len()
+            && next.endpoints.iter().all(|e| {
+                self.floors
+                    .get(&check_key(e))
+                    .is_some_and(|&min| e.slack_ns >= min)
+            })
+    }
+}
+
+struct Search<'a> {
+    lib: &'a TechLibrary,
+    sdc: &'a TimingConstraints,
+    matcher: CutMatcher<'a>,
+    k: usize,
+    goal: TimingGoal,
+}
+
+impl Search<'_> {
+    fn within_limits(&self, net: &MappedNetlist, report: &TimingReport) -> Result<bool, IrError> {
+        if self
+            .goal
+            .max_area
+            .is_some_and(|cap| report.graph.area > cap)
+        {
+            return Ok(false);
+        }
+        if let Some(limit) = self.goal.max_depth {
+            return Ok(techlib::validate_mapped(net, self.lib)?.depth <= limit);
+        }
+        Ok(true)
+    }
+
+    fn phase(
+        &self,
+        net: &mut MappedNetlist,
+        mut report: TimingReport,
+        recover: bool,
+    ) -> Result<TimingSearch, IrError> {
+        let (lib, sdc, k, goal) = (self.lib, self.sdc, self.k, self.goal);
+        let mut current = net.clone();
+        let mut checkpoint = (report.endpoints[0].slack_ns, report.graph.area);
+        let mut stats = TimingSearch::default();
+        let mut steps = 0;
+        while recover || !goal.meet_only || report.endpoints[0].slack_ns < 0. {
+            let limits = recover.then(|| RecoveryLimits::new(&report));
+            let mut best = None;
+            let indices: BTreeMap<_, _> = current
+                .module
+                .instances
+                .iter()
+                .enumerate()
+                .map(|(i, inst)| (inst.id, i))
+                .collect();
+            let mut visited = BTreeSet::new();
+            // Gates outside the worst path can have the most spare slack.
+            let roots: Vec<_> = if recover {
+                report.graph.combinational_order.clone()
+            } else {
+                report
+                    .path(0)
+                    .unwrap()
+                    .iter()
+                    .rev()
+                    .map(|step| step.bit)
+                    .collect()
+            };
+            'path: for bit in roots {
+                let Driver::Logic { instance, .. } = report.graph.nodes[&bit].driver else {
+                    continue;
+                };
+                let index = indices[&instance];
+                let root = &current.module.instances[index];
+                if !visited.insert(instance) {
+                    continue;
+                }
+                let mut cones = vec![None];
+                for pin in &lib.cell(&root.cell).unwrap().input_pins {
+                    let id = root.pins[pin];
+                    let node = &report.graph.nodes[&id];
+                    if node.sinks.len() == 1 && node.outputs.is_empty() {
+                        if let Driver::Logic { instance, .. } = node.driver {
+                            cones.push(Some((&current.module.instances[indices[&instance]], id)));
+                        }
+                    }
+                }
+                for child in cones {
+                    // The cover proof expands gates in producer-first order.
+                    // Move only leaves already available before the producer.
+                    let rotation_safe = !recover
+                        && child.is_some_and(|(producer, wire)| {
+                            lib.cell(&root.cell).unwrap().input_pins.iter().all(|pin| {
+                                let id = root.pins[pin];
+                                id == wire
+                                    || match report.graph.nodes[&id].driver {
+                                        Driver::Logic { instance, .. } => {
+                                            indices[&instance] < indices[&producer.id]
+                                        }
+                                        _ => true,
+                                    }
+                            })
+                        });
+                    for replacement in
+                        alternatives(root, child, lib, &self.matcher, rotation_safe, k)?
+                    {
+                        if recover {
+                            // Rotations are disabled here. A two-gate match removes
+                            // its private producer, so count both cells' areas.
+                            let old = lib.cell(&root.cell).unwrap().area
+                                + child.map_or(0., |(p, _)| lib.cell(&p.cell).unwrap().area);
+                            if lib.cell(&replacement.root.cell).unwrap().area >= old {
+                                continue;
+                            }
+                        }
+                        if stats.trials == MAX_TRIALS {
+                            stats.truncated = true;
+                            break 'path;
+                        }
+                        stats.trials += 1;
+                        let mut trial = current.clone();
+                        trial.module.instances[index] = replacement.root;
+                        if let Some((producer, wire)) = child {
+                            if let Some(inner) = replacement.producer {
+                                trial.module.instances[indices[&producer.id]] = inner;
+                            } else {
+                                trial.module.instances.retain(|i| i.id != producer.id);
+                                trial.module.bits.retain(|b| b.id != wire);
+                            }
+                        }
+                        let next = match analyze_timing(&trial, lib, sdc) {
+                            Ok(r) => r,
+                            // A legal alternative can move a load or slew outside
+                            // characterization. Never extrapolate to score it.
+                            Err(e) if e.code == "E_LIB" => {
+                                stats.unavailable += 1;
+                                continue;
+                            }
+                            Err(e) => return Err(e),
+                        };
+                        if !next.unconstrained.is_empty()
+                            || next.endpoints.len() != report.endpoints.len()
+                            || !self.within_limits(&trial, &next)?
+                        {
+                            continue;
+                        }
+                        let incumbent = best.as_ref().map_or(&report, |(_, r)| r);
+                        let improves = match &limits {
+                            Some(bounds) => bounds.improves(&next, incumbent),
+                            None => better(&next, incumbent, goal.meet_only),
+                        };
+                        if improves {
+                            best = Some((trial, next));
+                        }
+                    }
+                }
+            }
+            let Some((trial, next)) = best else {
+                break;
+            };
+            steps += 1;
+            current = trial;
+            report = next;
+            let slack = report.endpoints[0].slack_ns;
+            if recover
+                || slack > checkpoint.0
+                || (slack == checkpoint.0 && report.graph.area < checkpoint.1)
+            {
+                checkpoint = (slack, report.graph.area);
+                net.clone_from(&current);
+                stats.changes = steps;
+            }
+            if stats.truncated {
+                break;
+            }
+        }
+        Ok(stats)
+    }
 }

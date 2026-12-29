@@ -542,7 +542,7 @@ output aliases. FF bindings and multi-output cells remain fixed.
 Each trial rebuilds loads, slews and arrival times across the design.
 Unavailable library timing on a replacement disqualifies that trial.
 The search orders endpoint slack vectors worst first to make progress
-on tied paths. It publishes only a better worst slack or equal worst
+on tied paths. The timing phase keeps only a better worst slack or equal worst
 slack at lower area. A checkpoint preserves the incumbent if improvements
 on some tied paths fail to improve the overall result. The search stops
 at a local optimum or after 128 trial evaluations per cover. The timing
@@ -550,9 +550,22 @@ statistics report truncation and unavailable trials.
 
 `TimingGoal` limits trial area and depth. The baseline stays available
 for comparison, so callers must check the returned cover against hard
-limits. With `meet_only`, a feasible baseline returns immediately and
-the cheapest closing move wins when several moves meet setup. Under
-either objective the final cover is checked against the AIG and the
+limits. With `meet_only`, a feasible baseline skips timing repair and
+the cheapest closing move wins when several moves meet setup.
+
+`TimingGoal::recover_area` enables a second phase with its own 128-trial
+budget. It scans all combinational gates for cheaper single-output
+replacements, including pin permutations and merges with private
+producers. It ranks legal trials by total area, then by slack. Each
+accepted move must strictly reduce area. For each endpoint and pair
+of launch and capture phases, the new slack must be at least the
+smaller of zero and its previous slack. Thus no new violation can hide
+behind a different critical path. When a merge prevents a return to
+a cheaper feasible starting cover, that original cover remains available.
+The CLI reports recovery trials, changes and before/after area separately.
+Timing search totals include both phases.
+
+Under either objective the final cover is checked against the AIG and the
 mapped design against the bit reference. See the
 [measured tradeoffs](../../benchmarks/TIMING_MAP.md).
 

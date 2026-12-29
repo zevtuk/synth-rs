@@ -59,7 +59,8 @@ COMMANDS:
     sweep                 Merge SAT-proven equivalent nodes
     cuts [k]              Count AIG cuts by size (1 to 4, default 4)
     read_liberty [-comb] <file>   Load library or select combinational cells
-    techmap [k] [-sdc FILE [-max-area A]]  Map by area or optimize setup slack with SDC
+    techmap [k] [-sdc FILE [-max-area A] [-recover-area]]
+                          Map by area or optimize setup slack with optional area recovery
     read_sdc <file>       Bind single-clock constraints after techmap
     report_timing [n]     Pre-layout setup analysis, worst n paths (default 5)
     report_area           Report mapped cell counts and area by type

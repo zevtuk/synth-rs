@@ -18,13 +18,13 @@ DESIGNS = {
 }
 
 
-def trial(out, sta, name, expr, load):
-    folder = out / f"{name}-{load}"
+def trial(out, sta, name, expr, load, period=None):
+    folder = out / (f"{name}-{load}" if period is None else f"{name}-{load}-{period}")
     folder.mkdir()
     ports = "abcdef"
     (folder / "test.sv").write_text(
         f"module test(input clk,a,b,c,d,e,f,output y); assign y = {expr}; endmodule\n")
-    sdc = ["create_clock -name v -period 0.05 [get_ports clk]"]
+    sdc = [f"create_clock -name v -period {(period or 50)/1000} [get_ports clk]"]
     for port in ports:
         sdc += [f"set_input_delay -clock v 0 [get_ports {port}]",
                 f"set_input_transition 0.05 [get_ports {port}]"]
@@ -45,7 +45,11 @@ module tb;
 endmodule
 """)
     row = dict(design=name, load_ff=load)
-    for mode in ("area", "capped", "timing", "abc"):
+    modes = ("area", "capped", "timing", "abc")
+    if period is not None:
+        row["period_ps"] = period
+        modes = ("area", "timing", "recovered")
+    for mode in modes:
         if mode == "abc":
             log = check(folder, mode, ["yosys", "-p",
                 "read_verilog test.sv; synth -top test -noabc; "
@@ -54,6 +58,8 @@ endmodule
             area = float(re.search(r"Chip area for module .*?: ([\d.]+)", log)[1])
         else:
             mapping = "techmap 4; read_sdc test.sdc" if mode == "area" else "techmap 4 -sdc test.sdc"
+            if mode == "recovered":
+                mapping += " -recover-area"
             if mode == "capped":
                 mapping += f" -max-area {row['area']['area']}"
             log = check(folder, mode, [CLI, "-p",
@@ -84,6 +90,8 @@ def main():
     parser.add_argument("liberty", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--sta", default="sta")
+    parser.add_argument("--recovery", action="store_true",
+                        help="compare area, maximum slack and recovered native covers at 50 and 150 ps")
     args = parser.parse_args()
     if run.digest(args.liberty) != LIB_HASH:
         parser.error("expected pinned Nangate library")
@@ -96,15 +104,26 @@ def main():
     (out / "zero.lib").write_text(zero)
     check(out, "models", ["yosys", "-p", "read_liberty -ignore_miss_func -ignore_miss_dir "
                            "-ignore_miss_data_latch cells.lib; write_verilog -noattr models.v"])
-    rows = [trial(out, args.sta, name, expr, load)
-            for name, expr in DESIGNS.items() for load in (2, 5, 15)]
+    periods = (50, 150) if args.recovery else (None,)
+    rows = [trial(out, args.sta, name, expr, load, period)
+            for period in periods for name, expr in DESIGNS.items() for load in (2, 5, 15)]
     report = dict(library=LIB_HASH, sta=run.output(args.sta, "-version"),
                   yosys=run.output("yosys", "-V"), rows=rows)
     (out / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     for row in rows:
-        if row["capped"]["area"] > row["area"]["area"]:
+        if args.recovery:
+            before, after = row["timing"], row["recovered"]
+            if row["area"]["arrival_ps"] <= row["period_ps"] and after["area"] > row["area"]["area"]:
+                raise SystemExit(f"cheaper feasible baseline lost {row}")
+            if after["area"] > before["area"]:
+                raise SystemExit(f"area increased {row}")
+            if after["arrival_ps"] > max(row["period_ps"], before["arrival_ps"]) + 0.001:
+                raise SystemExit(f"OpenSTA deadline or existing violation worsened {row}")
+            if abs(after["arrival_ps"] - after["native_ps"]) > 0.001:
+                raise SystemExit(f"recovered arrival mismatch {row}")
+        elif row["capped"]["area"] > row["area"]["area"]:
             raise SystemExit(f"area cap exceeded {row}")
-        for mode in ("area", "capped", "timing"):
+        for mode in (("area", "timing") if args.recovery else ("area", "capped", "timing")):
             if abs(row[mode]["native_ps"] - row[mode]["arrival_ps"]) > 0.001:
                 raise SystemExit(f"native arrival mismatch {row}")
             if row[mode]["arrival_ps"] > row["area"]["arrival_ps"] + 0.001:

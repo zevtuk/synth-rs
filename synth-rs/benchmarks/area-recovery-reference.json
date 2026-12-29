@@ -1,0 +1,727 @@
+{
+  "library": "8d540a4d4cf6d09d27c87ad067857a9c0c2eeb023ab7a56e058cd3113db4e9b1",
+  "sta": "2.0.17",
+  "yosys": "Yosys 0.71+207 (git sha1 1813f7b2b, Release, Clang /usr/bin/clang++ 21.1.8)",
+  "rows": [
+    {
+      "design": "nand",
+      "load_ff": 2,
+      "period_ps": 50,
+      "area": {
+        "area": 0.798,
+        "arrival_ps": 33.482675,
+        "native_ps": 33.483
+      },
+      "timing": {
+        "area": 2.394,
+        "arrival_ps": 27.169462,
+        "native_ps": 27.169
+      },
+      "recovered": {
+        "area": 0.798,
+        "arrival_ps": 33.482675,
+        "native_ps": 33.483
+      }
+    },
+    {
+      "design": "nand",
+      "load_ff": 5,
+      "period_ps": 50,
+      "area": {
+        "area": 0.798,
+        "arrival_ps": 43.703798,
+        "native_ps": 43.704
+      },
+      "timing": {
+        "area": 2.394,
+        "arrival_ps": 30.467046,
+        "native_ps": 30.467
+      },
+      "recovered": {
+        "area": 0.798,
+        "arrival_ps": 43.703798,
+        "native_ps": 43.704
+      }
+    },
+    {
+      "design": "nand",
+      "load_ff": 15,
+      "period_ps": 50,
+      "area": {
+        "area": 0.798,
+        "arrival_ps": 70.254691,
+        "native_ps": 70.255
+      },
+      "timing": {
+        "area": 2.394,
+        "arrival_ps": 40.071938,
+        "native_ps": 40.072
+      },
+      "recovered": {
+        "area": 2.394,
+        "arrival_ps": 40.071938,
+        "native_ps": 40.072
+      }
+    },
+    {
+      "design": "cascade",
+      "load_ff": 2,
+      "period_ps": 50,
+      "area": {
+        "area": 1.596,
+        "arrival_ps": 48.498005,
+        "native_ps": 48.498
+      },
+      "timing": {
+        "area": 3.724,
+        "arrival_ps": 40.744983,
+        "native_ps": 40.745
+      },
+      "recovered": {
+        "area": 1.596,
+        "arrival_ps": 47.737978,
+        "native_ps": 47.738
+      }
+    },
+    {
+      "design": "cascade",
+      "load_ff": 5,
+      "period_ps": 50,
+      "area": {
+        "area": 1.596,
+        "arrival_ps": 55.24651,
+        "native_ps": 55.247
+      },
+      "timing": {
+        "area": 3.724,
+        "arrival_ps": 44.753943,
+        "native_ps": 44.754
+      },
+      "recovered": {
+        "area": 2.66,
+        "arrival_ps": 48.92442,
+        "native_ps": 48.924
+      }
+    },
+    {
+      "design": "cascade",
+      "load_ff": 15,
+      "period_ps": 50,
+      "area": {
+        "area": 1.596,
+        "arrival_ps": 76.291658,
+        "native_ps": 76.292
+      },
+      "timing": {
+        "area": 4.788,
+        "arrival_ps": 51.53079,
+        "native_ps": 51.531
+      },
+      "recovered": {
+        "area": 4.788,
+        "arrival_ps": 51.53079,
+        "native_ps": 51.531
+      }
+    },
+    {
+      "design": "mux",
+      "load_ff": 2,
+      "period_ps": 50,
+      "area": {
+        "area": 1.862,
+        "arrival_ps": 74.954674,
+        "native_ps": 74.955
+      },
+      "timing": {
+        "area": 1.862,
+        "arrival_ps": 74.954674,
+        "native_ps": 74.955
+      },
+      "recovered": {
+        "area": 1.862,
+        "arrival_ps": 74.954674,
+        "native_ps": 74.955
+      }
+    },
+    {
+      "design": "mux",
+      "load_ff": 5,
+      "period_ps": 50,
+      "area": {
+        "area": 1.862,
+        "arrival_ps": 81.908949,
+        "native_ps": 81.909
+      },
+      "timing": {
+        "area": 1.862,
+        "arrival_ps": 81.908949,
+        "native_ps": 81.909
+      },
+      "recovered": {
+        "area": 1.862,
+        "arrival_ps": 81.908949,
+        "native_ps": 81.909
+      }
+    },
+    {
+      "design": "mux",
+      "load_ff": 15,
+      "period_ps": 50,
+      "area": {
+        "area": 1.862,
+        "arrival_ps": 100.138567,
+        "native_ps": 100.139
+      },
+      "timing": {
+        "area": 2.394,
+        "arrival_ps": 94.059378,
+        "native_ps": 94.059
+      },
+      "recovered": {
+        "area": 2.394,
+        "arrival_ps": 94.059378,
+        "native_ps": 94.059
+      }
+    },
+    {
+      "design": "xor",
+      "load_ff": 2,
+      "period_ps": 50,
+      "area": {
+        "area": 1.596,
+        "arrival_ps": 71.000889,
+        "native_ps": 71.001
+      },
+      "timing": {
+        "area": 2.394,
+        "arrival_ps": 70.111305,
+        "native_ps": 70.111
+      },
+      "recovered": {
+        "area": 2.394,
+        "arrival_ps": 70.111305,
+        "native_ps": 70.111
+      }
+    },
+    {
+      "design": "xor",
+      "load_ff": 5,
+      "period_ps": 50,
+      "area": {
+        "area": 1.596,
+        "arrival_ps": 76.593041,
+        "native_ps": 76.593
+      },
+      "timing": {
+        "area": 2.394,
+        "arrival_ps": 73.239967,
+        "native_ps": 73.24
+      },
+      "recovered": {
+        "area": 2.394,
+        "arrival_ps": 73.239967,
+        "native_ps": 73.24
+      }
+    },
+    {
+      "design": "xor",
+      "load_ff": 15,
+      "period_ps": 50,
+      "area": {
+        "area": 1.596,
+        "arrival_ps": 120.90493,
+        "native_ps": 120.905
+      },
+      "timing": {
+        "area": 2.394,
+        "arrival_ps": 84.226042,
+        "native_ps": 84.226
+      },
+      "recovered": {
+        "area": 2.394,
+        "arrival_ps": 84.226042,
+        "native_ps": 84.226
+      }
+    },
+    {
+      "design": "parity",
+      "load_ff": 2,
+      "period_ps": 50,
+      "area": {
+        "area": 4.788,
+        "arrival_ps": 162.108585,
+        "native_ps": 162.109
+      },
+      "timing": {
+        "area": 6.65,
+        "arrival_ps": 109.828703,
+        "native_ps": 109.829
+      },
+      "recovered": {
+        "area": 6.65,
+        "arrival_ps": 109.828703,
+        "native_ps": 109.829
+      }
+    },
+    {
+      "design": "parity",
+      "load_ff": 5,
+      "period_ps": 50,
+      "area": {
+        "area": 4.788,
+        "arrival_ps": 171.15435,
+        "native_ps": 171.154
+      },
+      "timing": {
+        "area": 6.65,
+        "arrival_ps": 113.173887,
+        "native_ps": 113.174
+      },
+      "recovered": {
+        "area": 6.65,
+        "arrival_ps": 113.173887,
+        "native_ps": 113.174
+      }
+    },
+    {
+      "design": "parity",
+      "load_ff": 15,
+      "period_ps": 50,
+      "area": {
+        "area": 4.788,
+        "arrival_ps": 222.204581,
+        "native_ps": 222.205
+      },
+      "timing": {
+        "area": 6.65,
+        "arrival_ps": 131.543145,
+        "native_ps": 131.543
+      },
+      "recovered": {
+        "area": 6.65,
+        "arrival_ps": 131.543145,
+        "native_ps": 131.543
+      }
+    },
+    {
+      "design": "mixed",
+      "load_ff": 2,
+      "period_ps": 50,
+      "area": {
+        "area": 3.724,
+        "arrival_ps": 117.298536,
+        "native_ps": 117.299
+      },
+      "timing": {
+        "area": 8.246,
+        "arrival_ps": 105.915375,
+        "native_ps": 105.915
+      },
+      "recovered": {
+        "area": 8.246,
+        "arrival_ps": 105.915375,
+        "native_ps": 105.915
+      }
+    },
+    {
+      "design": "mixed",
+      "load_ff": 5,
+      "period_ps": 50,
+      "area": {
+        "area": 3.724,
+        "arrival_ps": 132.502779,
+        "native_ps": 132.503
+      },
+      "timing": {
+        "area": 7.714,
+        "arrival_ps": 113.611862,
+        "native_ps": 113.612
+      },
+      "recovered": {
+        "area": 7.714,
+        "arrival_ps": 113.611862,
+        "native_ps": 113.612
+      }
+    },
+    {
+      "design": "mixed",
+      "load_ff": 15,
+      "period_ps": 50,
+      "area": {
+        "area": 3.724,
+        "arrival_ps": 182.831064,
+        "native_ps": 182.831
+      },
+      "timing": {
+        "area": 7.714,
+        "arrival_ps": 139.084145,
+        "native_ps": 139.084
+      },
+      "recovered": {
+        "area": 7.714,
+        "arrival_ps": 139.084145,
+        "native_ps": 139.084
+      }
+    },
+    {
+      "design": "nand",
+      "load_ff": 2,
+      "period_ps": 150,
+      "area": {
+        "area": 0.798,
+        "arrival_ps": 33.482675,
+        "native_ps": 33.483
+      },
+      "timing": {
+        "area": 2.394,
+        "arrival_ps": 27.169462,
+        "native_ps": 27.169
+      },
+      "recovered": {
+        "area": 0.798,
+        "arrival_ps": 33.482675,
+        "native_ps": 33.483
+      }
+    },
+    {
+      "design": "nand",
+      "load_ff": 5,
+      "period_ps": 150,
+      "area": {
+        "area": 0.798,
+        "arrival_ps": 43.703798,
+        "native_ps": 43.704
+      },
+      "timing": {
+        "area": 2.394,
+        "arrival_ps": 30.467046,
+        "native_ps": 30.467
+      },
+      "recovered": {
+        "area": 0.798,
+        "arrival_ps": 43.703798,
+        "native_ps": 43.704
+      }
+    },
+    {
+      "design": "nand",
+      "load_ff": 15,
+      "period_ps": 150,
+      "area": {
+        "area": 0.798,
+        "arrival_ps": 70.254691,
+        "native_ps": 70.255
+      },
+      "timing": {
+        "area": 2.394,
+        "arrival_ps": 40.071938,
+        "native_ps": 40.072
+      },
+      "recovered": {
+        "area": 0.798,
+        "arrival_ps": 70.254691,
+        "native_ps": 70.255
+      }
+    },
+    {
+      "design": "cascade",
+      "load_ff": 2,
+      "period_ps": 150,
+      "area": {
+        "area": 1.596,
+        "arrival_ps": 48.498005,
+        "native_ps": 48.498
+      },
+      "timing": {
+        "area": 3.724,
+        "arrival_ps": 40.744983,
+        "native_ps": 40.745
+      },
+      "recovered": {
+        "area": 1.596,
+        "arrival_ps": 47.737978,
+        "native_ps": 47.738
+      }
+    },
+    {
+      "design": "cascade",
+      "load_ff": 5,
+      "period_ps": 150,
+      "area": {
+        "area": 1.596,
+        "arrival_ps": 55.24651,
+        "native_ps": 55.247
+      },
+      "timing": {
+        "area": 3.724,
+        "arrival_ps": 44.753943,
+        "native_ps": 44.754
+      },
+      "recovered": {
+        "area": 1.596,
+        "arrival_ps": 54.647557,
+        "native_ps": 54.648
+      }
+    },
+    {
+      "design": "cascade",
+      "load_ff": 15,
+      "period_ps": 150,
+      "area": {
+        "area": 1.596,
+        "arrival_ps": 76.291658,
+        "native_ps": 76.292
+      },
+      "timing": {
+        "area": 4.788,
+        "arrival_ps": 51.53079,
+        "native_ps": 51.531
+      },
+      "recovered": {
+        "area": 1.596,
+        "arrival_ps": 75.473033,
+        "native_ps": 75.473
+      }
+    },
+    {
+      "design": "mux",
+      "load_ff": 2,
+      "period_ps": 150,
+      "area": {
+        "area": 1.862,
+        "arrival_ps": 74.954674,
+        "native_ps": 74.955
+      },
+      "timing": {
+        "area": 1.862,
+        "arrival_ps": 74.954674,
+        "native_ps": 74.955
+      },
+      "recovered": {
+        "area": 1.862,
+        "arrival_ps": 74.954674,
+        "native_ps": 74.955
+      }
+    },
+    {
+      "design": "mux",
+      "load_ff": 5,
+      "period_ps": 150,
+      "area": {
+        "area": 1.862,
+        "arrival_ps": 81.908949,
+        "native_ps": 81.909
+      },
+      "timing": {
+        "area": 1.862,
+        "arrival_ps": 81.908949,
+        "native_ps": 81.909
+      },
+      "recovered": {
+        "area": 1.862,
+        "arrival_ps": 81.908949,
+        "native_ps": 81.909
+      }
+    },
+    {
+      "design": "mux",
+      "load_ff": 15,
+      "period_ps": 150,
+      "area": {
+        "area": 1.862,
+        "arrival_ps": 100.138567,
+        "native_ps": 100.139
+      },
+      "timing": {
+        "area": 2.394,
+        "arrival_ps": 94.059378,
+        "native_ps": 94.059
+      },
+      "recovered": {
+        "area": 1.862,
+        "arrival_ps": 100.138567,
+        "native_ps": 100.139
+      }
+    },
+    {
+      "design": "xor",
+      "load_ff": 2,
+      "period_ps": 150,
+      "area": {
+        "area": 1.596,
+        "arrival_ps": 71.000889,
+        "native_ps": 71.001
+      },
+      "timing": {
+        "area": 2.394,
+        "arrival_ps": 70.111305,
+        "native_ps": 70.111
+      },
+      "recovered": {
+        "area": 1.596,
+        "arrival_ps": 71.000889,
+        "native_ps": 71.001
+      }
+    },
+    {
+      "design": "xor",
+      "load_ff": 5,
+      "period_ps": 150,
+      "area": {
+        "area": 1.596,
+        "arrival_ps": 76.593041,
+        "native_ps": 76.593
+      },
+      "timing": {
+        "area": 2.394,
+        "arrival_ps": 73.239967,
+        "native_ps": 73.24
+      },
+      "recovered": {
+        "area": 1.596,
+        "arrival_ps": 76.593041,
+        "native_ps": 76.593
+      }
+    },
+    {
+      "design": "xor",
+      "load_ff": 15,
+      "period_ps": 150,
+      "area": {
+        "area": 1.596,
+        "arrival_ps": 120.90493,
+        "native_ps": 120.905
+      },
+      "timing": {
+        "area": 2.394,
+        "arrival_ps": 84.226042,
+        "native_ps": 84.226
+      },
+      "recovered": {
+        "area": 1.596,
+        "arrival_ps": 120.90493,
+        "native_ps": 120.905
+      }
+    },
+    {
+      "design": "parity",
+      "load_ff": 2,
+      "period_ps": 150,
+      "area": {
+        "area": 4.788,
+        "arrival_ps": 162.108585,
+        "native_ps": 162.109
+      },
+      "timing": {
+        "area": 6.65,
+        "arrival_ps": 109.828703,
+        "native_ps": 109.829
+      },
+      "recovered": {
+        "area": 4.788,
+        "arrival_ps": 113.028973,
+        "native_ps": 113.029
+      }
+    },
+    {
+      "design": "parity",
+      "load_ff": 5,
+      "period_ps": 150,
+      "area": {
+        "area": 4.788,
+        "arrival_ps": 171.15435,
+        "native_ps": 171.154
+      },
+      "timing": {
+        "area": 6.65,
+        "arrival_ps": 113.173887,
+        "native_ps": 113.174
+      },
+      "recovered": {
+        "area": 4.788,
+        "arrival_ps": 119.490229,
+        "native_ps": 119.49
+      }
+    },
+    {
+      "design": "parity",
+      "load_ff": 15,
+      "period_ps": 150,
+      "area": {
+        "area": 4.788,
+        "arrival_ps": 222.204581,
+        "native_ps": 222.205
+      },
+      "timing": {
+        "area": 6.65,
+        "arrival_ps": 131.543145,
+        "native_ps": 131.543
+      },
+      "recovered": {
+        "area": 5.852,
+        "arrival_ps": 135.249794,
+        "native_ps": 135.25
+      }
+    },
+    {
+      "design": "mixed",
+      "load_ff": 2,
+      "period_ps": 150,
+      "area": {
+        "area": 3.724,
+        "arrival_ps": 117.298536,
+        "native_ps": 117.299
+      },
+      "timing": {
+        "area": 8.246,
+        "arrival_ps": 105.915375,
+        "native_ps": 105.915
+      },
+      "recovered": {
+        "area": 3.724,
+        "arrival_ps": 117.154196,
+        "native_ps": 117.154
+      }
+    },
+    {
+      "design": "mixed",
+      "load_ff": 5,
+      "period_ps": 150,
+      "area": {
+        "area": 3.724,
+        "arrival_ps": 132.502779,
+        "native_ps": 132.503
+      },
+      "timing": {
+        "area": 7.714,
+        "arrival_ps": 113.611862,
+        "native_ps": 113.612
+      },
+      "recovered": {
+        "area": 3.724,
+        "arrival_ps": 132.480636,
+        "native_ps": 132.481
+      }
+    },
+    {
+      "design": "mixed",
+      "load_ff": 15,
+      "period_ps": 150,
+      "area": {
+        "area": 3.724,
+        "arrival_ps": 182.831064,
+        "native_ps": 182.831
+      },
+      "timing": {
+        "area": 7.714,
+        "arrival_ps": 139.084145,
+        "native_ps": 139.084
+      },
+      "recovered": {
+        "area": 5.586,
+        "arrival_ps": 146.134019,
+        "native_ps": 146.134
+      }
+    }
+  ]
+}

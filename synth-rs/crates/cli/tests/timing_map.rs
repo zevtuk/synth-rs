@@ -234,3 +234,103 @@ fn tied_endpoints_can_improve_together_but_partial_work_costs_no_area() {
     );
     assert!(capped.contains("cell NAND2 count 2"), "{capped}");
 }
+
+fn recover(case: &Case) -> String {
+    case.run(
+        "synth;bitblast;aig;techmap -sdc test.sdc -recover-area;report_area;report_timing 3;equiv",
+        true,
+    )
+}
+
+#[test]
+fn recovery_spends_slack_but_cannot_hide_a_new_violation() {
+    let gates = binary("FAST", "!(I & J)", 4., 0.03)
+        + &binary("MEETS", "!(I & J)", 3., 0.05)
+        + &binary("MISS", "!(I & J)", 2., 0.065)
+        + &binary("FIXED", "I ^ J", 1., 0.07);
+    let case = Case::new("hidden", "~(a & b)", &gates, 0.06);
+    fs::write(
+        case.0.join("test.sv"),
+        "module test(input clk,a,b,c,d,output y,z);assign y=~(a & b);assign z=c^d;endmodule",
+    )
+    .unwrap();
+    let path = case.0.join("test.sdc");
+    fs::write(
+        &path,
+        fs::read_to_string(&path).unwrap() + "\nset_output_delay -clock v 0 z",
+    )
+    .unwrap();
+    let log = recover(&case);
+    // MISS would preserve global worst slack while violating y.
+    assert!(
+        log.contains("cell MEETS count 1") && log.contains("area 5 -> 4"),
+        "{log}"
+    );
+    assert!(
+        log.contains("endpoint y[0] arrival 0.050000")
+            && log.contains("VIOLATED worst slack -0.010000"),
+        "{log}"
+    );
+    assert_eq!(log, recover(&case));
+}
+
+#[test]
+fn recovery_respects_a_missed_deadline_and_explicit_limits() {
+    let gates = binary("FAST", "!(I & J)", 3., 0.03) + &binary("MED", "!(I & J)", 2., 0.05);
+    let case = Case::new("limits", "~(a & b)", &gates, 0.02);
+    let log = recover(&case);
+    assert!(
+        log.contains("area 3 -> 3") && log.contains("cell FAST count 1"),
+        "{log}"
+    );
+    let log = case.run(
+        "synth;bitblast;aig;techmap -sdc test.sdc -max-area 2 -recover-area;report_area;equiv",
+        true,
+    );
+    assert!(
+        log.contains("area 2 -> 2") && log.contains("cell MED count 1"),
+        "{log}"
+    );
+    assert!(case
+        .run("synth;bitblast;aig;techmap -recover-area", false)
+        .contains("E_CLI"));
+}
+
+#[test]
+fn area_selection_revisits_earlier_sizing_after_closure() {
+    let gates = binary("FAST", "!(I & J)", 3., 0.03) + &binary("MED", "!(I & J)", 2., 0.05);
+    let case = Case::new("revisit", "~(~(a & b) & c)", &gates, 0.101);
+    let log = case.run(
+        "synth_auto -objective area -sdc test.sdc;report_area;report_timing 1;equiv",
+        true,
+    );
+    assert!(
+        log.contains("cell MED count 2")
+            && log.contains("area 5 -> 4")
+            && log.contains("setup: MET"),
+        "{log}"
+    );
+    let slack = case.run(
+        "synth_auto -objective slack -sdc test.sdc;report_area;equiv",
+        true,
+    );
+    assert!(
+        slack.contains("cell FAST count 2") && !slack.contains("area recovery:"),
+        "{slack}"
+    );
+}
+
+#[test]
+fn feasible_initial_cover_survives_irreversible_gate_absorption() {
+    let case = Case::new(
+        "fallback",
+        "a & b",
+        &binary("AND_FAST", "I & J", 2., 0.02),
+        1.,
+    );
+    let log = recover(&case);
+    assert!(
+        log.contains("area 2 -> 1.5") && log.contains("cell NAND2 count 1"),
+        "{log}"
+    );
+}

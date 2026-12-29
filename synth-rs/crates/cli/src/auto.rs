@@ -113,6 +113,7 @@ fn evaluate(
         max_area: options.max_area,
         max_depth: options.max_depth,
         meet_only: options.objective != Some("slack"),
+        recover_area: matches!(options.objective, None | Some("area")),
     };
     super::mapped::execute(
         &mut trial,

@@ -252,8 +252,10 @@ without rerunning the mapper.
 
 With `-sdc FILE`, every candidate must have fully constrained timing paths
 and at least one timed endpoint. Area and depth objectives try to repair
-violations and stop once setup is met. When several moves close timing
-in the same round they favor lower area. The slack objective searches
+violations and stop timing repair once setup is met. When several moves
+close timing in the same round they favor lower area. The default area
+objective then runs [area recovery](benchmarks/TIMING_MAP.md#timing-aware-area-recovery)
+on each architecture before selection. The slack objective searches
 even after setup is met. The selector excludes negative worst
 setup slack before ranking. Use `-objective slack` with `-sdc` to maximize
 worst setup slack, breaking ties by area and depth. The winner retains
@@ -310,8 +312,11 @@ vvp -N build/controls.vvp
 - `techmap [k]` requires a library and an AIG. It maps the retained graph
   with one to four cut leaves, default four. Repeat it to try another bound.
   A failed cover, structural check or proof leaves the prior result intact.
-- `techmap [k] -sdc FILE [-max-area A]` rematches critical cuts to maximize
-  worst setup slack. The optional area cap applies to this command.
+- `techmap [k] -sdc FILE [-max-area A] [-recover-area]` rematches critical
+  cuts to maximize worst setup slack. Add `-recover-area` to trade spare
+  slack for smaller cells. Each passing endpoint must keep meeting its
+  deadline. A failing endpoint cannot lose further slack during recovery.
+  The optional area cap applies to this command.
   Complete timing coverage is required. A negative slack result is
   available for inspection with `report_timing`. Use `synth_auto -sdc`
   when publishing a violating mapping must fail.

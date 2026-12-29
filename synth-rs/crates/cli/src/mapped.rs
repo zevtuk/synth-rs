@@ -41,45 +41,45 @@ pub(super) fn load(args: &[&str], d: &mut Design) -> Result<(), String> {
 }
 
 pub(super) fn map(args: &[&str], d: &mut Design) -> Result<(), String> {
-    let usage = "E_CLI: usage: techmap [k] [-sdc FILE [-max-area A]]";
-    let (args, max_area) = match args {
-        [rest @ .., "-max-area", value] => {
-            let area: f64 = value.parse().map_err(|_| usage)?;
-            if !area.is_finite() || area < 0. {
-                return Err(usage.into());
+    let usage = "E_CLI: usage: techmap [k] [-sdc FILE [-max-area A] [-recover-area]]";
+    let (pass, mut rest) = match args {
+        [k, rest @ ..] if !k.starts_with('-') => (
+            TechMapPass {
+                k: k.parse().map_err(|_| usage)?,
+            },
+            rest,
+        ),
+        _ => (TechMapPass::default(), args),
+    };
+    let mut goal = passes::techmap::TimingGoal::default();
+    let mut file = None;
+    while !rest.is_empty() {
+        rest = match rest {
+            ["-sdc", path, tail @ ..] if file.is_none() && !path.starts_with('-') => {
+                file = Some(*path);
+                tail
             }
-            (rest, Some(area))
+            ["-max-area", value, tail @ ..] if goal.max_area.is_none() => {
+                let area: f64 = value.parse().map_err(|_| usage)?;
+                if !area.is_finite() || area < 0. {
+                    return Err(usage.into());
+                }
+                goal.max_area = Some(area);
+                tail
+            }
+            ["-recover-area", tail @ ..] if !goal.recover_area => {
+                goal.recover_area = true;
+                tail
+            }
+            _ => return Err(usage.into()),
         }
-        _ => (args, None),
-    };
-    let (args, file) = match args {
-        [rest @ .., "-sdc", file] => (rest, Some(*file)),
-        _ if max_area.is_none() => (args, None),
-        _ => return Err(usage.into()),
-    };
-    let pass = match args {
-        [] => TechMapPass::default(),
-        [k] => TechMapPass {
-            k: k.parse().map_err(|_| usage)?,
-        },
-        _ => return Err(usage.into()),
-    };
+    }
     if let Some(file) = file {
         let text =
             std::fs::read_to_string(file).map_err(|e| format!("E_IO: techmap: {file}: {e}"))?;
-        execute(
-            d,
-            pass,
-            Some((
-                file,
-                &text,
-                passes::techmap::TimingGoal {
-                    max_area,
-                    ..Default::default()
-                },
-            )),
-            true,
-        )
+        execute(d, pass, Some((file, &text, goal)), true)
+    } else if goal.max_area.is_some() || goal.recover_area {
+        Err(usage.into())
     } else {
         execute(d, pass, None, false)
     }
@@ -146,6 +146,12 @@ pub(super) fn execute(
 impl Active {
     pub fn print_search(&self) {
         if let Some(search) = self.stats.timing {
+            if let Some(area) = search.area_before_recovery {
+                println!(
+                    "area recovery: trials {} changes {} area {} -> {}",
+                    search.recovery_trials, search.recovery_changes, area, self.stats.area
+                );
+            }
             println!("timing search: k {} trials {} unavailable {} changes {} truncated {} proof Equivalent (UNSAT)",self.stats.k,search.trials,search.unavailable,search.changes,search.truncated);
         }
     }
