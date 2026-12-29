@@ -1781,7 +1781,8 @@ TimingArc {
   rise: Delay,
   fall: Delay,
   transitions?: [Delay, Delay],
-  sense?: Positive | Negative | NonUnate
+  sense?: Positive | Negative | NonUnate,
+  when?: string
 }
 Delay = Scalar(ns) | Load([(pF, ns)]) | Surface([ns], [pF], [[ns]])
 ```
@@ -1789,9 +1790,13 @@ Delay = Scalar(ns) | Load([(pF, ns)]) | Surface([ns], [pF], [[ns]])
 The optional field above is a library model, external to the serialized
 mapped design. IR 0.3 remains current. A library MUST either omit timing
 for every cell or provide complete timing, including input capacitance for
-every input pin. Each logic output requires exactly one combinational arc
-from each input that can change its truth table result. Constants require
-none. The FF clock is the related pin for both clock-to-Q and setup.
+every input pin. Each logic output requires one combinational arc from
+each input that can change its truth table result. In explicit combinational
+import mode a set of conditional arcs may replace that arc. The conditions
+must partition the switching assignments of other inputs, with timing
+sense verified under each condition. Analyze all compatible polarities
+across the set. Constants require no arcs. The FF clock is the related
+pin for both clock-to-Q and setup.
 Require clock-to-Q on the state output and setup on data, enable and
 synchronous reset, matching the clock edge. Async pins have capacitance
 only. Reject extra and duplicate arcs.
@@ -2342,7 +2347,9 @@ guarantees of §9.4. Bit optimizations in graph mode are errors. A new
 
 ### 9.8 M6 mapped flow
 
-`read_liberty <file>` validates one technology library (§7.1). The loaded
+`read_liberty [-comb] <file>` validates one technology library (§7.1).
+The optional [combinational mode](../../synth-rs/crates/techlib/README.md#mixed-library-import)
+reports excluded cells and validates the retained set. The loaded
 library survives design restarts. `techmap [k]` requires a library and the
 retained AIG. It selects a cover with 1–4 leaves per cut (default 4),
 restores the bit interface, and binds each register by its source DFF ID.

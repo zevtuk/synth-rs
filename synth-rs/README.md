@@ -300,6 +300,10 @@ vvp -N build/controls.vvp
   binds constraints and calculates loads on mapped designs in Rust.
   Mapping still optimizes area.
   It can precede or follow RTL loading. The library survives design restarts.
+- `read_liberty -comb <file>` loads eligible combinational cells directly
+  from a mixed library and prints each excluded cell and reason. See the
+  [Nangate results](benchmarks/NLDM.md#direct-mixed-library-import) and
+  [supported syntax](crates/techlib/README.md#mixed-library-import).
 - `techmap [k]` requires a library and an AIG. It maps the retained graph
   with one to four cut leaves, default four. Repeat it to try another bound.
   A failed cover, structural check or proof leaves the prior result intact.

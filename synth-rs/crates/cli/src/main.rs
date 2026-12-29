@@ -58,7 +58,7 @@ COMMANDS:
     rewrite               Replace profitable four-leaf cuts
     sweep                 Merge SAT-proven equivalent nodes
     cuts [k]              Count AIG cuts by size (1 to 4, default 4)
-    read_liberty <file>   Load a validated area-only or timed library
+    read_liberty [-comb] <file>   Load library or select combinational cells
     techmap [k]           Map the retained AIG with 1 to 4 leaves (default 4)
     read_sdc <file>       Bind single-clock constraints after techmap
     report_timing [n]     Pre-layout setup analysis, worst n paths (default 5)

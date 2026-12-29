@@ -131,6 +131,8 @@ pub struct TimingArc {
     /// Output rise and fall slews, in that order.
     pub transitions: Option<[Delay; 2]>,
     pub sense: Option<Sense>,
+    /// Liberty side-input condition. Validated against the output truth table.
+    pub when: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -154,35 +156,73 @@ pub struct TimingModel {
 }
 
 impl CellModel {
-    // Validation has established that this input influences the output.
+    // Validation establishes support and verifies any declared sense.
     pub(crate) fn sense(&self, arc: &TimingArc) -> Sense {
-        let mask = 1usize
-            << self
-                .input_pins
-                .iter()
-                .position(|p| p == &arc.related_pin)
-                .unwrap();
+        arc.sense
+            .unwrap_or_else(|| self.arc_sense(arc, None).expect("validated arc"))
+    }
+
+    // Called only for pin pairs in the validated combinational support.
+    fn arc_function(&self, input: &str, output: &str) -> (usize, &[u8]) {
+        let mask = 1usize << self.input_pins.iter().position(|p| p == input).unwrap();
         let table = self
             .output_pins
             .iter()
-            .find(|o| o.name == arc.pin)
+            .find(|o| o.name == output)
             .unwrap()
             .function
             .as_ref()
             .unwrap()
             .as_bytes();
+        (mask, table)
+    }
+
+    // Compare both cofactors for every side-input assignment. Conditional
+    // arcs must partition the rows on which the source can change the output.
+    fn arc_sense(
+        &self,
+        arc: &TimingArc,
+        coverage: Option<&mut Vec<bool>>,
+    ) -> Result<Sense, LibError> {
+        let (mask, table) = self.arc_function(&arc.related_pin, &arc.pin);
+        let condition = arc
+            .when
+            .as_deref()
+            .map(|s| crate::boolean::Expr::parse(s)?.table(&self.input_pins))
+            .transpose()?;
         let mut positive = false;
         let mut negative = false;
+        let mut coverage = coverage;
         for i in 0..table.len() {
-            if i & mask == 0 {
-                positive |= table[i] < table[i | mask];
-                negative |= table[i] > table[i | mask];
+            if i & mask != 0 {
+                continue;
             }
+            if let Some(cond) = &condition {
+                let rows = cond.as_bytes();
+                if rows[i] != rows[i | mask] {
+                    return Err(error("when depends on related pin"));
+                }
+                if rows[i] == b'0' {
+                    continue;
+                }
+            }
+            if table[i] == table[i | mask] {
+                continue;
+            }
+            if let Some(seen) = &mut coverage {
+                if seen[i] {
+                    return Err(error("overlapping timing conditions"));
+                }
+                seen[i] = true;
+            }
+            positive |= table[i] < table[i | mask];
+            negative |= table[i] > table[i | mask];
         }
         match (positive, negative) {
-            (true, false) => Sense::Positive,
-            (false, true) => Sense::Negative,
-            _ => Sense::NonUnate,
+            (true, false) => Ok(Sense::Positive),
+            (false, true) => Ok(Sense::Negative),
+            (true, true) => Ok(Sense::NonUnate),
+            _ => Err(error("timing condition cannot change output")),
         }
     }
 
@@ -196,10 +236,15 @@ impl CellModel {
 
 impl TimingModel {
     pub fn arc(&self, related_pin: &str, pin: &str) -> Result<&TimingArc, LibError> {
-        self.arcs
+        let mut arcs = self
+            .arcs
             .iter()
-            .find(|a| a.related_pin == related_pin && a.pin == pin)
-            .ok_or_else(|| error(format!("missing timing arc {related_pin} to {pin}")))
+            .filter(|a| a.related_pin == related_pin && a.pin == pin);
+        let first = arcs.next();
+        if arcs.next().is_some() {
+            return Err(error("multiple conditional timing arcs"));
+        }
+        first.ok_or_else(|| error(format!("missing timing arc {related_pin} to {pin}")))
     }
 
     pub(crate) fn validate(&self, cell: &CellModel) -> Result<(), LibError> {
@@ -252,8 +297,26 @@ impl TimingModel {
                 expected.insert((&ff.clock_pin, pin), ArcKind::Setup(ff.clock_edge));
             }
         }
+        let mut covered = BTreeMap::new();
         for arc in &self.arcs {
-            if expected.remove(&(&arc.related_pin, &arc.pin)) != Some(arc.kind) {
+            let key = (&arc.related_pin, &arc.pin);
+            if arc.when.is_some() {
+                if arc.kind != ArcKind::Combinational
+                    || expected.get(&key) != Some(&arc.kind)
+                    || arc.sense.is_none()
+                    || arc.transitions.is_none()
+                {
+                    return Err(invalid(
+                        "conditional arc requires combinational support, sense and transitions",
+                    ));
+                }
+                let seen = covered
+                    .entry(key)
+                    .or_insert_with(|| vec![false; 1 << cell.input_pins.len()]);
+                if Some(cell.arc_sense(arc, Some(seen))?) != arc.sense {
+                    return Err(invalid("conditional timing_sense disagrees with function"));
+                }
+            } else if covered.contains_key(&key) || expected.remove(&key) != Some(arc.kind) {
                 return Err(invalid(&format!(
                     "unexpected or duplicate {:?} arc {} to {}",
                     arc.kind, arc.related_pin, arc.pin
@@ -282,8 +345,8 @@ impl TimingModel {
                     }
                 }
             }
-            if let Some(sense) = arc.sense {
-                if arc.kind != ArcKind::Combinational || sense != cell.sense(arc) {
+            if let Some(sense) = arc.sense.filter(|_| arc.when.is_none()) {
+                if arc.kind != ArcKind::Combinational || sense != cell.arc_sense(arc, None)? {
                     return Err(invalid("timing_sense disagrees with function"));
                 }
             }
@@ -293,6 +356,15 @@ impl TimingModel {
                     return Err(invalid("setup requires scalar constraints"));
                 }
             }
+        }
+        for ((input, output), seen) in covered {
+            let (mask, table) = cell.arc_function(input, output);
+            if (0..table.len()).any(|i| i & mask == 0 && table[i] != table[i | mask] && !seen[i]) {
+                return Err(invalid(&format!(
+                    "incomplete conditions on {input} to {output}"
+                )));
+            }
+            expected.remove(&(input, output));
         }
         if let Some(((a, b), _)) = expected.first_key_value() {
             return Err(invalid(&format!("missing timing arc {a} to {b}")));

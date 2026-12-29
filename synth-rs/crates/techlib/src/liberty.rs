@@ -1,26 +1,56 @@
+mod comb;
 use crate::{boolean::Expr, *};
 use ir::SourceSpan;
 use std::collections::BTreeMap;
 
 /// Parse one complete Liberty library. The file name is used only in diagnostics.
 pub fn parse_liberty(file: &str, source: &str) -> Result<TechLibrary, LibError> {
-    let mut p = Parser { source, pos: 0 };
+    parse(file, source, false).map(|r| r.library)
+}
+
+#[derive(Debug)]
+pub struct CombinationalImport {
+    pub library: TechLibrary,
+    pub excluded: BTreeMap<String, String>,
+}
+
+/// Import eligible combinational cells from a mixed Liberty file.
+pub fn parse_liberty_comb(file: &str, source: &str) -> Result<CombinationalImport, LibError> {
+    parse(file, source, true)
+}
+
+fn parse(file: &str, source: &str, comb: bool) -> Result<CombinationalImport, LibError> {
+    let mut p = Parser {
+        source,
+        pos: 0,
+        comb,
+        excluded: BTreeMap::new(),
+        seen: HashSet::new(),
+    };
     let result = p.library();
-    result.map_err(|mut e| {
-        let start = p.pos;
-        let before = &source[..start];
-        e.span = Some(SourceSpan {
-            file: file.into(),
-            start: start as u64,
-            end: (start + source[start..].chars().next().map_or(0, char::len_utf8)) as u64,
-            line: 1 + before.bytes().filter(|&b| b == b'\n').count() as u32,
-            column: 1 + before.rsplit('\n').next().unwrap().len() as u32,
-        });
-        e
-    })
+    result
+        .map(|library| CombinationalImport {
+            library,
+            excluded: p.excluded,
+        })
+        .map_err(|mut e| {
+            let start = p.pos;
+            let before = &source[..start];
+            e.span = Some(SourceSpan {
+                file: file.into(),
+                start: start as u64,
+                end: (start + source[start..].chars().next().map_or(0, char::len_utf8)) as u64,
+                line: 1 + before.bytes().filter(|&b| b == b'\n').count() as u32,
+                column: 1 + before.rsplit('\n').next().unwrap().len() as u32,
+            });
+            e
+        })
 }
 
 struct Parser<'a> {
+    comb: bool,
+    seen: HashSet<&'a str>,
+    excluded: BTreeMap<String, String>,
     source: &'a str,
     pos: usize,
 }
@@ -150,6 +180,23 @@ impl<'a> Parser<'a> {
         while !self.take('}')? {
             let at = self.pos;
             let key = self.word()?;
+            if self.comb {
+                if kind == "library" && key == "cell" && self.excluded_cell()? {
+                    continue;
+                }
+                if comb::metadata(kind, key) {
+                    self.skip_item()?;
+                    continue;
+                }
+                if kind == "library" && key == "slew_derate_from_library" {
+                    self.expect(':')?;
+                    if number(self.word()?)? != 1. {
+                        return Err(error("unsupported slew derating"));
+                    }
+                    self.expect(';')?;
+                    continue;
+                }
+            }
             match (kind, key) {
                 ("library", "cell" | "lu_table_template")
                 | ("cell", "pg_pin" | "pin" | "ff")
@@ -159,12 +206,32 @@ impl<'a> Parser<'a> {
                     "cell_rise" | "cell_fall" | "rise_transition" | "fall_transition"
                     | "rise_constraint" | "fall_constraint",
                 ) => {
-                    g.children.push(self.group(key, at)?);
+                    let child = self.group(key, at)?;
+                    if self.comb
+                        && key == "lu_table_template"
+                        && matches!(
+                            (child.attr("variable_1"), child.attr("variable_2")),
+                            (
+                                Some("constrained_pin_transition"),
+                                Some("related_pin_transition")
+                            ) | (
+                                Some("related_pin_transition" | "input_net_transition"),
+                                None
+                            )
+                        )
+                    {
+                        continue;
+                    }
+                    g.children.push(child);
                     continue;
                 }
                 _ => {}
             }
             let value = match (kind, key) {
+                ("timing", "when") if self.comb => {
+                    self.expect(':')?;
+                    self.quoted()?
+                }
                 ("library", "capacitive_load_unit") => {
                     self.expect('(')?;
                     if self.word()? != "1" {
@@ -597,6 +664,7 @@ impl<'a> Tables<'a> {
             rise: table(rise)?,
             fall: table(fall)?,
             sense,
+            when: g.attr("when").map(String::from),
             transitions: if g.children.len() == 4 {
                 Some([table("rise_transition")?, table("fall_transition")?])
             } else {

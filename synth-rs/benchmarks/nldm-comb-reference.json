@@ -1,0 +1,710 @@
+{
+  "library": "8d540a4d4cf6d09d27c87ad067857a9c0c2eeb023ab7a56e058cd3113db4e9b1",
+  "sta": "2.0.17",
+  "rows": [
+    {
+      "design": "inv",
+      "slew_ns": 0.02,
+      "load_ff": 2,
+      "native_ns": 0.018356,
+      "default_wire_ns": 0.019240106,
+      "opensta_ns": 0.018355995,
+      "difference_ps": 5e-06,
+      "gates": [
+        "INV_X1"
+      ]
+    },
+    {
+      "design": "inv",
+      "slew_ns": 0.02,
+      "load_ff": 5,
+      "native_ns": 0.026376,
+      "default_wire_ns": 0.027138948,
+      "opensta_ns": 0.026376156,
+      "difference_ps": -0.000156,
+      "gates": [
+        "INV_X1"
+      ]
+    },
+    {
+      "design": "inv",
+      "slew_ns": 0.02,
+      "load_ff": 15,
+      "native_ns": 0.050487,
+      "default_wire_ns": 0.051210254,
+      "opensta_ns": 0.05048719,
+      "difference_ps": -0.00019,
+      "gates": [
+        "INV_X1"
+      ]
+    },
+    {
+      "design": "inv",
+      "slew_ns": 0.05,
+      "load_ff": 2,
+      "native_ns": 0.026957,
+      "default_wire_ns": 0.02826081,
+      "opensta_ns": 0.026956964,
+      "difference_ps": 3.6e-05,
+      "gates": [
+        "INV_X1"
+      ]
+    },
+    {
+      "design": "inv",
+      "slew_ns": 0.05,
+      "load_ff": 5,
+      "native_ns": 0.038473,
+      "default_wire_ns": 0.039510518,
+      "opensta_ns": 0.038473133,
+      "difference_ps": -0.000133,
+      "gates": [
+        "INV_X1"
+      ]
+    },
+    {
+      "design": "inv",
+      "slew_ns": 0.05,
+      "load_ff": 15,
+      "native_ns": 0.066345,
+      "default_wire_ns": 0.067102574,
+      "opensta_ns": 0.066345446,
+      "difference_ps": -0.000446,
+      "gates": [
+        "INV_X1"
+      ]
+    },
+    {
+      "design": "inv",
+      "slew_ns": 0.1,
+      "load_ff": 2,
+      "native_ns": 0.037395,
+      "default_wire_ns": 0.039067645,
+      "opensta_ns": 0.037395436,
+      "difference_ps": -0.000436,
+      "gates": [
+        "INV_X1"
+      ]
+    },
+    {
+      "design": "inv",
+      "slew_ns": 0.1,
+      "load_ff": 5,
+      "native_ns": 0.052315,
+      "default_wire_ns": 0.053683814,
+      "opensta_ns": 0.052314505,
+      "difference_ps": 0.000495,
+      "gates": [
+        "INV_X1"
+      ]
+    },
+    {
+      "design": "inv",
+      "slew_ns": 0.1,
+      "load_ff": 15,
+      "native_ns": 0.089316,
+      "default_wire_ns": 0.0902614,
+      "opensta_ns": 0.089315809,
+      "difference_ps": 0.000191,
+      "gates": [
+        "INV_X1"
+      ]
+    },
+    {
+      "design": "nand",
+      "slew_ns": 0.02,
+      "load_ff": 2,
+      "native_ns": 0.022867,
+      "default_wire_ns": 0.023654826,
+      "opensta_ns": 0.022866594,
+      "difference_ps": 0.000406,
+      "gates": [
+        "NAND2_X1"
+      ]
+    },
+    {
+      "design": "nand",
+      "slew_ns": 0.02,
+      "load_ff": 5,
+      "native_ns": 0.030315,
+      "default_wire_ns": 0.031078901,
+      "opensta_ns": 0.030315081,
+      "difference_ps": -8.1e-05,
+      "gates": [
+        "NAND2_X1"
+      ]
+    },
+    {
+      "design": "nand",
+      "slew_ns": 0.02,
+      "load_ff": 15,
+      "native_ns": 0.054424,
+      "default_wire_ns": 0.055150375,
+      "opensta_ns": 0.054424357,
+      "difference_ps": -0.000357,
+      "gates": [
+        "NAND2_X1"
+      ]
+    },
+    {
+      "design": "nand",
+      "slew_ns": 0.05,
+      "load_ff": 2,
+      "native_ns": 0.033483,
+      "default_wire_ns": 0.034630015,
+      "opensta_ns": 0.033482675,
+      "difference_ps": 0.000325,
+      "gates": [
+        "NAND2_X1"
+      ]
+    },
+    {
+      "design": "nand",
+      "slew_ns": 0.05,
+      "load_ff": 5,
+      "native_ns": 0.043704,
+      "default_wire_ns": 0.044658292,
+      "opensta_ns": 0.043703798,
+      "difference_ps": 0.000202,
+      "gates": [
+        "NAND2_X1"
+      ]
+    },
+    {
+      "design": "nand",
+      "slew_ns": 0.05,
+      "load_ff": 15,
+      "native_ns": 0.070255,
+      "default_wire_ns": 0.070975572,
+      "opensta_ns": 0.070254691,
+      "difference_ps": 0.000309,
+      "gates": [
+        "NAND2_X1"
+      ]
+    },
+    {
+      "design": "nand",
+      "slew_ns": 0.1,
+      "load_ff": 2,
+      "native_ns": 0.04553,
+      "default_wire_ns": 0.047027268,
+      "opensta_ns": 0.045529906,
+      "difference_ps": 9.4e-05,
+      "gates": [
+        "NAND2_X1"
+      ]
+    },
+    {
+      "design": "nand",
+      "slew_ns": 0.1,
+      "load_ff": 5,
+      "native_ns": 0.059005,
+      "default_wire_ns": 0.060278382,
+      "opensta_ns": 0.059005205,
+      "difference_ps": -0.000205,
+      "gates": [
+        "NAND2_X1"
+      ]
+    },
+    {
+      "design": "nand",
+      "slew_ns": 0.1,
+      "load_ff": 15,
+      "native_ns": 0.093854,
+      "default_wire_ns": 0.094641544,
+      "opensta_ns": 0.093853533,
+      "difference_ps": 0.000467,
+      "gates": [
+        "NAND2_X1"
+      ]
+    },
+    {
+      "design": "chain",
+      "slew_ns": 0.02,
+      "load_ff": 2,
+      "native_ns": 0.036569,
+      "default_wire_ns": 0.038223457,
+      "opensta_ns": 0.036569167,
+      "difference_ps": -0.000167,
+      "gates": [
+        "NAND2_X1",
+        "NAND2_X1"
+      ]
+    },
+    {
+      "design": "chain",
+      "slew_ns": 0.02,
+      "load_ff": 5,
+      "native_ns": 0.043107,
+      "default_wire_ns": 0.04472883,
+      "opensta_ns": 0.043107394,
+      "difference_ps": -0.000394,
+      "gates": [
+        "NAND2_X1",
+        "NAND2_X1"
+      ]
+    },
+    {
+      "design": "chain",
+      "slew_ns": 0.02,
+      "load_ff": 15,
+      "native_ns": 0.064209,
+      "default_wire_ns": 0.065901458,
+      "opensta_ns": 0.064208739,
+      "difference_ps": 0.000261,
+      "gates": [
+        "NAND2_X1",
+        "NAND2_X1"
+      ]
+    },
+    {
+      "design": "chain",
+      "slew_ns": 0.05,
+      "load_ff": 2,
+      "native_ns": 0.048498,
+      "default_wire_ns": 0.050562225,
+      "opensta_ns": 0.048498005,
+      "difference_ps": -5e-06,
+      "gates": [
+        "NAND2_X1",
+        "NAND2_X1"
+      ]
+    },
+    {
+      "design": "chain",
+      "slew_ns": 0.05,
+      "load_ff": 5,
+      "native_ns": 0.055247,
+      "default_wire_ns": 0.057269819,
+      "opensta_ns": 0.05524651,
+      "difference_ps": 0.00049,
+      "gates": [
+        "NAND2_X1",
+        "NAND2_X1"
+      ]
+    },
+    {
+      "design": "chain",
+      "slew_ns": 0.05,
+      "load_ff": 15,
+      "native_ns": 0.076292,
+      "default_wire_ns": 0.078306541,
+      "opensta_ns": 0.076291658,
+      "difference_ps": 0.000342,
+      "gates": [
+        "NAND2_X1",
+        "NAND2_X1"
+      ]
+    },
+    {
+      "design": "chain",
+      "slew_ns": 0.1,
+      "load_ff": 2,
+      "native_ns": 0.061294,
+      "default_wire_ns": 0.063885577,
+      "opensta_ns": 0.061293915,
+      "difference_ps": 8.5e-05,
+      "gates": [
+        "NAND2_X1",
+        "NAND2_X1"
+      ]
+    },
+    {
+      "design": "chain",
+      "slew_ns": 0.1,
+      "load_ff": 5,
+      "native_ns": 0.068616,
+      "default_wire_ns": 0.071176209,
+      "opensta_ns": 0.068616331,
+      "difference_ps": -0.000331,
+      "gates": [
+        "NAND2_X1",
+        "NAND2_X1"
+      ]
+    },
+    {
+      "design": "chain",
+      "slew_ns": 0.1,
+      "load_ff": 15,
+      "native_ns": 0.090594,
+      "default_wire_ns": 0.0928955,
+      "opensta_ns": 0.090594135,
+      "difference_ps": -0.000135,
+      "gates": [
+        "NAND2_X1",
+        "NAND2_X1"
+      ]
+    },
+    {
+      "design": "xor",
+      "slew_ns": 0.02,
+      "load_ff": 2,
+      "native_ns": 0.060091,
+      "default_wire_ns": 0.060714867,
+      "opensta_ns": 0.060090899,
+      "difference_ps": 0.000101,
+      "gates": [
+        "XOR2_X1"
+      ]
+    },
+    {
+      "design": "xor",
+      "slew_ns": 0.02,
+      "load_ff": 5,
+      "native_ns": 0.065962,
+      "default_wire_ns": 0.067529321,
+      "opensta_ns": 0.065961875,
+      "difference_ps": 0.000125,
+      "gates": [
+        "XOR2_X1"
+      ]
+    },
+    {
+      "design": "xor",
+      "slew_ns": 0.02,
+      "load_ff": 15,
+      "native_ns": 0.116099,
+      "default_wire_ns": 0.117640078,
+      "opensta_ns": 0.116099492,
+      "difference_ps": -0.000492,
+      "gates": [
+        "XOR2_X1"
+      ]
+    },
+    {
+      "design": "xor",
+      "slew_ns": 0.05,
+      "load_ff": 2,
+      "native_ns": 0.071001,
+      "default_wire_ns": 0.071640186,
+      "opensta_ns": 0.071000889,
+      "difference_ps": 0.000111,
+      "gates": [
+        "XOR2_X1"
+      ]
+    },
+    {
+      "design": "xor",
+      "slew_ns": 0.05,
+      "load_ff": 5,
+      "native_ns": 0.076593,
+      "default_wire_ns": 0.077156544,
+      "opensta_ns": 0.076593041,
+      "difference_ps": -4.1e-05,
+      "gates": [
+        "XOR2_X1"
+      ]
+    },
+    {
+      "design": "xor",
+      "slew_ns": 0.05,
+      "load_ff": 15,
+      "native_ns": 0.120905,
+      "default_wire_ns": 0.122458994,
+      "opensta_ns": 0.12090493,
+      "difference_ps": 7e-05,
+      "gates": [
+        "XOR2_X1"
+      ]
+    },
+    {
+      "design": "xor",
+      "slew_ns": 0.1,
+      "load_ff": 2,
+      "native_ns": 0.088517,
+      "default_wire_ns": 0.089220792,
+      "opensta_ns": 0.088517398,
+      "difference_ps": -0.000398,
+      "gates": [
+        "XOR2_X1"
+      ]
+    },
+    {
+      "design": "xor",
+      "slew_ns": 0.1,
+      "load_ff": 5,
+      "native_ns": 0.094609,
+      "default_wire_ns": 0.095211104,
+      "opensta_ns": 0.094608843,
+      "difference_ps": 0.000157,
+      "gates": [
+        "XOR2_X1"
+      ]
+    },
+    {
+      "design": "xor",
+      "slew_ns": 0.1,
+      "load_ff": 15,
+      "native_ns": 0.141585,
+      "default_wire_ns": 0.143102601,
+      "opensta_ns": 0.141585365,
+      "difference_ps": -0.000365,
+      "gates": [
+        "XOR2_X1"
+      ]
+    },
+    {
+      "design": "mux",
+      "slew_ns": 0.02,
+      "load_ff": 2,
+      "native_ns": 0.063634,
+      "default_wire_ns": 0.064414583,
+      "opensta_ns": 0.063633867,
+      "difference_ps": 0.000133,
+      "gates": [
+        "MUX2_X1"
+      ]
+    },
+    {
+      "design": "mux",
+      "slew_ns": 0.02,
+      "load_ff": 5,
+      "native_ns": 0.070562,
+      "default_wire_ns": 0.071194746,
+      "opensta_ns": 0.070562467,
+      "difference_ps": -0.000467,
+      "gates": [
+        "MUX2_X1"
+      ]
+    },
+    {
+      "design": "mux",
+      "slew_ns": 0.02,
+      "load_ff": 15,
+      "native_ns": 0.088506,
+      "default_wire_ns": 0.089240432,
+      "opensta_ns": 0.088506229,
+      "difference_ps": -0.000229,
+      "gates": [
+        "MUX2_X1"
+      ]
+    },
+    {
+      "design": "mux",
+      "slew_ns": 0.05,
+      "load_ff": 2,
+      "native_ns": 0.074955,
+      "default_wire_ns": 0.075737998,
+      "opensta_ns": 0.074954674,
+      "difference_ps": 0.000326,
+      "gates": [
+        "MUX2_X1"
+      ]
+    },
+    {
+      "design": "mux",
+      "slew_ns": 0.05,
+      "load_ff": 5,
+      "native_ns": 0.081909,
+      "default_wire_ns": 0.082544021,
+      "opensta_ns": 0.081908949,
+      "difference_ps": 5.1e-05,
+      "gates": [
+        "MUX2_X1"
+      ]
+    },
+    {
+      "design": "mux",
+      "slew_ns": 0.05,
+      "load_ff": 15,
+      "native_ns": 0.100139,
+      "default_wire_ns": 0.100872882,
+      "opensta_ns": 0.100138567,
+      "difference_ps": 0.000433,
+      "gates": [
+        "MUX2_X1"
+      ]
+    },
+    {
+      "design": "mux",
+      "slew_ns": 0.1,
+      "load_ff": 2,
+      "native_ns": 0.091587,
+      "default_wire_ns": 0.09240251,
+      "opensta_ns": 0.091586895,
+      "difference_ps": 0.000105,
+      "gates": [
+        "MUX2_X1"
+      ]
+    },
+    {
+      "design": "mux",
+      "slew_ns": 0.1,
+      "load_ff": 5,
+      "native_ns": 0.098823,
+      "default_wire_ns": 0.09948241,
+      "opensta_ns": 0.098822743,
+      "difference_ps": 0.000257,
+      "gates": [
+        "MUX2_X1"
+      ]
+    },
+    {
+      "design": "mux",
+      "slew_ns": 0.1,
+      "load_ff": 15,
+      "native_ns": 0.116988,
+      "default_wire_ns": 0.117438771,
+      "opensta_ns": 0.116987906,
+      "difference_ps": 9.4e-05,
+      "gates": [
+        "MUX2_X1"
+      ]
+    },
+    {
+      "design": "aoi",
+      "slew_ns": 0.02,
+      "load_ff": 2,
+      "native_ns": 0.045521,
+      "default_wire_ns": 0.047134083,
+      "opensta_ns": 0.045521338,
+      "difference_ps": -0.000338,
+      "gates": [
+        "AOI21_X1"
+      ]
+    },
+    {
+      "design": "aoi",
+      "slew_ns": 0.02,
+      "load_ff": 5,
+      "native_ns": 0.060956,
+      "default_wire_ns": 0.062550277,
+      "opensta_ns": 0.060955547,
+      "difference_ps": 0.000453,
+      "gates": [
+        "AOI21_X1"
+      ]
+    },
+    {
+      "design": "aoi",
+      "slew_ns": 0.02,
+      "load_ff": 15,
+      "native_ns": 0.111966,
+      "default_wire_ns": 0.113521598,
+      "opensta_ns": 0.111966096,
+      "difference_ps": -9.6e-05,
+      "gates": [
+        "AOI21_X1"
+      ]
+    },
+    {
+      "design": "aoi",
+      "slew_ns": 0.05,
+      "load_ff": 2,
+      "native_ns": 0.056658,
+      "default_wire_ns": 0.058346245,
+      "opensta_ns": 0.056658164,
+      "difference_ps": -0.000164,
+      "gates": [
+        "AOI21_X1"
+      ]
+    },
+    {
+      "design": "aoi",
+      "slew_ns": 0.05,
+      "load_ff": 5,
+      "native_ns": 0.072564,
+      "default_wire_ns": 0.074190527,
+      "opensta_ns": 0.072564229,
+      "difference_ps": -0.000229,
+      "gates": [
+        "AOI21_X1"
+      ]
+    },
+    {
+      "design": "aoi",
+      "slew_ns": 0.05,
+      "load_ff": 15,
+      "native_ns": 0.123647,
+      "default_wire_ns": 0.125200376,
+      "opensta_ns": 0.123646706,
+      "difference_ps": 0.000294,
+      "gates": [
+        "AOI21_X1"
+      ]
+    },
+    {
+      "design": "aoi",
+      "slew_ns": 0.1,
+      "load_ff": 2,
+      "native_ns": 0.071062,
+      "default_wire_ns": 0.073091179,
+      "opensta_ns": 0.071062431,
+      "difference_ps": -0.000431,
+      "gates": [
+        "AOI21_X1"
+      ]
+    },
+    {
+      "design": "aoi",
+      "slew_ns": 0.1,
+      "load_ff": 5,
+      "native_ns": 0.089537,
+      "default_wire_ns": 0.091381602,
+      "opensta_ns": 0.089536794,
+      "difference_ps": 0.000206,
+      "gates": [
+        "AOI21_X1"
+      ]
+    },
+    {
+      "design": "aoi",
+      "slew_ns": 0.1,
+      "load_ff": 15,
+      "native_ns": 0.143178,
+      "default_wire_ns": 0.144730926,
+      "opensta_ns": 0.143177748,
+      "difference_ps": 0.000252,
+      "gates": [
+        "AOI21_X1"
+      ]
+    }
+  ],
+  "excluded": {
+    "ANTENNA_X1": "dont_use",
+    "CLKGATETST_X1": "statetable",
+    "CLKGATETST_X2": "statetable",
+    "CLKGATETST_X4": "statetable",
+    "CLKGATETST_X8": "statetable",
+    "CLKGATE_X1": "statetable",
+    "CLKGATE_X2": "statetable",
+    "CLKGATE_X4": "statetable",
+    "CLKGATE_X8": "statetable",
+    "DFFRS_X1": "ff",
+    "DFFRS_X2": "ff",
+    "DFFR_X1": "ff",
+    "DFFR_X2": "ff",
+    "DFFS_X1": "ff",
+    "DFFS_X2": "ff",
+    "DFF_X1": "ff",
+    "DFF_X2": "ff",
+    "DLH_X1": "latch",
+    "DLH_X2": "latch",
+    "DLL_X1": "latch",
+    "DLL_X2": "latch",
+    "FILLCELL_X1": "dont_use",
+    "FILLCELL_X16": "dont_use",
+    "FILLCELL_X2": "dont_use",
+    "FILLCELL_X32": "dont_use",
+    "FILLCELL_X4": "dont_use",
+    "FILLCELL_X8": "dont_use",
+    "LOGIC0_X1": "dont_use",
+    "LOGIC1_X1": "dont_use",
+    "SDFFRS_X1": "ff",
+    "SDFFRS_X2": "ff",
+    "SDFFR_X1": "ff",
+    "SDFFR_X2": "ff",
+    "SDFFS_X1": "ff",
+    "SDFFS_X2": "ff",
+    "SDFF_X1": "ff",
+    "SDFF_X2": "ff",
+    "TAPCELL_X1": "dont_use",
+    "TBUF_X1": "three_state",
+    "TBUF_X16": "three_state",
+    "TBUF_X2": "three_state",
+    "TBUF_X4": "three_state",
+    "TBUF_X8": "three_state",
+    "TINV_X1": "three_state",
+    "TLAT_X1": "latch"
+  }
+}

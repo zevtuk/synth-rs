@@ -13,7 +13,7 @@ pub use sta::{analyze_timing, TimingReport};
 pub use timing::{ArcKind, Delay, Sense, TimingArc, TimingModel};
 
 pub use ir::{Edge, IrError as LibError, Polarity, ResetKind};
-pub use liberty::parse_liberty;
+pub use liberty::{parse_liberty, parse_liberty_comb, CombinationalImport};
 use std::collections::HashSet;
 
 /// Explicit truth tables are exponential in the number of inputs.

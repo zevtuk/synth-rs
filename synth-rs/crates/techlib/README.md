@@ -36,6 +36,38 @@ The first input changes fastest. For `MUX2(A,B,S)`, rows 0–3 select A
 The two zero-input cells each have a single row. A half adder has separate
 tables for sum and carry.
 
+## Mixed library import
+
+Use `read_liberty -comb <file>` or `techlib::parse_liberty_comb(file, text)`
+to select combinational cells from a mixed file. The Rust result contains
+a validated `library` and an `excluded` map keyed by cell name. The CLI
+prints the exclusions. Plain `read_liberty` keeps the strict rules above.
+
+The importer excludes entire cells with `dont_use` or `dont_touch` set
+to true, FFs, latches, state tables, integrated clock gates and tri-state
+outputs. Duplicate names and an empty selection are errors. Retained cells
+must validate completely. An unknown attribute or unsupported delay model
+in a retained cell fails the import.
+
+The [metadata list](src/liberty/comb.rs) identifies the documentation,
+power, operating conditions, wire models and design limits skipped during
+import. Analysis assumes one characterized corner, compatible thresholds,
+unit slew derating and zero wire load. It does not enforce electrical
+limits. Explicit input capacitances are still required. Sequential and
+tri-state templates may be present but cannot drive retained timing arcs.
+
+In this mode a pin pair may have multiple `timing ()` groups with a
+Boolean `when` expression, explicit `timing_sense` and transition tables.
+The conditions must partition all assignments of the other inputs that
+allow the related pin to change the output. The truth table verifies the
+polarity under each condition. `sdf_cond` is ignored. Analysis considers
+all these arcs and maximizes arrival and slew separately per direction,
+without propagating case constraints. Iterate `TimingModel.arcs` for
+conditional groups. The single-arc lookup rejects ambiguous pairs.
+
+See the [direct import checks](../../benchmarks/NLDM.md#direct-mixed-library-import)
+for reproduction commands and measured coverage.
+
 ## Liberty timing subset
 
 See [timed.lib](../../examples/techlib/timed.lib) for the seven-cell fixture
@@ -63,8 +95,8 @@ a quoted `related_pin`. Omitted `timing_type` defaults to combinational.
 
 Scalar and load-only tables use one quoted list of finite nonnegative
 ns values. Setup requires a scalar. Load curves require at least two
-strictly increasing nonnegative samples. Conditional arcs and hold
-checks remain unsupported.
+strictly increasing nonnegative samples. The strict reader rejects conditional arcs. Both modes reject hold
+checks on retained cells.
 
 [Two-dimensional NLDM tables](../../examples/techlib/nldm.lib) pair
 `input_net_transition` and `total_output_net_capacitance` in either

@@ -872,3 +872,23 @@ fn auto_uses_characterized_input_transition() {
     }
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn mixed_library_import_is_explicit_and_reports_exclusions() {
+    let dir = std::env::temp_dir().join(format!("synth-mixed-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let lib = include_str!("../../../examples/techlib/nldm.lib")
+        .replace("cell (INV)", "cell (SKIP) { dont_use : true; } cell (INV)");
+    fs::write(dir.join("mixed.lib"), lib).unwrap();
+    reject(&dir, "read_liberty mixed.lib", "E_LIB");
+    let result = script(&dir, "read_liberty -comb mixed.lib");
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let log = String::from_utf8(result.stdout).unwrap();
+    assert!(log.contains("excluded SKIP (dont_use)"));
+    assert!(log.contains("read_liberty: nldm cells 1"));
+    fs::remove_dir_all(dir).unwrap();
+}

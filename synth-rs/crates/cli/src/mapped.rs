@@ -10,8 +10,10 @@ pub(super) struct Active {
 }
 
 pub(super) fn load(args: &[&str], d: &mut Design) -> Result<(), String> {
-    let [file] = args else {
-        return Err("E_CLI: usage: read_liberty <file>".into());
+    let (file, comb) = match args {
+        [file] if *file != "-comb" => (*file, false),
+        ["-comb", file] => (*file, true),
+        _ => return Err("E_CLI: usage: read_liberty [-comb] <file>".into()),
     };
     if d.bits.as_ref().is_some_and(|b| b.mapped.is_some()) {
         return Err(
@@ -20,7 +22,19 @@ pub(super) fn load(args: &[&str], d: &mut Design) -> Result<(), String> {
     }
     let text = std::fs::read_to_string(file)
         .map_err(|e| format!("E_IO: read_liberty: cannot read '{file}': {e}"))?;
-    let lib = techlib::parse_liberty(file, &text).map_err(|e| e.to_string())?;
+    let lib = if comb {
+        let result = techlib::parse_liberty_comb(file, &text).map_err(|e| e.to_string())?;
+        println!(
+            "read_liberty: combinational only, zero wire load, excluded {} cells",
+            result.excluded.len()
+        );
+        for (name, why) in result.excluded {
+            println!("read_liberty: excluded {name} ({why})");
+        }
+        result.library
+    } else {
+        techlib::parse_liberty(file, &text).map_err(|e| e.to_string())?
+    };
     println!("read_liberty: {} cells {}", lib.name, lib.cells.len());
     d.library = Some(lib);
     Ok(())

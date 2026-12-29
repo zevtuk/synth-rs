@@ -67,6 +67,63 @@ fn educational_library_matches_verilog() {
         include_str!("../../../examples/techlib/educational.lib"),
     )
     .unwrap();
+    let rtl = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../examples/techlib/educational.v"
+    );
+    simulate(&lib, rtl, "educational");
+}
+
+#[test]
+#[ignore = "requires yosys, iverilog and vvp"]
+fn combinational_import_matches_yosys() {
+    let path = std::env::var("SYNTH_RS_COMB_LIB").unwrap_or_else(|_| {
+        concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../examples/techlib/nldm.lib"
+        )
+        .into()
+    });
+    let source = fs::read_to_string(&path).unwrap();
+    let r = parse_liberty_comb(&path, &source).unwrap();
+    let rows: usize = r
+        .library
+        .cells
+        .iter()
+        .flat_map(|c| &c.output_pins)
+        .map(|o| o.function.as_ref().unwrap().len())
+        .sum();
+    let dir = std::env::temp_dir().join(format!("techlib-yosys-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(dir.join("cells.lib"), source).unwrap();
+    let script = concat!(
+        "read_liberty -ignore_miss_func -ignore_miss_dir -ignore_miss_data_latch cells.lib; ",
+        "write_verilog -noattr reference.v"
+    );
+    let reference = Command::new("yosys")
+        .current_dir(&dir)
+        .args(["-p", script])
+        .output()
+        .unwrap();
+    assert!(
+        reference.status.success(),
+        "{}",
+        String::from_utf8_lossy(&reference.stderr)
+    );
+    simulate(
+        &r.library,
+        dir.join("reference.v").to_str().unwrap(),
+        "comb",
+    );
+    fs::remove_dir_all(dir).unwrap();
+    println!(
+        "matched {} cells, {rows} output rows, {} excluded",
+        r.library.cells.len(),
+        r.excluded.len()
+    );
+}
+
+fn simulate(lib: &TechLibrary, rtl: &str, tag: &str) {
     let mut tb = String::from("module tb;\n");
     let mut body = String::from("  initial begin\n");
     for c in &lib.cells {
@@ -105,13 +162,9 @@ fn educational_library_matches_verilog() {
     }
     tb.push_str(&body);
     tb.push_str("    $display(\"PASS\"); $finish;\n  end\nendmodule\n");
-    let dir = std::env::temp_dir().join(format!("techlib-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("techlib-{tag}-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();
     fs::write(dir.join("tb.v"), tb).unwrap();
-    let rtl = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../examples/techlib/educational.v"
-    );
     let compile = Command::new("iverilog")
         .current_dir(&dir)
         .args(["-g2012", "-s", "tb", "-o", "sim", rtl, "tb.v"])
