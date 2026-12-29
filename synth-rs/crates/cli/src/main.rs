@@ -1,5 +1,6 @@
 //! Script interface to the word, bit, AIG and mapped synthesis pipeline.
 mod aig;
+mod auto;
 mod frontend;
 mod mapped;
 mod profile;
@@ -39,6 +40,9 @@ COMMANDS:
                           -settled (slang only) checks settled combinational values
                           -assume-domain <clock> <reset> high|low per domain (typed)
                           -assume-reset proves startup independence after reset
+    synth_auto [-top name] [-objective area|depth] [-max-area A] [-max-depth N]
+                          Select a proved direct reduction using the loaded library
+                          and leave the best mapped design active (default area)
     bitblast              Start or restart bit lowering from the word netlist
     normalize_ff          Prove and extract enables from feedback muxes
     fsm                   Inspect a synchronous binary state machine
@@ -177,6 +181,7 @@ fn execute_command(line: &str, design: &mut Design) -> Result<(), String> {
         "read_sdc" | "report_timing" | "report_area" | "optimize_timing" => {
             timing::command(verb, &args, design)
         }
+        "synth_auto" => auto::select(&args, design),
         "synth" => cmd_synth(&args, design),
         "bitblast" | "const_prop" | "dce" | "hashing" => cmd_bit(verb, &args, design),
         "aig" | "balance" | "rewrite" | "sweep" | "cuts" => aig::command(verb, &args, design),

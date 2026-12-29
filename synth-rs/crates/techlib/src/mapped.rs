@@ -9,6 +9,8 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Debug, Clone, PartialEq)]
 pub struct MappedStats {
     pub area: f64,
+    /// Longest combinational path in cell levels. Ports and FF state start at zero.
+    pub depth: usize,
     /// Driven combinational bits in dependency order. FF state outputs are sources.
     pub combinational_order: Vec<BitId>,
 }
@@ -155,7 +157,19 @@ pub fn validate_mapped(net: &MappedNetlist, lib: &TechLibrary) -> Result<MappedS
             comb[&id].1,
         )
     })?;
+    let mut levels = BTreeMap::new();
+    for id in &combinational_order {
+        let upstream = comb[id]
+            .0
+            .iter()
+            .filter_map(|dep| levels.get(dep))
+            .max()
+            .copied()
+            .unwrap_or(0usize);
+        levels.insert(*id, upstream + 1);
+    }
     Ok(MappedStats {
+        depth: levels.values().copied().max().unwrap_or(0),
         area,
         combinational_order,
     })

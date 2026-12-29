@@ -221,6 +221,51 @@ The [memory wrapper](crates/elaborate/README.md#synchronous-arrays-m7)
 lowers during `synth`. See [M7](../docs/synth-rs/M7.md) for examples,
 limits, proof assumptions and Icarus results.
 
+## Automatic reduction selection
+
+Use `synth_auto` after loading RTL and a Liberty library. This command
+runs the direct frontend and leaves the selected mapped design active.
+The ordinary `synth` command still uses balanced reduction by default.
+
+```sh
+target/release/synth-rs -p "read_liberty examples/techlib/educational.lib; read_verilog input.sv; synth_auto -top cc_popcount -max-depth 28; stat; write_verilog mapped.v"
+```
+
+The command accepts optional `-top NAME`, `-objective area|depth`,
+`-max-area A` and `-max-depth N`. Caps are inclusive. Area uses the
+loaded library's units. Depth counts combinational cell levels from
+inputs or flip-flop outputs, using each cell output's Boolean dependencies.
+It is a structural estimate. Use the timing flow for characterized delays.
+
+The selector maps the entire design separately with each [reduction
+strategy](benchmarks/REDUCTIONS.md). It uses the same P3 optimization
+passes, four-input cuts and SAT limits for all three trials. This costs
+three synthesis runs even when the source has no eligible loops. It
+checks each mapping against that strategy's bitblast result. If a trial
+fails, a proof is inconclusive or no candidate meets both limits, the
+command fails without publishing a partial result.
+
+Among feasible candidates the default objective minimizes area, breaking
+ties by depth. The depth objective reverses those priorities. Exact ties
+favor balanced, then csa31, then csa63. The winning mapping is retained
+without rerunning the mapper. Apply any SDC constraints after selection.
+
+### Selection evidence
+
+[Replay the comparison](benchmarks/auto_select.py) with the P3 tools
+using `python3 -B benchmarks/auto_select.py build/auto`. The runner checks
+all three measured scores against P3, compares the selected netlist hash,
+independently measures it with Yosys and runs the source miter and Icarus
+count oracle. The four area runs selected csa63 at 32, 64, 128 and 256
+bits. At 256 bits the [measured trade-offs](benchmarks/REDUCTIONS.md)
+give three different selections.
+
+| Options | Selected | Area | Depth |
+|---|---|---:|---:|
+| `-objective area` | csa63 | 1,720.75 | 31 |
+| `-objective depth` | balanced | 2,131.25 | 26 |
+| `-max-depth 28 -max-area 1731` | csa31 | 1,731 | 28 |
+
 ## Standard-cell mapping
 
 Run from this workspace after building the release CLI and creating `build/`.
