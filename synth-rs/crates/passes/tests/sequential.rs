@@ -387,3 +387,50 @@ fn state_projection_handles_an_empty_bank_and_live_async_state() {
         }
     }
 }
+
+#[test]
+fn guarded_feedback_preserves_shared_mux_and_reset_priority() {
+    use passes::sequential::extract_enables;
+    for gate in ["g & h", "h & g", "g | h", "h | g"] {
+        for data in ["s?d:q", "s?q:d"] {
+            for (edge, reset) in [
+                ("posedge clk", ""),
+                ("negedge clk", "if(r) q<=1; else"),
+                ("posedge clk or negedge r", "if(!r) q<=0; else"),
+            ] {
+                let n = build(&format!(
+                    "module m(input clk,r,g,s,d,output logic q,output tap);
+                    wire h; assign h={data}; assign tap=h;
+                    always_ff @({edge}) {reset} q<={gate}; endmodule"
+                ));
+                let limits = Limits::default();
+                assert_eq!(normalize_ff(&n, limits).unwrap().1, 0);
+                let (mut next, count, _) = extract_enables(&n, limits, true).unwrap();
+                assert_eq!(count, 1);
+                assert_eq!(extract_enables(&next, limits, true).unwrap().1, 0);
+                // Remove the forcing term from the enable. A hold on a
+                // forced cycle must now produce a replayable counterexample.
+                let en = next
+                    .module
+                    .cells
+                    .iter()
+                    .find_map(|c| match c.kind {
+                        Dff { en, .. } => en,
+                        _ => None,
+                    })
+                    .unwrap();
+                for cell in &mut next.module.cells {
+                    if let ir::BitCellKind::Or2 { a, y, .. } = cell.kind {
+                        if y == en {
+                            cell.kind = ir::BitCellKind::Buf { a, y };
+                        }
+                    }
+                }
+                assert_eq!(
+                    require_same_transition(&n, &next, limits).unwrap_err().code,
+                    "E_EQUIV"
+                );
+            }
+        }
+    }
+}

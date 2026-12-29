@@ -9,7 +9,7 @@ pub use prune::{prune_state, require_state_projection};
 mod reset;
 pub use reset::{prove_reset, ResetProof};
 mod trace;
-pub use normalize::{lower_sync_controls, normalize_ff, require_same_transition};
+pub use normalize::{extract_enables, lower_sync_controls, normalize_ff, require_same_transition};
 pub use trace::{check_trace, TraceResult, TraceStart, TraceWitness, DEFAULT_DEPTH};
 
 use crate::equiv::error;

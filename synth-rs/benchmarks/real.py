@@ -65,7 +65,7 @@ endmodule
 """
 
 
-def sequential(out, case, flow, sources, prune_state=False):
+def sequential(out, case, flow, sources, prune_state=False, infer_enables=False):
     top = case["top"]
     folder = out / f"{top}-{flow}"
     folder.mkdir()
@@ -77,6 +77,9 @@ def sequential(out, case, flow, sources, prune_state=False):
     if prune_state:
         corpus.require(script.count("dce;") == 1, "missing state pruning insertion point")
         script = script.replace("dce;", "dce; prune_state;")
+    if infer_enables:
+        corpus.require(script.count("techmap 4;") == 1, "missing enable selection point")
+        script = script.replace("techmap 4;", "techmap 4 -infer-enables;")
     cmd = [str(qor.CLI), "-p", script]
     if flow == "abc":
         cmd = ["yosys", "-p", f"read_verilog -sv {' '.join(case['sources'])}; "
@@ -92,6 +95,18 @@ def sequential(out, case, flow, sources, prune_state=False):
                     removed and "bitblast -> projected state (arbitrary start) proof Equivalent (UNSAT)" not in log):
                 raise qor.Failure("missing_projection_proof")
             row["removed_registers"] = int(removed[0]) if removed else 0
+        if flow == "native" and infer_enables:
+            row["enable_candidates"] = [
+                dict(mode=mode, extracted=int(count), area=float(area), depth=int(depth))
+                for mode, count, area, depth in re.findall(
+                    r"^enable candidate: (\w+) extracted (\d+) area ([.\d]+) depth (\d+)$", log, re.M)]
+            row["unavailable"] = re.findall(r"^enable candidate: (\w+) unavailable", log, re.M)
+            selected = re.search(r"^enable selection: (\w+) area ([.\d]+) -> ([.\d]+)$", log, re.M)
+            row["enable_mode"] = selected[1] if selected else "baseline"
+            if selected:
+                row["baseline_area"] = float(selected[2])
+                if not ("normalize_ff: extracted" in log and "identity state, arbitrary start" in log):
+                    raise qor.Failure("missing_enable_proof")
         row["mapped"] = run.digest(folder / "mapped.v")
         qor.invoke(folder, "measure", ["yosys", "-p",
                    "read_liberty -lib ../educational.lib; read_verilog mapped.v; "
@@ -130,10 +145,10 @@ def sequential(out, case, flow, sources, prune_state=False):
     return row
 
 
-def trial(out, sta, files, case, width, flow, prune_state=False):
+def trial(out, sta, files, case, width, flow, prune_state=False, infer_enables=False):
     sources = {p: files[case["project"]+"/"+p] for p in case["sources"]}
     if width is None:
-        return sequential(out, case, flow, sources, prune_state)
+        return sequential(out, case, flow, sources, prune_state, infer_enables)
 
     def prepare(folder, top, w):
         n, suffix = wrapper(top, w)
@@ -214,6 +229,7 @@ def main():
     parser.add_argument("--sta", default="sta")
     parser.add_argument("--jobs", type=int, default=1)
     parser.add_argument("--prune-state", action="store_true", help="run proved state pruning after DCE")
+    parser.add_argument("--infer-enables", action="store_true", help="compare mapped enable candidates")
     args = parser.parse_args()
     if run.digest(args.liberty) != qor.LIB_HASH or args.jobs < 1:
         parser.error("expected pinned Nangate library and positive job count")
@@ -231,8 +247,11 @@ def main():
                   models=run.digest(out / "educational.v"))
     if args.prune_state:
         report["prune_state"] = True
+    if args.infer_enables:
+        report["infer_enables"] = True
     with ThreadPoolExecutor(args.jobs) as pool:
-        tasks = [pool.submit(trial, out, sta, files, *item, args.prune_state) for item in matrix(manifest)]
+        tasks = [pool.submit(trial, out, sta, files, *item, args.prune_state, args.infer_enables)
+                 for item in matrix(manifest)]
         report["rows"] = [task.result() for task in tasks]
     finish(out, report, manifest)
 

@@ -1,5 +1,5 @@
 use super::Edit;
-use crate::{equiv::sat::Limits, require_equivalent, ProofStats};
+use crate::{equiv::sat::Limits, ProofStats};
 use ir::{BitCellKind::*, BitError, BitNetlist};
 use std::collections::BTreeMap;
 
@@ -33,7 +33,19 @@ pub fn require_same_transition(
     b: &BitNetlist,
     limits: Limits,
 ) -> Result<ProofStats, BitError> {
-    require_equivalent(&transition(a)?, &transition(b)?, limits)
+    let (left, right) = (transition(a)?, transition(b)?);
+    let mut boundary = crate::equiv::Boundary::new(&left, &right)?;
+    // Moving feedback across a forcing gate changes the mux structure.
+    // Use signatures only to suggest decisions on the full transition CNF.
+    let enables = |n: &BitNetlist| {
+        n.module
+            .cells
+            .iter()
+            .filter(|c| matches!(c.kind, Dff { en: Some(_), .. }))
+            .count()
+    };
+    boundary.simulation_probes = enables(a) != enables(b);
+    crate::stats::verify("equiv", Ok(boundary), limits)
 }
 
 /// Recognize both polarities of a D-input feedback mux. Keep existing
@@ -41,6 +53,16 @@ pub fn require_same_transition(
 pub fn normalize_ff(
     net: &BitNetlist,
     limits: Limits,
+) -> Result<(BitNetlist, usize, ProofStats), BitError> {
+    extract_enables(net, limits, false)
+}
+
+/// Also extract feedback under a forcing AND or OR. A forced data value
+/// must load even when the inner mux selects hold.
+pub fn extract_enables(
+    net: &BitNetlist,
+    limits: Limits,
+    guarded: bool,
 ) -> Result<(BitNetlist, usize, ProofStats), BitError> {
     net.validate()?;
     let drivers: BTreeMap<_, _> = net
@@ -61,16 +83,63 @@ pub fn normalize_ff(
         let Dff { d, q, en: None, .. } = c.kind else {
             continue;
         };
-        let Some(&Mux2 { sel, t, f, .. }) = drivers.get(&resolve(d)) else {
-            continue;
+        let feedback = |id| match drivers.get(&resolve(id)) {
+            Some(&Mux2 { sel, t, f, .. }) if resolve(f) == q => Some((t, sel, false)),
+            Some(&Mux2 { sel, t, f, .. }) if resolve(t) == q => Some((f, sel, true)),
+            _ => None,
         };
-        let (data, enable) = if resolve(f) == q {
-            (t, sel)
-        } else if resolve(t) == q {
-            (f, edit.gate(c, |y| Not { a: sel, y })?)
+        let (load, guard) = if let Some(load) = feedback(d) {
+            (load, None)
+        } else if guarded {
+            let gate = drivers.get(&resolve(d));
+            let Some(&(And2 { a, b, .. } | Or2 { a, b, .. })) = gate else {
+                continue;
+            };
+            let Some((load, side)) = feedback(a)
+                .map(|v| (v, b))
+                .or_else(|| feedback(b).map(|v| (v, a)))
+            else {
+                continue;
+            };
+            (load, Some((side, matches!(gate, Some(And2 { .. })))))
         } else {
             continue;
         };
+        let (mut data, sel, inverted) = load;
+        let mut enable = if inverted {
+            edit.gate(c, |y| Not { a: sel, y })?
+        } else {
+            sel
+        };
+        // G & (E ? X : Q) loads G & X when E | !G, otherwise holds.
+        // G | (E ? X : Q) loads G | X when E |  G, otherwise holds.
+        if let Some((side, and)) = guard {
+            data = edit.gate(c, |y| {
+                if and {
+                    And2 {
+                        a: data,
+                        b: side,
+                        y,
+                    }
+                } else {
+                    Or2 {
+                        a: data,
+                        b: side,
+                        y,
+                    }
+                }
+            })?;
+            let force = if and {
+                edit.gate(c, |y| Not { a: side, y })?
+            } else {
+                side
+            };
+            enable = edit.gate(c, |y| Or2 {
+                a: enable,
+                b: force,
+                y,
+            })?;
+        }
         if let Dff { d, en, .. } = &mut edit.net.module.cells[i].kind {
             *d = data;
             *en = Some(enable);

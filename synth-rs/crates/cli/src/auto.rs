@@ -227,8 +227,14 @@ fn batch(
 }
 
 // Keep proof reports and the final independent check in candidate order.
-fn verify(candidate: Candidate) -> Candidate {
-    let (score, mut trial) = candidate?;
+fn verify(candidate: Candidate, options: &Options) -> Candidate {
+    let (mut score, mut trial) = candidate?;
+    if options.sdc.is_none() && matches!(options.objective, None | Some("area")) {
+        if let Some((area, depth)) = super::enables::select(&mut trial, options.max_depth)? {
+            score.area = area;
+            score.depth = depth;
+        }
+    }
     trial
         .bits
         .as_ref()
@@ -303,8 +309,8 @@ pub(super) fn select(args: &[&str], d: &mut Design) -> Result<(), String> {
                 if let Some(trace) = trace {
                     profile::append(trace);
                 }
-                let (score, trial) =
-                    verify(result).map_err(|e| format!("synth_auto {mode} adder {adder}: {e}"))?;
+                let (score, trial) = verify(result, &options)
+                    .map_err(|e| format!("synth_auto {mode} adder {adder}: {e}"))?;
                 if let Some(slack) = score.slack {
                     println!("synth_auto: {mode} adder {adder} worst setup slack {slack:.9} ns");
                 }
@@ -341,12 +347,10 @@ pub(super) fn select(args: &[&str], d: &mut Design) -> Result<(), String> {
         // No feasible four-input mapping exists. Drop the rejected cover
         // before remapping so it cannot influence the fresh timing report.
         trial.bits.as_mut().unwrap().mapped = None;
-        let (score, trial) = verify(map_candidate(
-            trial,
+        let (score, trial) = verify(
+            map_candidate(trial, &options, sdc, passes::TechMapPass { k: 3 }),
             &options,
-            sdc,
-            passes::TechMapPass { k: 3 },
-        ))?;
+        )?;
         let feasible = options.feasible(score);
         println!("synth_auto: retry {mode} adder {adder} k 3 area {} depth {} slack {:.9} feasible {feasible}",score.area,score.depth,score.slack.unwrap());
         if feasible {

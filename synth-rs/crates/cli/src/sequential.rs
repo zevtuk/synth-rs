@@ -3,7 +3,7 @@ use ir::BitNetlist;
 use passes::{
     equiv::sat::Limits,
     sequential::{
-        check_trace, extract_fsm, normalize_ff, prove_one_hot, prune_state, recode_one_hot,
+        check_trace, extract_enables, extract_fsm, prove_one_hot, prune_state, recode_one_hot,
         require_same_transition, require_state_projection, TraceResult, TraceStart, DEFAULT_DEPTH,
     },
     ProofStats,
@@ -11,11 +11,11 @@ use passes::{
 use std::sync::Arc;
 
 /// Keep the last proved state boundary for the downstream M4–M6 miters.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct History {
     pub base: Option<Arc<BitNetlist>>,
     projection: Option<Arc<BitNetlist>>,
-    hot: bool,
+    pub(super) hot: bool,
     proofs: Vec<(String, ProofStats)>,
 }
 impl History {
@@ -133,8 +133,9 @@ pub(super) fn command(verb: &str, args: &[&str], design: &mut Design) -> Result<
                 proof,
             )
         }
-        "normalize_ff" if args.is_empty() && !bits.sequential.hot => {
-            let (n, count, proof) = normalize_ff(&bits.net, limits).map_err(|e| e.to_string())?;
+        "normalize_ff" if matches!(args, [] | ["-guarded"]) && !bits.sequential.hot => {
+            let (n, count, proof) =
+                extract_enables(&bits.net, limits, !args.is_empty()).map_err(|e| e.to_string())?;
             (
                 n,
                 format!("normalize_ff: extracted {count} enables, arbitrary state"),

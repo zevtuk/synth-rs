@@ -214,7 +214,10 @@ no path to a module output, run `const_prop; dce; prune_state`.
 include fixed-priority and round-robin arbiter controls.
 
 `normalize_ff` proves feedback-to-enable conversion for arbitrary
-matched state. `fsm` reports
+matched state. Add `-guarded` to include feedback under one AND or OR.
+The enable then includes any condition that forces a load. To compare
+total area before adopting this change, use [P13 enable selection](benchmarks/ENABLES.md).
+`fsm` reports
 the entire eligible 1–4 bit state bank. `onehot [depth]` requires both
 induction from synchronous reset and a bounded trace. `seqcheck [depth]
 [reset|arbitrary]` compares the current bits with bitblast for 16 edges
@@ -362,6 +365,11 @@ vvp -N build/controls.vvp
 - `techmap [k]` requires a library and an AIG. It maps the retained graph
   with one to four cut leaves, default four. Repeat it to try another bound.
   A failed cover, structural check or proof leaves the prior result intact.
+- `techmap [k] -infer-enables` compares the original cover with direct
+  and guarded enable implementations. It adopts a verified reduction in
+  total area and replaces the active bit, AIG and mapped designs together.
+  Untimed `synth_auto` includes this search for the default and area
+  objectives, subject to any depth cap.
 - `techmap [k] -sdc FILE [-max-area A] [-recover-area]` rematches critical
   cuts to maximize worst setup slack. It first tries [load repair](crates/passes/README.md#timing-driven-rematching)
   for overloaded drivers. Add `-recover-area` to trade spare

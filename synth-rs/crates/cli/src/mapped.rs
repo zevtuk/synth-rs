@@ -41,7 +41,8 @@ pub(super) fn load(args: &[&str], d: &mut Design) -> Result<(), String> {
 }
 
 pub(super) fn map(args: &[&str], d: &mut Design) -> Result<(), String> {
-    let usage = "E_CLI: usage: techmap [k] [-sdc FILE [-max-area A] [-recover-area]]";
+    let usage =
+        "E_CLI: usage: techmap [k] [-infer-enables | -sdc FILE [-max-area A] [-recover-area]]";
     let (pass, mut rest) = match args {
         [k, rest @ ..] if !k.starts_with('-') => (
             TechMapPass {
@@ -51,6 +52,24 @@ pub(super) fn map(args: &[&str], d: &mut Design) -> Result<(), String> {
         ),
         _ => (TechMapPass::default(), args),
     };
+    if rest == ["-infer-enables"] {
+        if d.bits
+            .as_ref()
+            .and_then(|b| b.mapped.as_ref())
+            .is_some_and(|m| m.constraints.is_some())
+        {
+            return Err("E_CLI: -infer-enables requires an untimed mapping".into());
+        }
+        let previous = d.bits.as_mut().and_then(|bits| bits.mapped.take());
+        let result = execute(d, pass, None, false)
+            .and_then(|()| super::enables::select(d, None).map(|_| ()));
+        if result.is_err() {
+            if let Some(bits) = &mut d.bits {
+                bits.mapped = previous;
+            }
+        }
+        return result;
+    }
     let mut goal = passes::techmap::TimingGoal::default();
     let mut file = None;
     while !rest.is_empty() {

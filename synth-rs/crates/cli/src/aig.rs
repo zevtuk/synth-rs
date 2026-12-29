@@ -25,6 +25,10 @@ struct Step {
 }
 
 impl Active {
+    pub(super) fn commands(&self) -> impl Iterator<Item = &'static str> + '_ {
+        self.history.iter().map(|step| step.name)
+    }
+
     pub fn print_stats(&self) {
         for s in &self.history {
             let b = s.after;

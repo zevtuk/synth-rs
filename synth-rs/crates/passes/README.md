@@ -698,7 +698,11 @@ cargo test --release --locked -p passes --test mapped -- --nocapture
 
 [Sequential passes](src/sequential/mod.rs) use the existing SAT limits.
 `normalize_ff` returns the transformed bits, extraction count and
-effective-transition proof. `extract_fsm` reports ordered state bits,
+effective-transition proof. `extract_enables(net, limits, true)` also
+handles an AND or OR around a feedback mux. It leaves other users of
+the mux intact and enables a load whenever the gate forces the result.
+See [P13](../../benchmarks/ENABLES.md) for equations and mapping results.
+`extract_fsm` reports ordered state bits,
 reset code and next-state/output cones. `recode_one_hot` returns an
 inductively checked design and state correspondence. The CLI additionally
 runs `check_trace` from reset. A trace witness records initial state,

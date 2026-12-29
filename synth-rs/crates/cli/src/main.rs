@@ -1,6 +1,7 @@
 //! Script interface to the word, bit, AIG and mapped synthesis pipeline.
 mod aig;
 mod auto;
+mod enables;
 mod frontend;
 mod mapped;
 mod profile;
@@ -46,7 +47,7 @@ COMMANDS:
                           and leave the best mapped design active (default area)
     bitblast [-adder ripple|prefix|hybrid|shared]  Lower word logic to gates
     prune_state           Prove and remove unobservable registers
-    normalize_ff          Prove and extract enables from feedback muxes
+    normalize_ff [-guarded]  Prove and extract enables from feedback muxes
     fsm                   Inspect a synchronous binary state machine
     onehot [depth]        Prove and recode after reset (default 16 trace steps)
     seqcheck [depth] [reset|arbitrary]
@@ -60,7 +61,7 @@ COMMANDS:
     sweep                 Merge SAT-proven equivalent nodes
     cuts [k]              Count AIG cuts by size (1 to 4, default 4)
     read_liberty [-comb] <file>   Load library or select combinational cells
-    techmap [k] [-sdc FILE [-max-area A] [-recover-area]]
+    techmap [k] [-infer-enables | -sdc FILE [-max-area A] [-recover-area]]
                           Map by area or optimize setup slack with optional area recovery
     read_sdc <file>       Bind single-clock constraints after techmap
     report_timing [n]     Pre-layout setup analysis, worst n paths (default 5)
