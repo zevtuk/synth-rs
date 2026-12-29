@@ -1,5 +1,6 @@
 //! Screen local edits through affected fanout, including sibling paths.
 //! Fully analyze every candidate that could replace the incumbent.
+mod group;
 use super::{cover::error, CutMatcher};
 use crate::aig::Cut;
 use ir::{BitId, Instance, IrError, MappedNetlist, NodeId};
@@ -340,6 +341,26 @@ struct Search<'a> {
 }
 
 impl Search<'_> {
+    fn cones<'a>(
+        &self,
+        root: &Instance,
+        net: &'a MappedNetlist,
+        report: &TimingReport,
+        indices: &BTreeMap<ir::InstanceId, usize>,
+    ) -> Vec<Option<(&'a Instance, BitId)>> {
+        let mut cones = vec![None];
+        for pin in &self.lib.cell(&root.cell).unwrap().input_pins {
+            let id = root.pins[pin];
+            let node = &report.graph.nodes[&id];
+            if node.sinks.len() == 1 && node.outputs.is_empty() {
+                if let Driver::Logic { instance, .. } = node.driver {
+                    cones.push(Some((&net.module.instances[indices[&instance]], id)));
+                }
+            }
+        }
+        cones
+    }
+
     fn within_limits(&self, net: &MappedNetlist, report: &TimingReport) -> Result<bool, IrError> {
         if self
             .goal
@@ -402,16 +423,7 @@ impl Search<'_> {
                 if !visited.insert(instance) {
                     continue;
                 }
-                let mut cones = vec![None];
-                for pin in &lib.cell(&root.cell).unwrap().input_pins {
-                    let id = root.pins[pin];
-                    let node = &report.graph.nodes[&id];
-                    if node.sinks.len() == 1 && node.outputs.is_empty() {
-                        if let Driver::Logic { instance, .. } = node.driver {
-                            cones.push(Some((&current.module.instances[indices[&instance]], id)));
-                        }
-                    }
-                }
+                let cones = self.cones(root, &current, &report, &indices);
                 for child in cones {
                     // The cover proof expands gates in producer-first order.
                     // Move only leaves already available before the producer.
@@ -541,6 +553,9 @@ impl Search<'_> {
                 }
                 break;
             }
+        }
+        if recover && stats.truncated && report.endpoints[0].slack_ns >= 0. {
+            self.recover_groups(net, &mut report, &mut stats)?;
         }
         Ok(stats)
     }

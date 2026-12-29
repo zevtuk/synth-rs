@@ -605,8 +605,8 @@ for comparison, so callers must check the returned cover against hard
 limits. With `meet_only`, a feasible baseline skips timing repair and
 the cheapest closing move wins when several moves meet setup.
 
-`TimingGoal::recover_area` enables a second phase with its own 128-trial
-budget. It scans all combinational gates for cheaper single-output
+`TimingGoal::recover_area` enables a second phase with an initial budget of
+128 single-edit trials. It scans all combinational gates for cheaper single-output
 replacements, including pin permutations and merges with private
 producers. It ranks legal trials by total area, then by slack. Each
 accepted move must strictly reduce area. For each endpoint and pair
@@ -614,7 +614,18 @@ of launch and capture phases, the new slack must be at least the
 smaller of zero and its previous slack. Thus no new violation can hide
 behind a different critical path. When a merge prevents a return to
 a cheaper feasible starting cover, that original cover remains available.
+
+If the single-edit budget truncates a scan and setup is met, the mapper
+visits gates in topological order and collects at most 128 disjoint edits.
+It picks the largest local saving per root, resolving ties by match order.
+Each group gets full timing analysis against the latest accepted cover.
+On failure the mapper tries each half separately, up to five splits along
+any branch (63 group trials at most). Groups must satisfy the same slack,
+area and depth checks. This bounded search can miss legal substitutions.
+
 The CLI reports recovery trials, changes and before/after area separately.
+A group counts as one trial and each committed substitution as one change.
+Truncation still records that the single-edit scan hit its budget.
 Timing search totals include both phases.
 
 Under either objective the final cover is checked against the AIG and the

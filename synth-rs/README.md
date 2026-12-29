@@ -274,7 +274,10 @@ and at least one timed endpoint. Area and depth objectives try to repair
 violations and stop timing repair once setup is met. When several moves
 close timing in the same round they favor lower area. The default area
 objective then runs [area recovery](benchmarks/TIMING_MAP.md#timing-aware-area-recovery)
-on each architecture before selection. The slack objective searches
+on each architecture before selection. When the initial search runs out of
+trials on a timing-clean cover, [grouped recovery](benchmarks/GROUP_RECOVERY.md)
+tries cheaper substitutions together and splits unsuccessful groups.
+The slack objective searches
 even after setup is met. The selector excludes negative worst
 setup slack before ranking. Use `-objective slack` with `-sdc` to maximize
 worst setup slack, breaking ties by area and depth. The winner retains
