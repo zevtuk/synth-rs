@@ -13,8 +13,10 @@ pub struct Times {
     pub arrival_ns: Option<f64>,
     pub required_ns: Option<f64>,
     pub slack_ns: Option<f64>,
-    /// Index in the logic driver's fanin. Parallel arcs can share a net.
-    predecessor: Option<usize>,
+    /// Fanin index and input polarity for each output polarity.
+    predecessor: [Option<(usize, usize)>; 2],
+    arrivals: [Option<f64>; 2],
+    deadlines: [Option<f64>; 2],
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -35,6 +37,7 @@ pub struct PathStep {
     pub delay_ns: f64,
     pub arrival_ns: f64,
     pub load_pf: f64,
+    pub slew_ns: Option<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -78,7 +81,15 @@ fn window(c: &Clock, launch: Edge, capture: Edge) -> f64 {
 }
 
 impl Times {
+    fn worst_edge(&self) -> usize {
+        usize::from(self.arrivals[1] > self.arrivals[0])
+    }
+    fn constrain_edge(&mut self, edge: usize, deadline: f64) {
+        self.deadlines[edge] = Some(self.deadlines[edge].map_or(deadline, |old| old.min(deadline)));
+    }
     fn constrain(&mut self, deadline: f64) {
+        self.constrain_edge(0, deadline);
+        self.constrain_edge(1, deadline);
         self.required_ns = Some(self.required_ns.map_or(deadline, |old| old.min(deadline)));
     }
 }
@@ -107,11 +118,18 @@ impl TimingReport {
             &self.falling
         };
         let mut id = p.bit;
+        let mut edge = times[&id].worst_edge();
         let mut path = vec![];
         loop {
             let node = &self.graph.nodes[&id];
             let t = &times[&id];
-            let arrival_ns = t.arrival_ns?;
+            let arrival_ns = t.arrivals[edge]?;
+            let load_pf = if node.slews_ns[edge].is_some() {
+                node.edge_load_pf[edge]
+            } else {
+                node.load_pf
+            };
+            let slew_ns = node.slews_ns[edge];
             let (name, delay_ns, previous) = match &node.driver {
                 Driver::Input(port) => (label(port), arrival_ns, None),
                 Driver::Launch { instance, pin, .. } => {
@@ -122,13 +140,16 @@ impl TimingReport {
                     pin,
                     fanin,
                 } => {
-                    let arc = &fanin[t.predecessor?];
+                    let (index, input) = t.predecessor[edge]?;
+                    let arc = &fanin[index];
+                    let delay = arc.delays[edge][input]?;
+                    edge = input;
                     (
                         format!(
                             "_u{}.{} -> _u{}.{pin}",
                             instance.0, arc.input_pin, instance.0
                         ),
-                        arc.delay_ns,
+                        delay,
                         Some(arc.from),
                     )
                 }
@@ -138,7 +159,8 @@ impl TimingReport {
                 label: name,
                 delay_ns,
                 arrival_ns,
-                load_pf: node.load_pf,
+                load_pf,
+                slew_ns,
             });
             let Some(prev) = previous else { break };
             id = prev;
@@ -185,6 +207,8 @@ pub fn analyze_timing(
             }
             _ => {}
         }
+        r.arrivals = [r.arrival_ns; 2];
+        f.arrivals = [f.arrival_ns; 2];
         rising.insert(id, r);
         falling.insert(id, f);
     }
@@ -198,14 +222,20 @@ pub fn analyze_timing(
                 missing.entry(*id).or_insert(port);
             }
             for times in [&mut rising, &mut falling] {
-                if let Some(a) = times[&arc.from].arrival_ns {
-                    let candidate = finite(a + arc.delay_ns)?;
-                    let t = times.get_mut(id).unwrap();
-                    if t.arrival_ns.is_none_or(|old| candidate > old) {
-                        t.arrival_ns = Some(candidate);
-                        t.predecessor = Some(index);
+                let arrivals = times[&arc.from].arrivals;
+                let t = times.get_mut(id).unwrap();
+                for (input, arrival) in arrivals.into_iter().enumerate() {
+                    let Some(a) = arrival else { continue };
+                    for (output, delays) in arc.delays.iter().enumerate() {
+                        let Some(delay) = delays[input] else { continue };
+                        let candidate = finite(a + delay)?;
+                        if t.arrivals[output].is_none_or(|old| candidate > old) {
+                            t.arrivals[output] = Some(candidate);
+                            t.predecessor[output] = Some((index, input));
+                        }
                     }
                 }
+                t.arrival_ns = t.arrivals[t.worst_edge()];
             }
         }
     }
@@ -252,22 +282,31 @@ pub fn analyze_timing(
     }
     for times in [&mut rising, &mut falling] {
         for id in graph.combinational_order.iter().rev() {
-            let Some(deadline) = times[id].required_ns else {
-                continue;
-            };
+            let deadlines = times[id].deadlines;
             let Driver::Logic { fanin, .. } = &graph.nodes[id].driver else {
                 unreachable!()
             };
             for arc in fanin {
-                times
-                    .get_mut(&arc.from)
-                    .unwrap()
-                    .constrain(finite(deadline - arc.delay_ns)?);
+                for (output, deadline) in deadlines.into_iter().enumerate() {
+                    let Some(deadline) = deadline else { continue };
+                    for (input, delay) in arc.delays[output].iter().enumerate() {
+                        if let Some(delay) = delay {
+                            times
+                                .get_mut(&arc.from)
+                                .unwrap()
+                                .constrain_edge(input, finite(deadline - delay)?);
+                        }
+                    }
+                }
             }
         }
         for t in times.values_mut() {
-            if let (Some(a), Some(r)) = (t.arrival_ns, t.required_ns) {
-                t.slack_ns = Some(finite(r - a)?);
+            t.required_ns = t.deadlines.into_iter().flatten().reduce(f64::min);
+            for (arrival, deadline) in t.arrivals.into_iter().zip(t.deadlines) {
+                if let (Some(a), Some(r)) = (arrival, deadline) {
+                    let slack = finite(r - a)?;
+                    t.slack_ns = Some(t.slack_ns.map_or(slack, |old| old.min(slack)));
+                }
             }
         }
     }

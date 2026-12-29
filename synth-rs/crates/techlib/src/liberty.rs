@@ -30,6 +30,7 @@ struct Group<'a> {
     name: &'a str,
     inverse: Option<&'a str>,
     attrs: BTreeMap<&'a str, (usize, &'a str)>,
+    rows: Vec<&'a str>,
     children: Vec<Group<'a>>,
 }
 
@@ -144,6 +145,7 @@ impl<'a> Parser<'a> {
             inverse,
             attrs: BTreeMap::new(),
             children: vec![],
+            rows: vec![],
         };
         while !self.take('}')? {
             let at = self.pos;
@@ -152,7 +154,11 @@ impl<'a> Parser<'a> {
                 ("library", "cell" | "lu_table_template")
                 | ("cell", "pg_pin" | "pin" | "ff")
                 | ("pin", "timing")
-                | ("timing", "cell_rise" | "cell_fall" | "rise_constraint" | "fall_constraint") => {
+                | (
+                    "timing",
+                    "cell_rise" | "cell_fall" | "rise_transition" | "fall_transition"
+                    | "rise_constraint" | "fall_constraint",
+                ) => {
                     g.children.push(self.group(key, at)?);
                     continue;
                 }
@@ -169,19 +175,42 @@ impl<'a> Parser<'a> {
                     self.expect(')')?;
                     unit
                 }
-                ("lu_table_template", "index_1")
-                | ("cell_rise" | "cell_fall" | "rise_constraint" | "fall_constraint", "values") => {
+                ("lu_table_template", "index_1" | "index_2")
+                | (
+                    "cell_rise" | "cell_fall" | "rise_transition" | "fall_transition"
+                    | "rise_constraint" | "fall_constraint",
+                    "values" | "index_1" | "index_2",
+                ) => {
                     self.expect('(')?;
                     let list = self.quoted()?;
+                    if key == "values" {
+                        g.rows.push(list);
+                        while self.take(',')? {
+                            if self.take('\\')? {
+                                if self.rest().starts_with("\r\n") {
+                                    self.pos += 2;
+                                } else if self.rest().starts_with('\n') {
+                                    self.pos += 1;
+                                } else {
+                                    return Err(error("expected continued table row"));
+                                }
+                            }
+                            g.rows.push(self.quoted()?);
+                        }
+                    }
                     self.expect(')')?;
                     list
                 }
                 ("library", "revision" | "time_unit" | "delay_model")
-                | ("lu_table_template", "variable_1")
-                | ("timing", "related_pin" | "timing_type")
+                | ("lu_table_template", "variable_1" | "variable_2")
+                | ("timing", "related_pin" | "timing_type" | "timing_sense")
                 | ("cell", "area")
                 | ("pg_pin", "pg_type")
-                | ("pin", "direction" | "function" | "clock" | "capacitance")
+                | (
+                    "pin",
+                    "direction" | "function" | "clock" | "capacitance" | "rise_capacitance"
+                    | "fall_capacitance",
+                )
                 | ("ff", "clocked_on" | "next_state" | "clear" | "preset") => {
                     self.expect(':')?;
                     match key {
@@ -259,15 +288,30 @@ impl<'a> Parser<'a> {
                     }
                 }
                 "pin" => {
+                    let edge_caps = (p.attr("rise_capacitance"), p.attr("fall_capacitance"));
                     if let (Some(t), Some(model)) = (tables, &mut cell.timing) {
                         if let Some(v) = p.attr("capacitance") {
-                            model.capacitance_pf.insert(p.name.into(), number(v)?);
+                            model
+                                .capacitance_pf
+                                .insert(p.name.into(), number(v)? * t.pf);
+                        }
+                        match edge_caps {
+                            (Some(r), Some(f)) => {
+                                model
+                                    .edge_capacitance_pf
+                                    .insert(p.name.into(), [number(r)? * t.pf, number(f)? * t.pf]);
+                            }
+                            (None, None) => (),
+                            _ => return Err(error("expected rise and fall capacitances")),
                         }
                         for group in &p.children {
                             self.pos = group.pos;
                             model.arcs.push(t.arc(group, p.name, &mut self.pos)?);
                         }
-                    } else if p.attr("capacitance").is_some() || !p.children.is_empty() {
+                    } else if edge_caps != (None, None)
+                        || p.attr("capacitance").is_some()
+                        || !p.children.is_empty()
+                    {
                         return Err(error("timing requires delay_model and explicit units"));
                     }
                     match p.required("direction")? {
@@ -375,68 +419,146 @@ fn numbers(s: &str) -> Result<Vec<f64>, LibError> {
 /// Collect named axes before resolving references, independent of source order.
 #[derive(Default)]
 struct Tables<'a> {
-    loads: BTreeMap<&'a str, Vec<f64>>,
+    axes: BTreeMap<&'a str, Template>,
+    pf: f64,
+}
+
+struct Template {
+    first: Vec<f64>,
+    second: Option<Vec<f64>>,
+    load_first: bool,
+}
+
+fn axis(g: &Group, name: &str, scale: f64) -> Result<Vec<f64>, LibError> {
+    let mut values = numbers(g.required(name)?)?;
+    for x in &mut values {
+        *x *= scale;
+    }
+    if !timing::axis_valid(&values) {
+        return Err(error("expected strictly increasing timing axis"));
+    }
+    Ok(values)
 }
 
 impl<'a> Tables<'a> {
     fn parse(root: &Group<'a>, pos: &mut usize) -> Result<Option<Self>, LibError> {
-        let mut tables = Self::default();
-        for g in root
+        let mut templates = root
             .children
             .iter()
             .filter(|g| g.kind == "lu_table_template")
-        {
-            *pos = g.pos;
-            if g.name == "scalar" || g.required("variable_1")? != "total_output_net_capacitance" {
-                return Err(error("expected named output load template"));
-            }
-            let axis = numbers(g.required("index_1")?)?;
-            if axis.len() < 2 || axis.windows(2).any(|p| p[0] >= p[1]) {
-                return Err(error(
-                    "expected strictly increasing load axis with at least two points",
-                ));
-            }
-            if tables.loads.insert(g.name, axis).is_some() {
-                return Err(error("duplicate load template"));
-            }
-        }
-        if tables.loads.is_empty() && root.attrs.keys().all(|&k| k == "revision") {
+            .peekable();
+        if templates.peek().is_none() && root.attrs.keys().all(|&k| k == "revision") {
             return Ok(None);
         }
-        for (key, expected) in [
-            ("time_unit", "1ns"),
-            ("capacitive_load_unit", "pf"),
-            ("delay_model", "table_lookup"),
-        ] {
+        for (key, expected) in [("time_unit", "1ns"), ("delay_model", "table_lookup")] {
             *pos = root.attrs.get(key).map_or(root.pos, |v| v.0);
             if root.required(key)? != expected {
                 return Err(error(format!("expected {key} {expected}")));
             }
         }
-        Ok(Some(tables))
+        let pf = match root.required("capacitive_load_unit")? {
+            "pf" => 1.,
+            "ff" => 0.001,
+            _ => return Err(error("expected pf or ff capacitance unit")),
+        };
+        let mut axes = BTreeMap::new();
+        for g in templates {
+            *pos = g.pos;
+            let (load_first, two) = match (g.required("variable_1")?, g.attr("variable_2")) {
+                ("total_output_net_capacitance", None) => (true, false),
+                ("input_net_transition", Some("total_output_net_capacitance")) => (false, true),
+                ("total_output_net_capacitance", Some("input_net_transition")) => (true, true),
+                _ => return Err(error("unsupported timing axes")),
+            };
+            if !two && g.attr("index_2").is_some() {
+                return Err(error("unexpected second axis"));
+            }
+            let first = axis(g, "index_1", if load_first { pf } else { 1. })?;
+            let second = two
+                .then(|| axis(g, "index_2", if load_first { 1. } else { pf }))
+                .transpose()?;
+            if g.name == "scalar"
+                || axes
+                    .insert(
+                        g.name,
+                        Template {
+                            first,
+                            second,
+                            load_first,
+                        },
+                    )
+                    .is_some()
+            {
+                return Err(error("invalid or duplicate timing template"));
+            }
+        }
+        Ok(Some(Self { axes, pf }))
     }
 
     fn delay(&self, g: &Group) -> Result<Delay, LibError> {
-        let values = numbers(g.required("values")?)?;
+        g.required("values")?;
+        let mut rows = g
+            .rows
+            .iter()
+            .map(|s| {
+                s.split(',')
+                    .map(|v| {
+                        v.trim()
+                            .parse::<f64>()
+                            .map_err(|_| error("invalid timing sample"))
+                    })
+                    .collect::<Result<Vec<_>, _>>()
+            })
+            .collect::<Result<Vec<_>, _>>()?;
         if g.name == "scalar" {
-            let [v] = values[..] else {
+            if rows.len() != 1 || rows[0].len() != 1 || g.attrs.len() != 1 {
                 return Err(error("expected one scalar timing value"));
-            };
-            return Ok(Delay::Scalar(v));
+            }
+            return Ok(Delay::Scalar(rows[0][0]));
         }
-        let axis = self
-            .loads
+        let t = self
+            .axes
             .get(g.name)
-            .ok_or_else(|| error(format!("unknown load template {}", g.name)))?;
-        if axis.len() != values.len() {
-            return Err(error("timing table size differs from load axis"));
+            .ok_or_else(|| error(format!("unknown timing template {}", g.name)))?;
+        let resolve = |key, base: &Vec<f64>, load| {
+            if g.attr(key).is_some() {
+                axis(g, key, if load { self.pf } else { 1. })
+            } else {
+                Ok(base.clone())
+            }
+        };
+        let first = resolve("index_1", &t.first, t.load_first)?;
+        let Some(second) = &t.second else {
+            if rows.len() != 1 || rows[0].len() != first.len() || g.attr("index_2").is_some() {
+                return Err(error("invalid load table size"));
+            }
+            return Ok(Delay::Load(first.into_iter().zip(rows.remove(0)).collect()));
+        };
+        let second = resolve("index_2", second, !t.load_first)?;
+        if rows.len() != first.len() || rows.iter().any(|r| r.len() != second.len()) {
+            return Err(error("timing matrix dimensions disagree with axes"));
         }
-        Ok(Delay::Load(axis.iter().copied().zip(values).collect()))
+        if t.load_first {
+            let transposed = (0..second.len())
+                .map(|j| rows.iter().map(|r| r[j]).collect())
+                .collect();
+            Ok(Delay::Surface {
+                slew_ns: second,
+                load_pf: first,
+                rows: transposed,
+            })
+        } else {
+            Ok(Delay::Surface {
+                slew_ns: first,
+                load_pf: second,
+                rows,
+            })
+        }
     }
 
     fn arc(&self, g: &Group, pin: &str, pos: &mut usize) -> Result<TimingArc, LibError> {
         let related_pin = g.required("related_pin")?;
-        let kind = match g.required("timing_type")? {
+        let kind = match g.attr("timing_type").unwrap_or("combinational") {
             "combinational" => ArcKind::Combinational,
             "rising_edge" => ArcKind::ClockToQ(Edge::Posedge),
             "falling_edge" => ArcKind::ClockToQ(Edge::Negedge),
@@ -449,8 +571,15 @@ impl<'a> Tables<'a> {
         } else {
             ("cell_rise", "cell_fall")
         };
-        if g.children.len() != 2 {
-            return Err(error("expected exactly two timing tables"));
+        let sense = match g.attr("timing_sense") {
+            None => None,
+            Some("positive_unate") => Some(Sense::Positive),
+            Some("negative_unate") => Some(Sense::Negative),
+            Some("non_unate") => Some(Sense::NonUnate),
+            _ => return Err(error("unsupported timing_sense")),
+        };
+        if !matches!(g.children.len(), 2 | 4) {
+            return Err(error("expected paired timing tables"));
         }
         let mut table = |key| {
             let t = g
@@ -467,6 +596,12 @@ impl<'a> Tables<'a> {
             kind,
             rise: table(rise)?,
             fall: table(fall)?,
+            sense,
+            transitions: if g.children.len() == 4 {
+                Some([table("rise_transition")?, table("fall_transition")?])
+            } else {
+                None
+            },
         })
     }
 }

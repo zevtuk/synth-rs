@@ -1,0 +1,43 @@
+/* Synthetic values for hand-checking interpolation and inversion. */
+library (nldm) {
+  delay_model : table_lookup;
+  time_unit : "1ns";
+  capacitive_load_unit (1, ff);
+  lu_table_template (grid) {
+    variable_1 : input_net_transition;
+    variable_2 : total_output_net_capacitance;
+    index_1 ("0, 0.1");
+    index_2 ("0, 10");
+  }
+  lu_table_template (reverse) {
+    variable_1 : total_output_net_capacitance;
+    variable_2 : input_net_transition;
+    index_1 ("0, 10");
+    index_2 ("0, 0.1");
+  }
+  cell (INV) {
+    area : 1;
+    pin (A) {
+      direction : input;
+      capacitance : 5;
+      rise_capacitance : 5;
+      fall_capacitance : 2;
+    }
+    pin (Y) {
+      direction : output;
+      function : "!A";
+      timing () {
+        related_pin : "A";
+        timing_sense : negative_unate;
+        cell_rise (grid) {
+          index_2 ("0, 5, 10");
+          values ("0.10, 0.15, 0.20", \
+                  "0.20, 0.25, 0.30");
+        }
+        cell_fall (reverse) { values ("-0.01, 0.01", "0.09, 0.11"); }
+        rise_transition (grid) { values ("0.08, 0.08", "0.08, 0.08"); }
+        fall_transition (grid) { values ("0.02, 0.02", "0.02, 0.02"); }
+      }
+    }
+  }
+}

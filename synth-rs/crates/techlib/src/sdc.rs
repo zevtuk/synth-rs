@@ -15,6 +15,7 @@ pub struct Clock {
 #[derive(Clone, Debug, PartialEq)]
 pub struct TimingConstraints {
     pub clock: Clock,
+    pub input_transitions_ns: BTreeMap<String, f64>,
     pub input_delays_ns: BTreeMap<String, f64>,
     pub output_delays_ns: BTreeMap<String, f64>,
     pub loads_pf: BTreeMap<String, f64>,
@@ -63,6 +64,12 @@ impl TimingConstraints {
     /// Recheck even hand-built constraints and resolve the clock against this mapping.
     pub fn validate(&self, net: &MappedNetlist) -> Result<BitId, IrError> {
         let clock = self.clock.validate(net)?;
+        for (name, &v) in &self.input_transitions_ns {
+            port(net, name, Direction::Input)?;
+            if !v.is_finite() || v < 0. {
+                return Err(invalid("invalid input transition"));
+            }
+        }
         for (dir, values) in [
             (Direction::Input, &self.input_delays_ns),
             (Direction::Output, &self.output_delays_ns),
@@ -169,6 +176,7 @@ fn clock(args: &[&str], target: &str) -> Result<Clock, IrError> {
 #[derive(Default)]
 struct Parser {
     clock: Option<Clock>,
+    transitions: BTreeMap<String, f64>,
     inputs: BTreeMap<String, f64>,
     outputs: BTreeMap<String, f64>,
     loads: BTreeMap<String, f64>,
@@ -215,6 +223,13 @@ impl Parser {
                     &mut self.outputs
                 };
                 (map, value(delay)?)
+            }
+            "set_input_transition" => {
+                let [slew] = args else {
+                    return Err(invalid("expected set_input_transition time port"));
+                };
+                port(net, target, Direction::Input)?;
+                (&mut self.transitions, value(slew)?)
             }
             "set_load" => {
                 let [load] = args else {
@@ -273,6 +288,7 @@ pub fn parse_sdc(
             });
             e
         })?,
+        input_transitions_ns: p.transitions,
         input_delays_ns: p.inputs,
         output_delays_ns: p.outputs,
         loads_pf: p.loads,

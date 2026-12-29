@@ -314,6 +314,10 @@ vvp -N build/controls.vvp
 
 ## Pre-layout setup timing and area
 
+Native combinational timing supports [two-axis Liberty tables](examples/techlib/nldm.lib)
+with input slew and output load. See the [OpenSTA comparison](benchmarks/NLDM.md)
+for supported cells, model assumptions and reproduction instructions.
+
 Run the [three-input example](examples/timing_remap.sv) with the
 [synthetic library](examples/techlib/timed.lib) and
 [0.30 ns clock](examples/timing_remap.sdc) from the workspace.

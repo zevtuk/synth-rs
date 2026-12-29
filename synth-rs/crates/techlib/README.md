@@ -50,9 +50,10 @@ capacitive_load_unit (1, pf);
 ```
 
 Every input, including clock and reset, requires a finite nonnegative
-`capacitance` in pF. Outputs cannot declare capacitance. Each `timing ()`
-group requires a quoted `related_pin`, an explicit `timing_type` and
-exactly one pair of tables.
+`capacitance` in the declared unit (pf or ff). Optional paired
+`rise_capacitance` and `fall_capacitance` refine directional loads.
+Outputs cannot declare capacitance. Each `timing ()` group requires
+a quoted `related_pin`. Omitted `timing_type` defaults to combinational.
 
 | Enclosing pin | Related pin | Timing type | Table pair |
 |---|---|---|---|
@@ -60,13 +61,21 @@ exactly one pair of tables.
 | FF state output | Clock | `rising_edge` or `falling_edge` | `cell_rise`, `cell_fall` |
 | FF data, enable or synchronous reset | Clock | `setup_rising` or `setup_falling` | `rise_constraint`, `fall_constraint` |
 
-Each table takes a template name and one quoted, comma-separated list
-of finite nonnegative ns values. Use `scalar` for one value, required
-for setup. Delay tables can instead name a library-level template
-defined anywhere in the file. The only axis is total output capacitance.
-Use at least two strictly increasing nonnegative loads and one delay per
-load. Table overrides, slew axes, conditional arcs, hold and other
-timing types are rejected.
+Scalar and load-only tables use one quoted list of finite nonnegative
+ns values. Setup requires a scalar. Load curves require at least two
+strictly increasing nonnegative samples. Conditional arcs and hold
+checks remain unsupported.
+
+[Two-dimensional NLDM tables](../../examples/techlib/nldm.lib) pair
+`input_net_transition` and `total_output_net_capacitance` in either
+order. Each axis requires at least two finite, increasing nonnegative
+coordinates. Tables can override template indices. Each quoted row
+corresponds to one index_1 value. Use `arc.rise.at_slew(ns, pf)?`
+for bilinear interpolation. Signed propagation samples are legal.
+Combinational 2D arcs require paired `rise_transition` and
+`fall_transition` tables with nonnegative samples. Supply
+`set_input_transition` at primary inputs. Missing upstream slew
+(including a scalar FF launch) and extrapolation fail analysis.
 
 ```liberty
 lu_table_template (load3) {
@@ -98,6 +107,7 @@ semicolons. A hash starts a comment through the end of the line.
 ```text
 create_clock [-name NAME] -period NS [-waveform {RISE FALL}] PORT
 set_input_delay -clock CLOCK NS PORT
+set_input_transition NS PORT
 set_output_delay -clock CLOCK NS PORT
 set_load PF PORT
 ```
@@ -133,8 +143,12 @@ set_load PF PORT
 `techlib::analyze_timing(&net, &lib, &constraints)?` builds a fresh
 validated graph and returns a [TimingReport](src/sta.rs). Times are
 relative to the launch edge. The `rising` and `falling` maps use
-`BitId` keys and represent launch clock edges. Library output rise
-and fall transitions have already been combined by maximum delay.
+`BitId` keys and represent launch clock edges. Within each phase, arcs with transition tables track rise and fall
+arrivals and required times separately. The Boolean function determines
+which edges can propagate. An explicit `timing_sense` must agree.
+Each net uses the largest slew per direction across its fanin, which can
+come from a different path than the latest arrival. Scalar and load-only
+arcs without transition tables retain their worst-delay approximation.
 
 `endpoints` contains the worst timed arrival per capture endpoint
 and launch edge sorted by ascending slack. `path(i)` reconstructs

@@ -28,6 +28,13 @@ pub(super) fn annotate(output: &mut String, sdc: &techlib::TimingConstraints) {
             .unwrap();
         }
     }
+    for (port, slew) in &sdc.input_transitions_ns {
+        writeln!(
+            output,
+            "// SDC set_input_transition {slew} [get_ports {port}]"
+        )
+        .unwrap();
+    }
     for (port, load) in &sdc.loads_pf {
         writeln!(output, "// SDC set_load {load} [get_ports {port}]").unwrap();
     }
@@ -97,6 +104,9 @@ fn print(report: &TimingReport, n: usize) {
                 "  {} bit {} load {:.6} delay {:.6} arrival {:.6}",
                 step.label, step.bit.0, step.load_pf, step.delay_ns, step.arrival_ns
             );
+            if let Some(slew) = step.slew_ns {
+                println!("    transition {slew:.9} ns");
+            }
         }
     }
     println!("setup: {} worst slack {} ns timed checks {} unconstrained diagnostics {} constant endpoints {}",

@@ -1771,6 +1771,7 @@ FfModel {
 ```text
 TimingModel {
   capacitance_pf: map<input_pin, f64>,
+  edge_capacitance_pf: map<input_pin, [rise_pf, fall_pf]>,
   arcs: [TimingArc]
 }
 TimingArc {
@@ -1778,9 +1779,11 @@ TimingArc {
   pin: string,
   kind: Combinational | ClockToQ(edge) | Setup(edge),
   rise: Delay,
-  fall: Delay
+  fall: Delay,
+  transitions?: [Delay, Delay],
+  sense?: Positive | Negative | NonUnate
 }
-Delay = Scalar(ns) | Load([(pF, ns)])
+Delay = Scalar(ns) | Load([(pF, ns)]) | Surface([ns], [pF], [[ns]])
 ```
 
 The optional field above is a library model, external to the serialized
@@ -1793,13 +1796,12 @@ Require clock-to-Q on the state output and setup on data, enable and
 synchronous reset, matching the clock edge. Async pins have capacitance
 only. Reject extra and duplicate arcs.
 
-All values MUST be finite and nonnegative. Setup uses scalar values.
-Each load table requires at least two strictly increasing pF coordinates.
-Use piecewise linear interpolation within each table, then take the
-maximum of rise and fall. Reject extrapolation. Missing timing during
-analysis is an error. The [Liberty subset](../../synth-rs/crates/techlib/README.md#liberty-timing-subset)
-uses explicit ns and pF units. The [M8 assumptions](M8.md) exclude slew,
-wire delays, hold checks and physical signoff.
+All values MUST be finite. Only 2D propagation delays may be negative.
+Setup uses scalar values. Each axis requires at least two strictly
+increasing coordinates. Interpolate load curves linearly and surfaces
+bilinearly. Reject extrapolation and missing required slews.
+The [Liberty subset](../../synth-rs/crates/techlib/README.md#liberty-timing-subset)
+normalizes capacitance to pF and time to ns.
 
 ### 7.2 Mapped document structure
 
@@ -1875,6 +1877,7 @@ TimingConstraints {
   time_unit: "ns",
   capacitance_unit: "pF",
   clocks: [ { name: string, port: string, period: f64, waveform?: [f64, f64] } ],
+  input_transitions?: [ { port: string, slew: f64 } ],
   input_delays: [ { port: string, clock: string, delay: f64 } ],
   output_delays: [ { port: string, clock: string, delay: f64 } ],
   loads: [ { port: string, capacitance: f64 } ]
@@ -1889,6 +1892,7 @@ TimingConstraints {
   output port, associated with a declared clock name, delay finite and `>= 0`
   (baseline), optional min/max split is not in the baseline. If the same
   port/clock pair is specified more than once in an unsupported way, error.
+- `set_input_transition` takes one finite nonnegative slew in ns per input port for both polarities.
 - `set_load`: target is a top-level output port; capacitance finite `>= 0`.
 - Unsupported SDC commands (`set_false_path`, `set_multicycle_path`, generated
   clocks, min/max exceptions, design-rule constraints, etc.) MUST produce
@@ -1957,7 +1961,12 @@ arrival. A missing input delay MUST mark affected endpoints as
 unconstrained even when a parallel path has a known arrival.
 
 For each launch edge propagate maximum predecessor arrival plus arc
-delay. Capture on the first strictly later active edge. Like or
+delay. For combinational arcs with transition tables, propagate
+arrivals and deadlines separately by signal polarity using the function's
+unateness. Use maximum slew per polarity and directional pin loads where
+available. Compute slack per polarity before taking the minimum. Arcs
+without transition tables use the larger rise or fall delay.
+Capture on the first strictly later active edge. Like or
 coincident phases have one full period. With waveform [r, f] and
 period T, distinct rising-to-falling edges have f − r, and falling-to-rising
 edges have T − f + r. Subtract setup or output delay to obtain each
@@ -1970,7 +1979,7 @@ Report the worst path per endpoint and launch phase, sorted by slack.
 A known negative slack yields `VIOLATED`. Otherwise missing constraints
 on switching paths or no timed checks yield `INCOMPLETE`. Only remaining
 cases yield `MET`. The verdict applies to this pre-layout model only.
-Wire delay, wire capacitance, skew and uncertainty are zero. No slew,
+Wire delay, wire capacitance, skew and uncertainty are zero. No
 hold, recovery, removal, extraction or signoff is modeled.
 
 Remapping under constraints MUST repeat the SAT checks of §7.4 and

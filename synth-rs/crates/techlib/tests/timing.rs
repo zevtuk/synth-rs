@@ -124,7 +124,7 @@ fn both_edges_and_setup_on_synchronous_controls() {
 fn invalid_units_tables_arcs_and_controls_fail_closed() {
     for (from, to) in [
         ("1ns", "1ps"),
-        ("1, pf", "1, ff"),
+        ("1, pf", "1, uf"),
         ("1, pf", "2, pf"),
         ("table_lookup", "generic_cmos"),
         ("time_unit : \"1ns\";", ""),

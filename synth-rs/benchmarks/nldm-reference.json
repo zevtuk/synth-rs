@@ -1,0 +1,249 @@
+{
+  "library": "8d540a4d4cf6d09d27c87ad067857a9c0c2eeb023ab7a56e058cd3113db4e9b1",
+  "sta": "2.0.17",
+  "rows": [
+    {
+      "design": "inv",
+      "slew_ns": 0.02,
+      "load_ff": 2,
+      "native_ns": 0.018356,
+      "default_wire_ns": 0.019240106,
+      "opensta_ns": 0.018355995,
+      "difference_ps": 5e-06
+    },
+    {
+      "design": "inv",
+      "slew_ns": 0.02,
+      "load_ff": 5,
+      "native_ns": 0.026376,
+      "default_wire_ns": 0.027138948,
+      "opensta_ns": 0.026376156,
+      "difference_ps": -0.000156
+    },
+    {
+      "design": "inv",
+      "slew_ns": 0.02,
+      "load_ff": 15,
+      "native_ns": 0.050487,
+      "default_wire_ns": 0.051210254,
+      "opensta_ns": 0.05048719,
+      "difference_ps": -0.00019
+    },
+    {
+      "design": "inv",
+      "slew_ns": 0.05,
+      "load_ff": 2,
+      "native_ns": 0.026957,
+      "default_wire_ns": 0.02826081,
+      "opensta_ns": 0.026956964,
+      "difference_ps": 3.6e-05
+    },
+    {
+      "design": "inv",
+      "slew_ns": 0.05,
+      "load_ff": 5,
+      "native_ns": 0.038473,
+      "default_wire_ns": 0.039510518,
+      "opensta_ns": 0.038473133,
+      "difference_ps": -0.000133
+    },
+    {
+      "design": "inv",
+      "slew_ns": 0.05,
+      "load_ff": 15,
+      "native_ns": 0.066345,
+      "default_wire_ns": 0.067102574,
+      "opensta_ns": 0.066345446,
+      "difference_ps": -0.000446
+    },
+    {
+      "design": "inv",
+      "slew_ns": 0.1,
+      "load_ff": 2,
+      "native_ns": 0.037395,
+      "default_wire_ns": 0.039067645,
+      "opensta_ns": 0.037395436,
+      "difference_ps": -0.000436
+    },
+    {
+      "design": "inv",
+      "slew_ns": 0.1,
+      "load_ff": 5,
+      "native_ns": 0.052315,
+      "default_wire_ns": 0.053683814,
+      "opensta_ns": 0.052314505,
+      "difference_ps": 0.000495
+    },
+    {
+      "design": "inv",
+      "slew_ns": 0.1,
+      "load_ff": 15,
+      "native_ns": 0.089316,
+      "default_wire_ns": 0.0902614,
+      "opensta_ns": 0.089315809,
+      "difference_ps": 0.000191
+    },
+    {
+      "design": "nand",
+      "slew_ns": 0.02,
+      "load_ff": 2,
+      "native_ns": 0.022867,
+      "default_wire_ns": 0.023654826,
+      "opensta_ns": 0.022866594,
+      "difference_ps": 0.000406
+    },
+    {
+      "design": "nand",
+      "slew_ns": 0.02,
+      "load_ff": 5,
+      "native_ns": 0.030315,
+      "default_wire_ns": 0.031078901,
+      "opensta_ns": 0.030315081,
+      "difference_ps": -8.1e-05
+    },
+    {
+      "design": "nand",
+      "slew_ns": 0.02,
+      "load_ff": 15,
+      "native_ns": 0.054424,
+      "default_wire_ns": 0.055150375,
+      "opensta_ns": 0.054424357,
+      "difference_ps": -0.000357
+    },
+    {
+      "design": "nand",
+      "slew_ns": 0.05,
+      "load_ff": 2,
+      "native_ns": 0.033483,
+      "default_wire_ns": 0.034630015,
+      "opensta_ns": 0.033482675,
+      "difference_ps": 0.000325
+    },
+    {
+      "design": "nand",
+      "slew_ns": 0.05,
+      "load_ff": 5,
+      "native_ns": 0.043704,
+      "default_wire_ns": 0.044658292,
+      "opensta_ns": 0.043703798,
+      "difference_ps": 0.000202
+    },
+    {
+      "design": "nand",
+      "slew_ns": 0.05,
+      "load_ff": 15,
+      "native_ns": 0.070255,
+      "default_wire_ns": 0.070975572,
+      "opensta_ns": 0.070254691,
+      "difference_ps": 0.000309
+    },
+    {
+      "design": "nand",
+      "slew_ns": 0.1,
+      "load_ff": 2,
+      "native_ns": 0.04553,
+      "default_wire_ns": 0.047027268,
+      "opensta_ns": 0.045529906,
+      "difference_ps": 9.4e-05
+    },
+    {
+      "design": "nand",
+      "slew_ns": 0.1,
+      "load_ff": 5,
+      "native_ns": 0.059005,
+      "default_wire_ns": 0.060278382,
+      "opensta_ns": 0.059005205,
+      "difference_ps": -0.000205
+    },
+    {
+      "design": "nand",
+      "slew_ns": 0.1,
+      "load_ff": 15,
+      "native_ns": 0.093854,
+      "default_wire_ns": 0.094641544,
+      "opensta_ns": 0.093853533,
+      "difference_ps": 0.000467
+    },
+    {
+      "design": "chain",
+      "slew_ns": 0.02,
+      "load_ff": 2,
+      "native_ns": 0.036569,
+      "default_wire_ns": 0.038223457,
+      "opensta_ns": 0.036569167,
+      "difference_ps": -0.000167
+    },
+    {
+      "design": "chain",
+      "slew_ns": 0.02,
+      "load_ff": 5,
+      "native_ns": 0.043107,
+      "default_wire_ns": 0.04472883,
+      "opensta_ns": 0.043107394,
+      "difference_ps": -0.000394
+    },
+    {
+      "design": "chain",
+      "slew_ns": 0.02,
+      "load_ff": 15,
+      "native_ns": 0.064209,
+      "default_wire_ns": 0.065901458,
+      "opensta_ns": 0.064208739,
+      "difference_ps": 0.000261
+    },
+    {
+      "design": "chain",
+      "slew_ns": 0.05,
+      "load_ff": 2,
+      "native_ns": 0.048498,
+      "default_wire_ns": 0.050562225,
+      "opensta_ns": 0.048498005,
+      "difference_ps": -5e-06
+    },
+    {
+      "design": "chain",
+      "slew_ns": 0.05,
+      "load_ff": 5,
+      "native_ns": 0.055247,
+      "default_wire_ns": 0.057269819,
+      "opensta_ns": 0.05524651,
+      "difference_ps": 0.00049
+    },
+    {
+      "design": "chain",
+      "slew_ns": 0.05,
+      "load_ff": 15,
+      "native_ns": 0.076292,
+      "default_wire_ns": 0.078306541,
+      "opensta_ns": 0.076291658,
+      "difference_ps": 0.000342
+    },
+    {
+      "design": "chain",
+      "slew_ns": 0.1,
+      "load_ff": 2,
+      "native_ns": 0.061294,
+      "default_wire_ns": 0.063885577,
+      "opensta_ns": 0.061293915,
+      "difference_ps": 8.5e-05
+    },
+    {
+      "design": "chain",
+      "slew_ns": 0.1,
+      "load_ff": 5,
+      "native_ns": 0.068616,
+      "default_wire_ns": 0.071176209,
+      "opensta_ns": 0.068616331,
+      "difference_ps": -0.000331
+    },
+    {
+      "design": "chain",
+      "slew_ns": 0.1,
+      "load_ff": 15,
+      "native_ns": 0.090594,
+      "default_wire_ns": 0.0928955,
+      "opensta_ns": 0.090594135,
+      "difference_ps": -0.000135
+    }
+  ]
+}

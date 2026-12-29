@@ -838,3 +838,37 @@ fn auto_times_each_reduction_before_publication() {
     reject(&dir, cmd, "E_SDC");
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn auto_uses_characterized_input_transition() {
+    let dir = std::env::temp_dir().join(format!("synth-nldm-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(
+        dir.join("inv.lib"),
+        include_str!("../../../examples/techlib/nldm.lib"),
+    )
+    .unwrap();
+    fs::write(
+        dir.join("inv.sv"),
+        "module inv(input clk,a,output y); assign y=~a; endmodule",
+    )
+    .unwrap();
+    for (slew, arrival) in [("0.05", "0.200000"), ("0.09", "0.240000")] {
+        fs::write(dir.join("inv.sdc"),format!("create_clock -name v -period 1 clk\nset_input_delay -clock v 0 a\nset_input_transition {slew} a\nset_output_delay -clock v 0 y\nset_load 0.005 y\n")).unwrap();
+        let result=script(&dir,"read_liberty inv.lib; read_verilog inv.sv; synth_auto -sdc inv.sdc; report_timing 1; write_verilog gates.v");
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        let log = String::from_utf8(result.stdout).unwrap();
+        assert!(
+            log.contains(&format!("endpoint y[0] arrival {arrival}")),
+            "{log}"
+        );
+        assert!(log.contains("transition 0.080000000 ns"));
+        let gates = fs::read_to_string(dir.join("gates.v")).unwrap();
+        assert!(gates.contains(&format!("set_input_transition {slew} [get_ports a]")));
+    }
+    fs::remove_dir_all(dir).unwrap();
+}

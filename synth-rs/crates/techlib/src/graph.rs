@@ -25,6 +25,8 @@ pub struct LogicArc {
     pub from: BitId,
     pub input_pin: String,
     pub delay_ns: f64,
+    /// [output rise/fall][input rise/fall]. None denotes an impossible edge.
+    pub delays: [[Option<f64>; 2]; 2],
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -54,6 +56,10 @@ pub struct SetupCheck {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct TimingNode {
+    /// Total load for rising and falling transitions, respectively.
+    pub edge_load_pf: [f64; 2],
+    /// Worst output slew by polarity, independent of clock launch phase.
+    pub slews_ns: [Option<f64>; 2],
     pub driver: Driver,
     pub sinks: Vec<Sink>,
     pub outputs: Vec<PortBit>,
@@ -73,6 +79,8 @@ pub struct TimingGraph {
 
 #[derive(Default)]
 struct Net {
+    edge_load_pf: [f64; 2],
+    slews_ns: [Option<f64>; 2],
     driver: Option<Driver>,
     sinks: Vec<Sink>,
     outputs: Vec<PortBit>,
@@ -81,9 +89,12 @@ struct Net {
 }
 
 impl Net {
-    fn add_load(&mut self, id: BitId, pf: f64) -> Result<(), IrError> {
+    fn add_load(&mut self, id: BitId, pf: f64, edges: [f64; 2]) -> Result<(), IrError> {
         self.load_pf += pf;
-        if !self.load_pf.is_finite() {
+        for (load, cap) in self.edge_load_pf.iter_mut().zip(edges) {
+            *load += cap;
+        }
+        if !self.load_pf.is_finite() || self.edge_load_pf.iter().any(|x| !x.is_finite()) {
             return Err(error(format!("load overflow at bit {}", id.0)));
         }
         Ok(())
@@ -115,12 +126,14 @@ pub fn build_timing_graph(
                 load_pf: sdc.loads_pf.get(&port.name).copied(),
             };
             if input {
+                w.slews_ns = [sdc.input_transitions_ns.get(&port.name).copied(); 2];
                 w.driver = Some(Driver::Input(bit));
             } else {
                 if id == clock_bit {
                     return Err(sdc::invalid("clock cannot drive a data output"));
                 }
-                w.add_load(id, bit.load_pf.unwrap_or(0.))?;
+                let pf = bit.load_pf.unwrap_or(0.);
+                w.add_load(id, pf, [pf; 2])?;
                 w.outputs.push(bit);
             }
         }
@@ -147,7 +160,15 @@ pub fn build_timing_graph(
             }
             let w = wires.entry(id).or_default();
             let capacitance_pf = model.capacitance_pf[pin];
-            w.add_load(id, capacitance_pf)?;
+            w.add_load(
+                id,
+                capacitance_pf,
+                model
+                    .edge_capacitance_pf
+                    .get(pin)
+                    .copied()
+                    .unwrap_or([capacitance_pf; 2]),
+            )?;
             w.sinks.push(Sink {
                 instance: inst.id,
                 pin: pin.clone(),
@@ -158,6 +179,7 @@ pub fn build_timing_graph(
     }
 
     // Every downstream load is now known, including feedback and aliased ports.
+    let mut pending = BTreeMap::new();
     for (inst, cell, model) in timed {
         let instance = inst.id;
         for out in &cell.output_pins {
@@ -174,25 +196,21 @@ pub fn build_timing_graph(
             let w = wires
                 .get_mut(&inst.pins[&pin])
                 .expect("validated arc target");
-            let delay = arc.max_ns(w.load_pf).map_err(|mut e| {
-                e.message = format!(
-                    "instance {} {} {} to {}: {}",
-                    instance.0, cell.name, arc.related_pin, pin, e.message
-                );
-                e
-            })?;
             match arc.kind {
                 ArcKind::Combinational => {
-                    let Some(Driver::Logic { fanin, .. }) = &mut w.driver else {
-                        unreachable!("validated logic output")
-                    };
-                    fanin.push(LogicArc {
-                        from: inst.pins[&arc.related_pin],
-                        input_pin: arc.related_pin.clone(),
-                        delay_ns: delay,
-                    });
+                    pending
+                        .entry(inst.pins[&pin])
+                        .or_insert_with(Vec::new)
+                        .push((inst.pins[&arc.related_pin], cell, arc));
                 }
                 ArcKind::ClockToQ(edge) => {
+                    let delay = arc.max_ns(w.load_pf).map_err(|mut e| {
+                        e.message = format!(
+                            "instance {} {} {} to {}: {}",
+                            instance.0, cell.name, arc.related_pin, pin, e.message
+                        );
+                        e
+                    })?;
                     w.driver = Some(Driver::Launch {
                         instance,
                         pin,
@@ -204,9 +222,64 @@ pub fn build_timing_graph(
                     instance,
                     pin,
                     edge,
-                    setup_ns: delay,
+                    setup_ns: arc.max_ns(w.load_pf)?,
                 }),
             }
+        }
+    }
+    // Resolve cell delays only after all physical loads and upstream
+    // transition times are known, independent of instance declaration order.
+    for id in &stats.combinational_order {
+        for (from, cell, arc) in pending.remove(id).unwrap_or_default() {
+            let slews = wires[&from].slews_ns;
+            let w = wires.get_mut(id).unwrap();
+            let Some(Driver::Logic {
+                instance, fanin, ..
+            }) = &mut w.driver
+            else {
+                unreachable!()
+            };
+            let mut delays = [[None; 2]; 2];
+            let mut delay_ns = f64::NEG_INFINITY;
+            if let Some(transitions) = &arc.transitions {
+                let sense = cell.sense(arc);
+                for (input, slew) in slews.into_iter().enumerate() {
+                    let slew = slew.ok_or_else(|| {
+                        error(format!(
+                            "missing input transition at {}.{}",
+                            cell.name, arc.related_pin
+                        ))
+                    })?;
+                    for output in 0..2 {
+                        if (sense == crate::Sense::Positive && input != output)
+                            || (sense == crate::Sense::Negative && input == output)
+                        {
+                            continue;
+                        }
+                        let delay =
+                            [&arc.rise, &arc.fall][output].at_slew(slew, w.edge_load_pf[output])?;
+                        delays[output][input] = Some(delay);
+                        delay_ns = delay_ns.max(delay);
+                        let next = transitions[output].at_slew(slew, w.edge_load_pf[output])?;
+                        w.slews_ns[output] = Some(w.slews_ns[output].unwrap_or(0.).max(next));
+                    }
+                }
+            } else {
+                delay_ns = arc.max_ns(w.load_pf).map_err(|mut e| {
+                    e.message = format!(
+                        "instance {} {} {} to {}: {}",
+                        instance.0, cell.name, arc.related_pin, arc.pin, e.message
+                    );
+                    e
+                })?;
+                delays = [[Some(delay_ns); 2]; 2];
+            }
+            fanin.push(LogicArc {
+                from,
+                input_pin: arc.related_pin.clone(),
+                delay_ns,
+                delays,
+            });
         }
     }
     let nodes = wires
@@ -215,6 +288,8 @@ pub fn build_timing_graph(
             (
                 id,
                 TimingNode {
+                    edge_load_pf: w.edge_load_pf,
+                    slews_ns: w.slews_ns,
                     driver: w.driver.expect("validated driver"),
                     sinks: w.sinks,
                     outputs: w.outputs,

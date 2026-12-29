@@ -10,7 +10,7 @@ pub mod sta;
 mod timing;
 pub use mapped::{validate_mapped, MappedStats};
 pub use sta::{analyze_timing, TimingReport};
-pub use timing::{ArcKind, Delay, TimingArc, TimingModel};
+pub use timing::{ArcKind, Delay, Sense, TimingArc, TimingModel};
 
 pub use ir::{Edge, IrError as LibError, Polarity, ResetKind};
 pub use liberty::parse_liberty;
