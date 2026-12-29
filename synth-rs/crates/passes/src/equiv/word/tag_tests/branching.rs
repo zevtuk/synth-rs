@@ -68,7 +68,7 @@ impl Policy {
         query: &Encoding,
         engine: study::Engine,
     ) -> study::Measurement {
-        let structural = miter.probes(query, false).map(Probe::all);
+        let structural = miter.probes(query, false);
         if matches!(self, Self::Structural) {
             return study::measure_with(query.cnf(), structural, engine);
         }

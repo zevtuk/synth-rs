@@ -39,6 +39,26 @@ class RealTests(unittest.TestCase):
             if row["status"] == "ok":
                 self.assertRegex(row["mapped"], r"^[a-f0-9]{64}$")
 
+    def test_parity_proof_coverage_and_mapping_stability(self):
+        report = json.loads(Path(__file__).with_name("parity-reference.json").read_text())
+        for key in ("manifest", "liberty", "educational", "models", "yosys", "sta", "iverilog"):
+            self.assertEqual(report[key], self.report[key])
+        summary = real.summarize(report["rows"], self.manifest)
+        self.assertEqual(summary, report["summary"])
+        self.assertEqual(summary["comb"]["paired"], 16)
+        self.assertEqual(summary["comb"]["met_1ns"], [16, 15])
+        for old, new in zip(self.rows, report["rows"], strict=True):
+            for key in ("family", "width", "flow", "rtl", "bench"):
+                self.assertEqual(old.get(key), new.get(key))
+            if (old["family"], old["width"], old["flow"]) == ("cc_gray_to_binary", 64, "auto"):
+                self.assertIn("max_learned_literals exhausted", old["reason"])
+                self.assertEqual(new["status"], "ok")
+                self.assertEqual(new["proof"], "equivalent")
+                self.assertRegex(new["mapped"], r"^[a-f0-9]{64}$")
+            else:
+                for key in ("status", "mapped", "area", "delay_ns", "proof", "vectors"):
+                    self.assertEqual(old.get(key), new.get(key))
+
     def test_missing_or_duplicate_flow(self):
         for rows in (self.rows[:-1], [self.rows[1], *self.rows[1:]]):
             with self.assertRaises(ValueError):

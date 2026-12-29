@@ -49,10 +49,7 @@ impl<'a> Boundary<'a> {
             sat::solve_with_probes(
                 cnf,
                 limits,
-                miter
-                    .probes(&query, self.match_complements)
-                    .map(sat::Probe::all)
-                    .chain(extra),
+                miter.probes(&query, self.match_complements).chain(extra),
             )?
         };
         timer.restart();
@@ -104,7 +101,6 @@ fn solve_both(
         cnf.push([if value { selector } else { !selector }]);
         let plans = miter
             .probes(query, complements)
-            .map(sat::Probe::all)
             .chain(miter.simulation_under(query, Some((index, value))));
         sat::solve_with_probes(&cnf, budget, plans)
     };

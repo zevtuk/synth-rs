@@ -540,6 +540,57 @@ mod tests {
     use ir::{Direction::*, Edge, WordBuilder};
 
     #[test]
+    fn overlapping_parity_reductions_prove_with_default_budget() {
+        let src = "module m(input [63:0] a, output [63:0] y);
+            for (genvar i = 0; i < 64; i++) assign y[i] = ^a[63:i];
+            endmodule";
+        let word = elaborate::elaborate(&sv_frontend::parse(src).unwrap()).unwrap();
+        let (_, stats) = crate::bitblast(&word).unwrap();
+        assert_eq!(stats.proof_stats.limits, Limits::default());
+        assert_eq!(stats.proof_stats.sources, 64);
+        assert_eq!(
+            stats.proof_stats.observables,
+            64 + word
+                .module
+                .signals
+                .iter()
+                .map(|s| s.width as usize)
+                .sum::<usize>()
+        );
+    }
+
+    #[test]
+    fn parity_probes_respect_limits_and_replay_a_phase_fault() {
+        let src = "module m(input [8:0] a, output [8:0] y);
+            for (genvar i = 0; i < 9; i++) assign y[i] = ^~a[8:i];
+            endmodule";
+        let word = elaborate::elaborate(&sv_frontend::parse(src).unwrap()).unwrap();
+        let order = word.validate().unwrap();
+        let (mut bits, wires) = crate::BitLowerPass::default().candidate_for_test(&word);
+        verify(&word, &order, &bits, &wires, Limits::default()).unwrap();
+        let tiny = Limits {
+            max_decisions: 1,
+            ..Limits::default()
+        };
+        assert_eq!(
+            verify(&word, &order, &bits, &wires, tiny).unwrap_err().code,
+            "E_LIMIT"
+        );
+        let gate = bits
+            .module
+            .cells
+            .iter_mut()
+            .find(|c| matches!(c.kind, Xor2 { .. }))
+            .unwrap();
+        if let Xor2 { a, b, y } = gate.kind {
+            gate.kind = Xnor2 { a, b, y };
+        }
+        let err = verify(&word, &order, &bits, &wires, Limits::default()).unwrap_err();
+        assert_eq!(err.code, "E_EQUIV");
+        assert!(err.message.contains("SAT counterexample") && err.message.contains("Output("));
+    }
+
+    #[test]
     fn multiplier_probes_preserve_hidden_obligations_and_limits() {
         let src = "module m(input signed [3:0] x,y, output z);
             wire [7:0] product; assign product=x*y; assign z=product[0]; endmodule";

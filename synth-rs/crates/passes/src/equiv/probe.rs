@@ -15,7 +15,7 @@ impl Miter {
         &'a self,
         encoding: &'a Encoding,
         match_complements: bool,
-    ) -> impl Iterator<Item = Vec<Lit>> + 'a {
+    ) -> impl Iterator<Item = Probe> + 'a {
         let net = self.netlist();
         let lit = move |id| encoding.variable(id).unwrap().positive();
         let mut aliases = BTreeMap::new();
@@ -57,7 +57,7 @@ impl Miter {
             let mut plans = vec![];
             if table == 0 || table == u64::MAX {
                 aliases.insert(id, Input::Constant(table));
-                plans.push(vec![if table == 0 { y } else { !y }]);
+                plans.push(Probe::all(vec![if table == 0 { y } else { !y }]));
             } else {
                 // An inverted representative lets a De Morgan dual match
                 // its counterpart at the next gate. These aliases are only
@@ -76,17 +76,24 @@ impl Miter {
                 aliases.insert(id, Input::Wire(other, inverted));
                 if id != other {
                     let a = if inverted { !lit(other) } else { lit(other) };
-                    plans.push(vec![a, !y]);
-                    plans.push(vec![!a, y]);
+                    plans.push(Probe::all(vec![a, !y]));
+                    plans.push(Probe::all(vec![!a, y]));
                 }
             }
             // Try the opposite of a constant or both directions of a
             // disagreement. Splitting on fanins can expose local conflicts.
-            for plan in &mut plans {
+            for probe in &mut plans {
+                let plan = &mut probe.choices;
                 if let Some(gate) = drivers.get(&plan[0].var.positive()) {
                     plan.extend(gate.inputs().map(|i| !lit(i)));
                 }
                 plan.extend(c.kind.inputs().map(|i| !lit(i)));
+                // Keep the original strict branch order. The appended
+                // fanins must not hide a parity disagreement pair from
+                // the solver's level-one implication cache.
+                probe.cache_prefix =
+                    probe.required == 2 && matches!(c.kind, Xor2 { .. } | Xnor2 { .. });
+                probe.required = plan.len();
             }
             drivers.insert(y, c.kind);
             plans
@@ -187,6 +194,7 @@ impl Miter {
                 plan.extend(pins);
                 return vec![Probe {
                     required: 1,
+                    cache_prefix: false,
                     choices: plan,
                 }];
             }
@@ -204,6 +212,7 @@ impl Miter {
                     .into_iter()
                     .map(|choices| Probe {
                         required: 2,
+                        cache_prefix: false,
                         choices,
                     })
                     .collect()

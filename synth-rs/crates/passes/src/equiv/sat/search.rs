@@ -42,6 +42,9 @@ pub fn solve(cnf: &Cnf, limits: Limits) -> Result<Report, BitError> {
 /// disagreement with the required prefix ends this probe alone.
 pub(in crate::equiv) struct Probe {
     pub required: usize,
+    /// Consider caching a propagated implication between the first two
+    /// choices, independent of how many split decisions are required.
+    pub cache_prefix: bool,
     pub choices: Vec<Lit>,
 }
 
@@ -49,6 +52,7 @@ impl Probe {
     pub fn all(choices: Vec<Lit>) -> Self {
         Self {
             required: choices.len(),
+            cache_prefix: false,
             choices,
         }
     }
@@ -139,7 +143,8 @@ impl Solver<'_> {
                         // At level one, propagation under a single decision
                         // proves the binary implication directly.
                         let implication = if self.level() == 1
-                            && choices.required == 2
+                            && (choices.required == 2
+                                || (choices.cache_prefix && choices.required > 2))
                             && limits.max_learned_literals - self.stats.learned_literals >= 2
                         {
                             let a = self.trail[self.starts[0]];

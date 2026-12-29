@@ -429,6 +429,7 @@ fn optional_split_can_be_forced_against_the_probe() {
     solver.decide(a).unwrap();
     let mut plan = Probe {
         required: 1,
+        cache_prefix: false,
         choices: vec![a, b, c],
     };
     assert_eq!(solver.probe_choice(&plan), Some(c));
@@ -556,13 +557,26 @@ fn probe_caches_only_propagated_implications_within_budget() {
     let mut f = Cnf::new(4);
     f.push([!a, b]);
     f.push([!b, c]);
-    for (budget, second, expected) in [(2, !c, 1), (1, !c, 0), (2, c, 0)] {
+    for (budget, second, split, cache_prefix, expected) in [
+        (2, !c, false, false, 1),
+        (1, !c, false, false, 0),
+        (2, c, false, false, 0),
+        (2, !c, true, false, 0),
+        (2, !c, true, true, 1),
+        (1, !c, true, true, 0),
+        (2, c, true, true, 0),
+    ] {
         let mut solver = Solver::new(&f);
         let limits = Limits {
             max_learned_literals: budget,
             ..Limits::default()
         };
-        let probe = Probe::all(vec![a, second]);
+        let mut probe = Probe::all(if split {
+            vec![a, second, b]
+        } else {
+            vec![a, second]
+        });
+        probe.cache_prefix = cache_prefix;
         let Outcome::Sat(model) = solver.search(limits, std::iter::once(probe)).unwrap() else {
             panic!("unexpected UNSAT");
         };
