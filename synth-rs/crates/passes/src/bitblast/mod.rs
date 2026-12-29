@@ -3,7 +3,9 @@ mod arithmetic;
 mod compare;
 mod logic;
 mod sequential;
+mod sharing;
 mod shift;
+use sharing::Shared;
 
 use crate::{
     equiv::{sat::Limits, word},
@@ -52,6 +54,8 @@ pub enum Adder {
     Ripple,
     Prefix,
     Hybrid,
+    /// Prefix carry with a shared datapath for a selected sum and difference.
+    Shared,
 }
 
 pub(crate) type Wires = BTreeMap<SignalId, Vec<BitId>>;
@@ -94,8 +98,14 @@ impl BitLowerPass {
         adder: Adder,
     ) -> Result<(BitNetlist, BitLowerStats, Wires), BitError> {
         let order = net.validate()?;
-        let (result, wires, word_bits) = self.candidate(net, adder)?;
-        let proof_stats = word::verify_adder(net, &order, &result, &wires, limits, adder)?;
+        let plan = if adder == Adder::Shared {
+            Shared::find(net)
+        } else {
+            None
+        };
+        let (result, wires, word_bits) = self.candidate(net, adder, plan)?;
+        let split = plan.map(|p| wires[&p.source.0][p.source.1]);
+        let proof_stats = word::verify_adder(net, &order, &result, &wires, limits, adder, split)?;
         let measured = NetlistStats::measure(&result);
         let stats = BitLowerStats {
             options: *self,
@@ -116,6 +126,7 @@ impl BitLowerPass {
         &self,
         net: &WordNetlist,
         adder: Adder,
+        plan: Option<Shared>,
     ) -> Result<(BitNetlist, Wires, usize), BitError> {
         let m = &net.module;
         let mut builder = BitBuilder::new(&m.name);
@@ -155,6 +166,12 @@ impl BitLowerPass {
                 remaining: &mut remaining,
                 next: 0,
             };
+            // Keep both arm signals for independent word-boundary proof.
+            // DCE later removes their now-private, unobserved logic.
+            if let Some(shared) = plan.filter(|p| p.matches(cell)) {
+                shared.lower(&mut gates, &wires)?;
+                continue;
+            }
             gates.lower(&wires, &signals)?;
         }
         Ok((builder.finish()?, wires, word_bits))
@@ -163,7 +180,7 @@ impl BitLowerPass {
     #[cfg(test)]
     pub(crate) fn candidate_for_test(&self, net: &WordNetlist) -> (BitNetlist, Wires) {
         net.validate().unwrap();
-        let (bits, wires, _) = self.candidate(net, Adder::Ripple).unwrap();
+        let (bits, wires, _) = self.candidate(net, Adder::Ripple, None).unwrap();
         (bits, wires)
     }
 }

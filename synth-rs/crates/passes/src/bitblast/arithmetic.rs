@@ -1,6 +1,13 @@
 use super::Gates;
 use ir::{BitCellKind::*, BitError, BitId};
 
+#[derive(Clone, Copy)]
+pub(super) enum Operation {
+    Add,
+    Subtract,
+    Selected(BitId),
+}
+
 impl Gates<'_> {
     /// Ripple carry, dropping the final carry. Subtraction adds !b with carry-in 1.
     pub(super) fn add(
@@ -169,24 +176,31 @@ impl Gates<'_> {
         left: &[BitId],
         right: &[BitId],
         out: &[BitId],
-        subtract: bool,
+        op: Operation,
     ) -> Result<(), BitError> {
         let mut bits = Vec::new();
         let mut sums = Vec::new();
         for (i, (&a, &b)) in left.iter().zip(right).enumerate() {
-            let b = if subtract {
-                self.temp(|y| Not { a: b, y })?
-            } else {
-                b
+            // a + (b XOR mode) + mode. At bit zero the two mode
+            // terms cancel in the sum, and carry is b ? a : mode.
+            let b = match op {
+                Operation::Subtract => self.temp(|y| Not { a: b, y })?,
+                Operation::Selected(mode) if i > 0 => self.temp(|y| Xor2 { a: b, b: mode, y })?,
+                _ => b,
             };
             let p = self.temp(|y| Xor2 { a, b, y })?;
             sums.push(p);
             if i + 1 < out.len() {
                 // Fold subtraction's initial carry into the low generate.
-                let g = if i == 0 && subtract {
-                    self.temp(|y| Or2 { a, b, y })?
-                } else {
-                    self.temp(|y| And2 { a, b, y })?
+                let g = match (i, op) {
+                    (0, Operation::Selected(mode)) => self.temp(|y| Mux2 {
+                        sel: b,
+                        t: a,
+                        f: mode,
+                        y,
+                    })?,
+                    (0, Operation::Subtract) => self.temp(|y| Or2 { a, b, y })?,
+                    _ => self.temp(|y| And2 { a, b, y })?,
                 };
                 bits.push(Group { g, p });
             }
@@ -199,7 +213,11 @@ impl Gates<'_> {
         let carries = self.prefixes(&bits, block)?;
         let a = sums[0];
         let y = out[0];
-        self.emit(if subtract { Not { a, y } } else { Buf { a, y } })?;
+        self.emit(if matches!(op, Operation::Subtract) {
+            Not { a, y }
+        } else {
+            Buf { a, y }
+        })?;
         for i in 1..out.len() {
             self.emit(Xor2 {
                 a: sums[i],

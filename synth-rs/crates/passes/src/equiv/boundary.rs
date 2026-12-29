@@ -37,6 +37,7 @@ pub struct Boundary<'a> {
     pub(super) implementation: &'a BitNetlist,
     pub(super) match_complements: bool,
     pub(crate) simulation_probes: bool,
+    pub(super) split_source: Option<usize>,
     sources: Vec<Pair<Source<'a>>>,
     pub(super) observables: Vec<Pair<Observable<'a>>>,
 }
@@ -197,6 +198,7 @@ impl<'a> Boundary<'a> {
         Ok(Self {
             match_complements: false,
             simulation_probes: false,
+            split_source: None,
             reference,
             implementation,
             sources,

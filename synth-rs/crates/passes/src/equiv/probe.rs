@@ -119,6 +119,13 @@ impl Miter {
         &'a self,
         encoding: &'a Encoding,
     ) -> impl Iterator<Item = Probe> + 'a {
+        self.simulation_under(encoding, None)
+    }
+    pub(super) fn simulation_under<'a>(
+        &'a self,
+        encoding: &'a Encoding,
+        condition: Option<(usize, bool)>,
+    ) -> impl Iterator<Item = Probe> + 'a {
         let net = self.netlist();
         let lit = move |id| encoding.variable(id).unwrap().positive();
         let mut values = BTreeMap::new();
@@ -130,6 +137,9 @@ impl Miter {
             if p.direction == ir::Direction::Input {
                 for (index, &bit) in p.bits.iter().enumerate() {
                     let signature: [u64; WORDS] = std::array::from_fn(|k| {
+                        if let Some((_, v)) = condition.filter(|&(i, _)| i == index) {
+                            return if v { u64::MAX } else { 0 };
+                        }
                         // Supplement the random patterns with growing prefixes
                         // and their complements. Uniform random data rarely
                         // activates the highest bits of wide population counts.

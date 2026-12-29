@@ -4,7 +4,7 @@ use passes::equiv::sat::profile;
 use std::cmp::Ordering;
 
 const USAGE: &str =
-    "E_CLI: usage: synth_auto [-jobs N] [-top name] [-adder auto|ripple|prefix|hybrid] [-objective area|depth|slack] [-sdc FILE] [-max-area A] [-max-depth N]";
+    "E_CLI: usage: synth_auto [-jobs N] [-top name] [-adder auto|ripple|prefix|hybrid|shared] [-objective area|depth|slack] [-sdc FILE] [-max-area A] [-max-depth N]";
 const FLOW: &[&str] = &[
     "const_prop",
     "dce",
@@ -45,7 +45,7 @@ impl<'a> Options<'a> {
                 ["-top", name] if options.top.is_none() && !name.starts_with('-') => {
                     options.top = Some(name)
                 }
-                ["-adder", value @ ("auto" | "ripple" | "prefix" | "hybrid")]
+                ["-adder", value @ ("auto" | "ripple" | "prefix" | "hybrid" | "shared")]
                     if options.adder.is_none() =>
                 {
                     options.adder = Some(value)
@@ -133,7 +133,13 @@ fn evaluate(
     for step in FLOW {
         execute_command(step, &mut trial)?;
     }
-    map_candidate(trial, options, sdc, passes::TechMapPass::default())
+    // Three-leaf cuts reduce the delay of the extra operand-selection stage.
+    let pass = if adder == "shared" {
+        passes::TechMapPass { k: 3 }
+    } else {
+        passes::TechMapPass::default()
+    };
+    map_candidate(trial, options, sdc, pass)
 }
 
 fn map_candidate(
@@ -272,6 +278,9 @@ pub(super) fn select(args: &[&str], d: &mut Design) -> Result<(), String> {
             _ => false,
         });
         let adders: &[&str] = match requested {
+            "auto" if wide && passes::Adder::can_share(word) => {
+                &["ripple", "prefix", "hybrid", "shared"]
+            }
             "auto" if wide => &["ripple", "prefix", "hybrid"],
             "auto" => &["ripple"],
             _ => std::slice::from_ref(&requested),

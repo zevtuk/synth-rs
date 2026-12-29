@@ -667,3 +667,77 @@ fn carry_architectures_preserve_modular_arithmetic_and_limits() {
         }
     }
 }
+
+#[test]
+fn shared_add_sub_handles_both_mux_orders_and_retains_public_arms() {
+    use passes::{equiv::sat::Limits, Adder};
+    for (width, reverse, expose) in [
+        (4, false, false),
+        (5, true, false),
+        (3, false, false),
+        (8, false, true),
+    ] {
+        let mut b = WordBuilder::new("selected");
+        let a = port(&mut b, "a", Input, width, reverse);
+        let z = port(&mut b, "b", Input, width, reverse);
+        let sel = port(&mut b, "mode", Input, 1, false);
+        let y = port(&mut b, "y", Output, width, reverse);
+        let sum = b.add_signal("sum", width, reverse, None).unwrap();
+        let diff = b.add_signal("diff", width, reverse, None).unwrap();
+        b.add_cell(
+            C::Binary {
+                op: B::Add,
+                a: z,
+                b: a,
+                y: sum,
+            },
+            None,
+        )
+        .unwrap();
+        b.add_cell(
+            C::Binary {
+                op: B::Sub,
+                a,
+                b: z,
+                y: diff,
+            },
+            None,
+        )
+        .unwrap();
+        let (t, f) = if reverse { (sum, diff) } else { (diff, sum) };
+        b.add_cell(C::Mux { sel, t, f, y }, None).unwrap();
+        if expose {
+            b.add_port("sum", Output, sum, None);
+        }
+        let word = b.finish().unwrap();
+        let eligible = width >= 4 && !expose;
+        assert_eq!(Adder::can_share(&word), eligible);
+        let lower = |adder| {
+            BitLowerPass::default()
+                .run_with_adder(&word, Limits::default(), adder)
+                .unwrap()
+                .0
+        };
+        let net = lower(Adder::Shared);
+        let prefix = lower(Adder::Prefix);
+        if !eligible {
+            assert_eq!(prefix, net);
+            continue;
+        }
+        let live = dce(&net).unwrap().0;
+        assert!(live.module.cells.len() < dce(&prefix).unwrap().0.module.cells.len());
+        let mask = (1u128 << width) - 1;
+        for x in 0..=mask {
+            for z in 0..=mask {
+                for mode in [0, 1] {
+                    let expected = if (mode == 1) ^ reverse {
+                        x.wrapping_sub(z)
+                    } else {
+                        x + z
+                    };
+                    assert_eq!(simulate(&live, &[x, z, mode]), [expected & mask]);
+                }
+            }
+        }
+    }
+}

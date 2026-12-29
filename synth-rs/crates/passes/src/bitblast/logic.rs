@@ -42,7 +42,17 @@ impl Gates<'_> {
                 let (left, right) = (&w[&a], &w[&b]);
                 match op {
                     B::Add | B::Sub if self.adder != super::Adder::Ripple && out.len() >= 4 => {
-                        self.prefix_add(left, right, out, op == B::Sub)?
+                        use super::arithmetic::Operation;
+                        self.prefix_add(
+                            left,
+                            right,
+                            out,
+                            if op == B::Sub {
+                                Operation::Subtract
+                            } else {
+                                Operation::Add
+                            },
+                        )?
                     }
                     B::Add | B::Sub => self.add(left, right, out, op == B::Sub)?,
                     B::Mul => self.multiply(left, right, out)?,

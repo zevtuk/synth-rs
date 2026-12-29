@@ -224,7 +224,7 @@ limits, proof assumptions and Icarus results.
 ## Automatic reduction selection
 
 When automatic selection tries multiple carry architectures, it can evaluate
-up to three concurrently. The default uses available parallelism. Use
+up to four concurrently. The default uses available parallelism. Use
 `synth_auto -jobs 1` to limit memory or when running many designs at once.
 A positive `-jobs N` bounds the number of concurrent candidates. Reset
 lowering runs serially. Reports, proofs and tie-breaking retain candidate
@@ -250,11 +250,13 @@ and maps identical word netlists only once per carry architecture.
 With SDC, the default is `-adder auto`. For each distinct design with
 addition or subtraction at least four bits wide, it measures ripple,
 Brent-Kung prefix and hybrid four-bit block carry implementations.
-Without SDC the default is ripple. Use `-adder ripple|prefix|hybrid`
-to force one architecture or `-adder auto` to compare all three.
-The same choice applies to all eligible operations in a candidate.
-The selector starts with four-input cuts and the same optimization
-passes and SAT limits for each trial. If no mapping qualifies, it can
+For a mux selecting private sums and differences of the same operands,
+it also tests a [shared prefix datapath](benchmarks/SHARING.md). This
+candidate uses three-input cuts. The other candidates start with four.
+Without SDC the default is ripple. Use `-adder ripple|prefix|hybrid|shared`
+to force one architecture or `-adder auto` to compare eligible candidates.
+The shared option uses ordinary prefix carry for other operations.
+Each trial uses the same optimization passes and SAT limits. If no mapping qualifies, it can
 retry one prefix or hybrid mapping with three-input cuts. The retry
 uses the closest setup miss within 20% of the clock period and keeps
 all area, depth and timing limits. See the [adaptive search results](benchmarks/ADAPTIVE.md).
@@ -266,7 +268,7 @@ command fails without publishing a partial result.
 Among feasible candidates the default objective minimizes area, breaking
 ties by depth. The depth objective reverses those priorities. Exact ties
 favor balanced, then csa31, then csa63. Within a reduction the tie order
-is ripple, prefix, hybrid. The winning mapping is retained
+is ripple, prefix, hybrid, shared. The winning mapping is retained
 without rerunning the mapper.
 
 With `-sdc FILE`, every candidate must have fully constrained timing paths

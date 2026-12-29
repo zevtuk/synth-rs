@@ -40,11 +40,11 @@ COMMANDS:
                           -settled (slang only) checks settled combinational values
                           -assume-domain <clock> <reset> high|low per domain (typed)
                           -assume-reset proves startup independence after reset
-    synth_auto [-jobs N] [-top name] [-adder auto|ripple|prefix|hybrid] [-objective area|depth|slack] [-sdc FILE] [-max-area A] [-max-depth N]
+    synth_auto [-jobs N] [-top name] [-adder auto|ripple|prefix|hybrid|shared] [-objective area|depth|slack] [-sdc FILE] [-max-area A] [-max-depth N]
                           -sdc requires nonnegative setup slack for all timed paths
                           Select a proved direct reduction using the loaded library
                           and leave the best mapped design active (default area)
-    bitblast [-adder ripple|prefix|hybrid]  Lower word logic to gates
+    bitblast [-adder ripple|prefix|hybrid|shared]  Lower word logic to gates
     normalize_ff          Prove and extract enables from feedback muxes
     fsm                   Inspect a synchronous binary state machine
     onehot [depth]        Prove and recode after reset (default 16 trace steps)
@@ -250,6 +250,7 @@ fn cmd_bit(verb: &str, args: &[&str], design: &mut Design) -> Result<(), String>
         (_, []) | ("bitblast", ["-adder", "ripple"]) => passes::Adder::Ripple,
         ("bitblast", ["-adder", "prefix"]) => passes::Adder::Prefix,
         ("bitblast", ["-adder", "hybrid"]) => passes::Adder::Hybrid,
+        ("bitblast", ["-adder", "shared"]) => passes::Adder::Shared,
         _ => return Err(format!("E_CLI: usage: {verb}")),
     };
     let pass = match verb {

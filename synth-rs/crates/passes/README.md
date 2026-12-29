@@ -24,6 +24,25 @@ bits in order, maintaining a stack of adjacent intervals. This exposes
 corresponding carries to SAT without assuming any signal is equivalent.
 See the [independent RTL checks](../../benchmarks/CARRY.md).
 
+The shared option (`Adder::Shared` or `bitblast -adder shared`) factors
+the widest eligible mux into one prefix adder. It requires a sum and
+difference at least four bits wide, with the same operands, used only
+by that mux. The selector must trace through copies or slices to an input
+bit. Addition may swap the operands and either mux polarity works. The
+remaining arithmetic uses ordinary prefix lowering.
+
+For subtract mode `m`, compute `a + (b XOR {W{m}}) + m` modulo the word
+width. The low sum bit simplifies to `a[0] XOR b[0]` and its carry is
+`b[0] ? a[0] : m`. Both original arm signals are retained for the word
+proof. Dead-code elimination then removes their unused logic.
+
+The word reference still computes both operations and the mux. The SAT
+checker tests the complete disagreement formula with the selector source
+fixed first to zero and then to one. Both searches must prove UNSAT within
+one combined decision, conflict and learned-literal budget. Simulation
+under each source value guides branching. A SAT model from either branch
+must replay on the original designs. See the [area and timing results](../../benchmarks/SHARING.md).
+
 Equality reduces XOR differences. For ordering, the highest differing bit
 decides the result, with reversed priority at a signed operand's sign bit.
 Variable shifts use a barrel shifter. Amounts are unsigned regardless of

@@ -23,7 +23,15 @@ fn verify(
     wires: &Values,
     limits: Limits,
 ) -> Result<ProofStats> {
-    verify_adder(word, order, candidate, wires, limits, crate::Adder::Ripple)
+    verify_adder(
+        word,
+        order,
+        candidate,
+        wires,
+        limits,
+        crate::Adder::Ripple,
+        None,
+    )
 }
 
 pub(crate) fn verify_adder(
@@ -33,9 +41,19 @@ pub(crate) fn verify_adder(
     wires: &Values,
     limits: Limits,
     adder: crate::Adder,
+    split: Option<BitId>,
 ) -> Result<ProofStats> {
     let (reference, values) = evaluate_adder(word, order, adder)?;
     let mut boundary = match_signals(word, &reference, values, candidate, wires)?;
+    if let Some(bit) = split {
+        boundary.split_source = Some(
+            boundary
+                .sources()
+                .iter()
+                .position(|p| p.implementation == bit)
+                .ok_or_else(|| error("shared arithmetic selector is not a source"))?,
+        );
+    }
     // Equality uses dual reductions in the two independent encodings.
     // Match opposite phases for branching without changing the query.
     boundary.match_complements = word.module.cells.iter().any(|c| {

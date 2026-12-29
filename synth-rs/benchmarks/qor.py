@@ -280,7 +280,10 @@ def record_selection(row, log):
         row["status"] = "infeasible"
     if row["status"] in ("ok", "infeasible"):
         options = row["candidates"]
-        if set(options) != {"ripple", "prefix", "hybrid"}:
+        expected = {"ripple", "prefix", "hybrid"}
+        if row["family"] == "alu":
+            expected.add("shared")
+        if set(options) != expected or len(candidates) != len(expected):
             raise ValueError("missing carry candidate")
         legal = [a for a in options if options[a]["slack_ns"] >= 0]
         winner = min(legal, key=lambda a: (options[a]["area"], options[a]["depth"]), default=None)
