@@ -166,10 +166,11 @@ through slang and two synthetic targets. It also checks the missing
 register cases on both frontends.
 
 [R31](../../synth-rs/benchmarks/r31/README.md) pins an offline Ibex baseline.
-The default CSR, writeback and decoder blocks pass through mapping.
+The default CSR, writeback, decoder and compressed decoder pass through mapping.
 [R32](../../synth-rs/benchmarks/r31/README.md#r32-controller-guard) handles
-the inactive controller guard. Full-core synthesis now stops at compound
-subtraction in the compressed decoder.
+the inactive controller guard. The slang frontend supports blocking
+`-=` on named integral variables. Full-core synthesis now stops at an
+`inside` expression in the fetch stage.
 
 The [sv2-1.0 release checks](../../synth-rs/benchmarks/r26/README.md) cover
 static interfaces, structural wiring, bounded memories, explicit clock

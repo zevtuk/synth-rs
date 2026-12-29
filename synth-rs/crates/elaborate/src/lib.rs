@@ -22,7 +22,10 @@ mod memory;
 mod reduction;
 mod sequential;
 mod typed;
-pub use lower::{elaborate, elaborate_top, elaborate_with_reset, single_top};
+pub use lower::{
+    elaborate, elaborate_top, elaborate_with_reduction, elaborate_with_reset, single_top,
+};
+pub use reduction::Reduction;
 pub use typed::typed_rtl;
 mod scope;
 mod width;

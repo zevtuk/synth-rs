@@ -31,6 +31,7 @@ COMMANDS:
     read_verilog <file>   Append a SystemVerilog file before synthesis
     synth [-frontend direct|native|slang] [-top <name> [-assume-reset <port> high|low]]
                           direct (default) uses the original Rust lowering
+                          direct only: [-reduction balanced|csa31|csa63] without reset
                           native uses Rust through Typed RTL
                           slang uses Typed RTL (requires feature slang)
                           slang only: [-I DIR]... [-D NAME[=VALUE]]...

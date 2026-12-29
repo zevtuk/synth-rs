@@ -1,0 +1,873 @@
+{
+  "revision": "b10dceffcf0c59e372a77afde868e37ac8b8de56",
+  "cli_sha256": "d97084cd2fff11b49a6338c9f738a17b1edf8eda67124de8767e29d9aeaa55ce",
+  "library_sha256": "52f55a483117672a6434a8e29d65905d40d1fe33a0ffe156e13f0eeec1f615bd",
+  "yosys": "Yosys 0.71+207 (git sha1 1813f7b2b, Release, Clang /usr/bin/clang++ 21.1.8)",
+  "models_sha256": "001f1e2368522c2fac4a8fcf026e8e5808a8c545e1a50102a229fb2885bb9de0",
+  "iverilog": "Icarus Verilog version 14.0 (devel) (s20260301-1388-g904417064-dirty)",
+  "abc": "======== ABC command line \"version\"\nUC Berkeley, ABC 1.01 (compiled Dec  5 2026 08:22:37)",
+  "miters": {
+    "synth-rs": [
+      "yosys",
+      "-Q",
+      "-T",
+      "-p",
+      "read_verilog -sv src/cc_popcount.sv; rename cc_popcount gold; read_verilog -sv ../educational.v mapped.v; rename cc_popcount gate; proc; miter -equiv -flatten gold gate miter; hierarchy -top miter; opt; check -assert; techmap; opt; aigmap; clean; write_aiger proof.aig"
+    ],
+    "yosys": [
+      "yosys",
+      "-Q",
+      "-T",
+      "-p",
+      "read_verilog -sv src/cc_popcount.sv; rename cc_popcount gold; proc; opt; alumacc; read_verilog -sv ../educational.v mapped.v; rename cc_popcount gate; proc; miter -equiv -flatten gold gate miter; hierarchy -top miter; opt; check -assert; techmap; opt; aigmap; clean; write_aiger proof.aig"
+    ]
+  },
+  "proofs": {
+    "synth-rs": [
+      "yosys-abc",
+      "-c",
+      "read_aiger proof.aig; collapse -r -o -B 3000000; strash; print_stats; sat"
+    ],
+    "yosys": [
+      "yosys-abc",
+      "-c",
+      "read_aiger proof.aig; &get; &cec -m"
+    ]
+  },
+  "results": [
+    {
+      "width": 32,
+      "rows": {
+        "A": {
+          "producer": "synth-rs",
+          "graph": {
+            "sha256": "c4aa65fa7d0a7ce8945f2527c843e7e89233b9e7d8cac536abfb10e365fafe47",
+            "ands": 298,
+            "depth": 21,
+            "complemented": 374,
+            "xor_patterns": 68
+          },
+          "area": 232.75,
+          "depth": 14,
+          "cells": {
+            "AND2": 13,
+            "AND3": 17,
+            "AOI21": 10,
+            "NAND2": 23,
+            "NOR2": 2,
+            "OAI21": 10,
+            "XNOR2": 33,
+            "XOR2": 35
+          },
+          "instances": 143,
+          "xor_xnor": 68,
+          "pruned": true,
+          "source_sha256": "5b3d26497dc7f7b9b6d7190d4d5dd11099238797b9ea09589d386e1dd4fcc0a7",
+          "mapped_sha256": "92c771bbd3bd68de9a1a10b7da6c1ab6e49cf7818d47459848aaf5d8289ef6f7",
+          "verification_ms": 168.457,
+          "source_miter": "equivalent",
+          "checks_per_design": 1121,
+          "mapper": "synth-rs",
+          "map_command_ms": 104.602,
+          "imported": {
+            "sha256": "c4aa65fa7d0a7ce8945f2527c843e7e89233b9e7d8cac536abfb10e365fafe47",
+            "ands": 298,
+            "depth": 21,
+            "complemented": 374,
+            "xor_patterns": 68
+          }
+        },
+        "B": {
+          "producer": "synth-rs",
+          "graph": {
+            "sha256": "c4aa65fa7d0a7ce8945f2527c843e7e89233b9e7d8cac536abfb10e365fafe47",
+            "ands": 298,
+            "depth": 21,
+            "complemented": 374,
+            "xor_patterns": 68
+          },
+          "area": 229.25,
+          "depth": 15,
+          "cells": {
+            "AND2": 1,
+            "AND3": 2,
+            "AOI21": 4,
+            "INV": 10,
+            "NAND2": 27,
+            "NOR2": 35,
+            "OAI21": 9,
+            "OR2": 2,
+            "XNOR2": 53,
+            "XOR2": 15
+          },
+          "instances": 158,
+          "xor_xnor": 68,
+          "source_sha256": "5b3d26497dc7f7b9b6d7190d4d5dd11099238797b9ea09589d386e1dd4fcc0a7",
+          "mapped_sha256": "4cd5d3ffd85912d889cb75b900cb8d3191e7ed66db2ccd7aa9a347fecae92dd0",
+          "verification_ms": 172.148,
+          "source_miter": "equivalent",
+          "checks_per_design": 1121,
+          "mapper": "abc",
+          "map_command_ms": 37.3,
+          "imported": {
+            "sha256": "c4aa65fa7d0a7ce8945f2527c843e7e89233b9e7d8cac536abfb10e365fafe47",
+            "ands": 298,
+            "depth": 21,
+            "complemented": 374,
+            "xor_patterns": 68
+          }
+        },
+        "C": {
+          "producer": "yosys",
+          "graph": {
+            "sha256": "ae16e3197e0edcd0f23796916cefd64bea587abf380dd9567cf6971c79e2c73b",
+            "ands": 201,
+            "depth": 32,
+            "complemented": 282,
+            "xor_patterns": 57
+          },
+          "area": 205.0,
+          "depth": 29,
+          "cells": {
+            "AND2": 8,
+            "AND3": 2,
+            "AOI21": 10,
+            "INV": 29,
+            "NAND2": 31,
+            "NOR2": 38,
+            "OAI21": 17,
+            "XNOR2": 12,
+            "XOR2": 22
+          },
+          "instances": 169,
+          "xor_xnor": 34,
+          "pruned": true,
+          "source_sha256": "5b3d26497dc7f7b9b6d7190d4d5dd11099238797b9ea09589d386e1dd4fcc0a7",
+          "mapped_sha256": "d3cd4ded538c7edc06b5bf8a24dce9ae82d3fccb6172a4328761cc99d80a5968",
+          "verification_ms": 123.769,
+          "source_miter": "equivalent",
+          "checks_per_design": 1121,
+          "mapper": "synth-rs",
+          "map_command_ms": 76.15,
+          "imported": {
+            "sha256": "ae16e3197e0edcd0f23796916cefd64bea587abf380dd9567cf6971c79e2c73b",
+            "ands": 201,
+            "depth": 32,
+            "complemented": 282,
+            "xor_patterns": 57
+          }
+        },
+        "D": {
+          "producer": "yosys",
+          "graph": {
+            "sha256": "ae16e3197e0edcd0f23796916cefd64bea587abf380dd9567cf6971c79e2c73b",
+            "ands": 201,
+            "depth": 32,
+            "complemented": 282,
+            "xor_patterns": 57
+          },
+          "area": 200.25,
+          "depth": 21,
+          "cells": {
+            "AND2": 9,
+            "AOI21": 12,
+            "INV": 10,
+            "NAND2": 30,
+            "NOR2": 16,
+            "OAI21": 4,
+            "XNOR2": 6,
+            "XOR2": 51
+          },
+          "instances": 138,
+          "xor_xnor": 57,
+          "source_sha256": "5b3d26497dc7f7b9b6d7190d4d5dd11099238797b9ea09589d386e1dd4fcc0a7",
+          "mapped_sha256": "299ebbb5c493256b20373b11743845dd8b56d099ba61ccd6e1b9546ba31d7713",
+          "verification_ms": 124.885,
+          "source_miter": "equivalent",
+          "checks_per_design": 1121,
+          "mapper": "abc",
+          "map_command_ms": 36.296,
+          "imported": {
+            "sha256": "ae16e3197e0edcd0f23796916cefd64bea587abf380dd9567cf6971c79e2c73b",
+            "ands": 201,
+            "depth": 32,
+            "complemented": 282,
+            "xor_patterns": 57
+          }
+        }
+      },
+      "effects": {
+        "area": {
+          "mapper_on_native": 3.5,
+          "mapper_on_yosys": 4.75,
+          "producer_with_rust": 27.75,
+          "producer_with_abc": 29.0,
+          "interaction": -1.25
+        },
+        "depth": {
+          "mapper_on_native": -1,
+          "mapper_on_yosys": 8,
+          "producer_with_rust": -15,
+          "producer_with_abc": -6,
+          "interaction": -9
+        },
+        "xor_xnor": {
+          "mapper_on_native": 0,
+          "mapper_on_yosys": -23,
+          "producer_with_rust": 34,
+          "producer_with_abc": 11,
+          "interaction": 23
+        }
+      },
+      "native_control": {
+        "area": 232.75,
+        "depth": 14,
+        "cells": {
+          "AND2": 13,
+          "AND3": 13,
+          "AOI21": 9,
+          "NAND2": 21,
+          "NOR2": 6,
+          "OAI21": 12,
+          "OR2": 2,
+          "XNOR2": 31,
+          "XOR2": 37
+        },
+        "instances": 144,
+        "xor_xnor": 68,
+        "source_sha256": "5b3d26497dc7f7b9b6d7190d4d5dd11099238797b9ea09589d386e1dd4fcc0a7",
+        "mapped_sha256": "dd38d7bd19842129c273fa3d96102d404b96f8d46f8dca308be3a3452a485ae2",
+        "verification_ms": 176.408,
+        "source_miter": "equivalent",
+        "checks_per_design": 1121
+      }
+    },
+    {
+      "width": 64,
+      "rows": {
+        "A": {
+          "producer": "synth-rs",
+          "graph": {
+            "sha256": "207d36484cfe9ee35fb9566602d1ca507e55f6abb2fbc6c6bff70660663ef2df",
+            "ands": 641,
+            "depth": 27,
+            "complemented": 809,
+            "xor_patterns": 146
+          },
+          "area": 501.0,
+          "depth": 17,
+          "cells": {
+            "AND2": 25,
+            "AND3": 35,
+            "AOI21": 19,
+            "NAND2": 44,
+            "NOR2": 14,
+            "OAI21": 25,
+            "OR2": 1,
+            "XNOR2": 71,
+            "XOR2": 75
+          },
+          "instances": 309,
+          "xor_xnor": 146,
+          "pruned": true,
+          "source_sha256": "4742277008857aa4a7235e883f95de9accb2babbeeb4d03af9069aeeb8d7fc03",
+          "mapped_sha256": "11f63805b88b94c6d493526531914a08f4ee89e2c479b0c4af18a2902b846809",
+          "verification_ms": 350.571,
+          "source_miter": "equivalent",
+          "checks_per_design": 1217,
+          "mapper": "synth-rs",
+          "map_command_ms": 237.514,
+          "imported": {
+            "sha256": "207d36484cfe9ee35fb9566602d1ca507e55f6abb2fbc6c6bff70660663ef2df",
+            "ands": 641,
+            "depth": 27,
+            "complemented": 809,
+            "xor_patterns": 146
+          }
+        },
+        "B": {
+          "producer": "synth-rs",
+          "graph": {
+            "sha256": "207d36484cfe9ee35fb9566602d1ca507e55f6abb2fbc6c6bff70660663ef2df",
+            "ands": 641,
+            "depth": 27,
+            "complemented": 809,
+            "xor_patterns": 146
+          },
+          "area": 488.5,
+          "depth": 19,
+          "cells": {
+            "AND3": 8,
+            "AOI21": 6,
+            "INV": 15,
+            "NAND2": 57,
+            "NOR2": 74,
+            "OAI21": 18,
+            "OR2": 8,
+            "XNOR2": 125,
+            "XOR2": 21
+          },
+          "instances": 332,
+          "xor_xnor": 146,
+          "source_sha256": "4742277008857aa4a7235e883f95de9accb2babbeeb4d03af9069aeeb8d7fc03",
+          "mapped_sha256": "804067b844b4aebf77da40e5bd72cb4b365e0c88d7c2544de121ee1814a94330",
+          "verification_ms": 412.847,
+          "source_miter": "equivalent",
+          "checks_per_design": 1217,
+          "mapper": "abc",
+          "map_command_ms": 61.057,
+          "imported": {
+            "sha256": "207d36484cfe9ee35fb9566602d1ca507e55f6abb2fbc6c6bff70660663ef2df",
+            "ands": 641,
+            "depth": 27,
+            "complemented": 809,
+            "xor_patterns": 146
+          }
+        },
+        "C": {
+          "producer": "yosys",
+          "graph": {
+            "sha256": "5eaf28c2eed664365ed038681a7e8b0636ef3a0fced9e426141205c6f1a8d0cf",
+            "ands": 437,
+            "depth": 42,
+            "complemented": 615,
+            "xor_patterns": 124
+          },
+          "area": 445.0,
+          "depth": 38,
+          "cells": {
+            "AND2": 18,
+            "AND3": 6,
+            "AOI21": 26,
+            "INV": 62,
+            "NAND2": 65,
+            "NOR2": 84,
+            "OAI21": 35,
+            "XNOR2": 37,
+            "XOR2": 34
+          },
+          "instances": 367,
+          "xor_xnor": 71,
+          "pruned": true,
+          "source_sha256": "4742277008857aa4a7235e883f95de9accb2babbeeb4d03af9069aeeb8d7fc03",
+          "mapped_sha256": "64a371147045fb549c6792e4b79c97e770f4899c263551e486c8f2a83a78ca7e",
+          "verification_ms": 275.833,
+          "source_miter": "equivalent",
+          "checks_per_design": 1217,
+          "mapper": "synth-rs",
+          "map_command_ms": 158.973,
+          "imported": {
+            "sha256": "5eaf28c2eed664365ed038681a7e8b0636ef3a0fced9e426141205c6f1a8d0cf",
+            "ands": 437,
+            "depth": 42,
+            "complemented": 615,
+            "xor_patterns": 124
+          }
+        },
+        "D": {
+          "producer": "yosys",
+          "graph": {
+            "sha256": "5eaf28c2eed664365ed038681a7e8b0636ef3a0fced9e426141205c6f1a8d0cf",
+            "ands": 437,
+            "depth": 42,
+            "complemented": 615,
+            "xor_patterns": 124
+          },
+          "area": 434.5,
+          "depth": 26,
+          "cells": {
+            "AND2": 18,
+            "AND3": 1,
+            "AOI21": 30,
+            "INV": 25,
+            "NAND2": 60,
+            "NOR2": 35,
+            "OAI21": 8,
+            "XNOR2": 16,
+            "XOR2": 107
+          },
+          "instances": 300,
+          "xor_xnor": 123,
+          "source_sha256": "4742277008857aa4a7235e883f95de9accb2babbeeb4d03af9069aeeb8d7fc03",
+          "mapped_sha256": "ae2347fe13baa4bca6f89f46fda7a187672248582e6cc4d6df7f0ad6cb17ae0f",
+          "verification_ms": 193.114,
+          "source_miter": "equivalent",
+          "checks_per_design": 1217,
+          "mapper": "abc",
+          "map_command_ms": 44.727,
+          "imported": {
+            "sha256": "5eaf28c2eed664365ed038681a7e8b0636ef3a0fced9e426141205c6f1a8d0cf",
+            "ands": 437,
+            "depth": 42,
+            "complemented": 615,
+            "xor_patterns": 124
+          }
+        }
+      },
+      "effects": {
+        "area": {
+          "mapper_on_native": 12.5,
+          "mapper_on_yosys": 10.5,
+          "producer_with_rust": 56.0,
+          "producer_with_abc": 54.0,
+          "interaction": 2.0
+        },
+        "depth": {
+          "mapper_on_native": -2,
+          "mapper_on_yosys": 12,
+          "producer_with_rust": -21,
+          "producer_with_abc": -7,
+          "interaction": -14
+        },
+        "xor_xnor": {
+          "mapper_on_native": 0,
+          "mapper_on_yosys": -52,
+          "producer_with_rust": 75,
+          "producer_with_abc": 23,
+          "interaction": 52
+        }
+      },
+      "native_control": {
+        "area": 498.0,
+        "depth": 18,
+        "cells": {
+          "AND2": 26,
+          "AND3": 25,
+          "AOI21": 28,
+          "NAND2": 44,
+          "NOR2": 26,
+          "OAI21": 16,
+          "XNOR2": 75,
+          "XOR2": 71
+        },
+        "instances": 311,
+        "xor_xnor": 146,
+        "source_sha256": "4742277008857aa4a7235e883f95de9accb2babbeeb4d03af9069aeeb8d7fc03",
+        "mapped_sha256": "be7b5028c8d3c8e0709789b809c4ca0955e55713d384cf0e8ac72e0b899688c3",
+        "verification_ms": 292.091,
+        "source_miter": "equivalent",
+        "checks_per_design": 1217
+      }
+    },
+    {
+      "width": 128,
+      "rows": {
+        "A": {
+          "producer": "synth-rs",
+          "graph": {
+            "sha256": "4354297cbcf58c3bd4c09dbe69eb5d4442f021d77f77fbb268b561214061e78a",
+            "ands": 1336,
+            "depth": 33,
+            "complemented": 1692,
+            "xor_patterns": 304
+          },
+          "area": 1052.5,
+          "depth": 21,
+          "cells": {
+            "AND2": 57,
+            "AND3": 73,
+            "AOI21": 41,
+            "NAND2": 85,
+            "NOR2": 31,
+            "OAI21": 55,
+            "OR2": 3,
+            "XNOR2": 144,
+            "XOR2": 160
+          },
+          "instances": 649,
+          "xor_xnor": 304,
+          "pruned": true,
+          "source_sha256": "49697973dda02d29415890ea73907745b278a6749d7583e0341324ff5c36a70f",
+          "mapped_sha256": "516ba316f823011f99ebd67632e05269264a9a09dcb622b068edfe81d08471c4",
+          "verification_ms": 864.82,
+          "source_miter": "equivalent",
+          "checks_per_design": 1409,
+          "mapper": "synth-rs",
+          "map_command_ms": 644.756,
+          "imported": {
+            "sha256": "4354297cbcf58c3bd4c09dbe69eb5d4442f021d77f77fbb268b561214061e78a",
+            "ands": 1336,
+            "depth": 33,
+            "complemented": 1692,
+            "xor_patterns": 304
+          }
+        },
+        "B": {
+          "producer": "synth-rs",
+          "graph": {
+            "sha256": "4354297cbcf58c3bd4c09dbe69eb5d4442f021d77f77fbb268b561214061e78a",
+            "ands": 1336,
+            "depth": 33,
+            "complemented": 1692,
+            "xor_patterns": 304
+          },
+          "area": 1022.25,
+          "depth": 23,
+          "cells": {
+            "AND2": 1,
+            "AND3": 16,
+            "AOI21": 17,
+            "INV": 36,
+            "NAND2": 115,
+            "NOR2": 158,
+            "OAI21": 35,
+            "OR2": 16,
+            "XNOR2": 260,
+            "XOR2": 44
+          },
+          "instances": 698,
+          "xor_xnor": 304,
+          "source_sha256": "49697973dda02d29415890ea73907745b278a6749d7583e0341324ff5c36a70f",
+          "mapped_sha256": "98858506b48d0271bc5a2428061faf7b07b4d3ce978c2ab9de3b3a75b66eebaf",
+          "verification_ms": 790.743,
+          "source_miter": "equivalent",
+          "checks_per_design": 1409,
+          "mapper": "abc",
+          "map_command_ms": 77.301,
+          "imported": {
+            "sha256": "4354297cbcf58c3bd4c09dbe69eb5d4442f021d77f77fbb268b561214061e78a",
+            "ands": 1336,
+            "depth": 33,
+            "complemented": 1692,
+            "xor_patterns": 304
+          }
+        },
+        "C": {
+          "producer": "yosys",
+          "graph": {
+            "sha256": "7b9c62e45e80830fe96c65e8d22080d1791fb0524fa5f91c6a2c891409f46d3c",
+            "ands": 905,
+            "depth": 50,
+            "complemented": 1281,
+            "xor_patterns": 259
+          },
+          "area": 924.0,
+          "depth": 47,
+          "cells": {
+            "AND2": 35,
+            "AND3": 7,
+            "AOI21": 49,
+            "INV": 136,
+            "NAND2": 143,
+            "NOR2": 176,
+            "OAI21": 80,
+            "OR2": 1,
+            "XNOR2": 74,
+            "XOR2": 70
+          },
+          "instances": 771,
+          "xor_xnor": 144,
+          "pruned": true,
+          "source_sha256": "49697973dda02d29415890ea73907745b278a6749d7583e0341324ff5c36a70f",
+          "mapped_sha256": "7efed590b0c21c5a7efd6f27f2895e4ef1008a177394e50a801a022484035c3f",
+          "verification_ms": 326.859,
+          "source_miter": "equivalent",
+          "checks_per_design": 1409,
+          "mapper": "synth-rs",
+          "map_command_ms": 338.409,
+          "imported": {
+            "sha256": "7b9c62e45e80830fe96c65e8d22080d1791fb0524fa5f91c6a2c891409f46d3c",
+            "ands": 905,
+            "depth": 50,
+            "complemented": 1281,
+            "xor_patterns": 259
+          }
+        },
+        "D": {
+          "producer": "yosys",
+          "graph": {
+            "sha256": "7b9c62e45e80830fe96c65e8d22080d1791fb0524fa5f91c6a2c891409f46d3c",
+            "ands": 905,
+            "depth": 50,
+            "complemented": 1281,
+            "xor_patterns": 259
+          },
+          "area": 897.75,
+          "depth": 29,
+          "cells": {
+            "AND2": 30,
+            "AOI21": 57,
+            "INV": 39,
+            "NAND2": 151,
+            "NOR2": 60,
+            "OAI21": 15,
+            "OR2": 3,
+            "XNOR2": 42,
+            "XOR2": 217
+          },
+          "instances": 614,
+          "xor_xnor": 259,
+          "source_sha256": "49697973dda02d29415890ea73907745b278a6749d7583e0341324ff5c36a70f",
+          "mapped_sha256": "1079380a817cb22e9cb8e388d1ce6ce45d826548432f81804d5e32c70a4fbf16",
+          "verification_ms": 295.441,
+          "source_miter": "equivalent",
+          "checks_per_design": 1409,
+          "mapper": "abc",
+          "map_command_ms": 52.74,
+          "imported": {
+            "sha256": "7b9c62e45e80830fe96c65e8d22080d1791fb0524fa5f91c6a2c891409f46d3c",
+            "ands": 905,
+            "depth": 50,
+            "complemented": 1281,
+            "xor_patterns": 259
+          }
+        }
+      },
+      "effects": {
+        "area": {
+          "mapper_on_native": 30.25,
+          "mapper_on_yosys": 26.25,
+          "producer_with_rust": 128.5,
+          "producer_with_abc": 124.5,
+          "interaction": 4.0
+        },
+        "depth": {
+          "mapper_on_native": -2,
+          "mapper_on_yosys": 18,
+          "producer_with_rust": -26,
+          "producer_with_abc": -6,
+          "interaction": -20
+        },
+        "xor_xnor": {
+          "mapper_on_native": 0,
+          "mapper_on_yosys": -115,
+          "producer_with_rust": 160,
+          "producer_with_abc": 45,
+          "interaction": 115
+        }
+      },
+      "native_control": {
+        "area": 1038.75,
+        "depth": 22,
+        "cells": {
+          "AND2": 57,
+          "AND3": 55,
+          "AOI21": 53,
+          "NAND2": 81,
+          "NOR2": 44,
+          "OAI21": 45,
+          "OR2": 4,
+          "XNOR2": 152,
+          "XOR2": 152
+        },
+        "instances": 643,
+        "xor_xnor": 304,
+        "source_sha256": "49697973dda02d29415890ea73907745b278a6749d7583e0341324ff5c36a70f",
+        "mapped_sha256": "7d57fd0a3018cb5a72885827220e1a850ab735c8ca24bdc5d84048b7b27ff9c5",
+        "verification_ms": 877.911,
+        "source_miter": "equivalent",
+        "checks_per_design": 1409
+      }
+    },
+    {
+      "width": 256,
+      "rows": {
+        "A": {
+          "producer": "synth-rs",
+          "graph": {
+            "sha256": "201cf0867388585bca7fbf19f40be1af57b9157fba714d5df059a01b5f2f7803",
+            "ands": 2735,
+            "depth": 39,
+            "complemented": 3471,
+            "xor_patterns": 622
+          },
+          "area": 2150.5,
+          "depth": 24,
+          "cells": {
+            "AND2": 113,
+            "AND3": 146,
+            "AOI21": 82,
+            "NAND2": 169,
+            "NOR2": 70,
+            "OAI21": 117,
+            "OR2": 7,
+            "XNOR2": 295,
+            "XOR2": 327
+          },
+          "instances": 1326,
+          "xor_xnor": 622,
+          "pruned": true,
+          "source_sha256": "144a713362cfdbc56600b4144612ada00df921dec832e20a68061543f7954f54",
+          "mapped_sha256": "0e6f112a1ab9824f2596ad23371a15c69cbe06272c325c9c422fafa77ff02f36",
+          "verification_ms": 1883.808,
+          "source_miter": "equivalent",
+          "checks_per_design": 1793,
+          "mapper": "synth-rs",
+          "map_command_ms": 1197.074,
+          "imported": {
+            "sha256": "201cf0867388585bca7fbf19f40be1af57b9157fba714d5df059a01b5f2f7803",
+            "ands": 2735,
+            "depth": 39,
+            "complemented": 3471,
+            "xor_patterns": 622
+          }
+        },
+        "B": {
+          "producer": "synth-rs",
+          "graph": {
+            "sha256": "201cf0867388585bca7fbf19f40be1af57b9157fba714d5df059a01b5f2f7803",
+            "ands": 2735,
+            "depth": 39,
+            "complemented": 3471,
+            "xor_patterns": 622
+          },
+          "area": 2086.25,
+          "depth": 27,
+          "cells": {
+            "AND3": 39,
+            "AOI21": 30,
+            "INV": 63,
+            "NAND2": 233,
+            "NOR2": 325,
+            "OAI21": 67,
+            "OR2": 39,
+            "XNOR2": 550,
+            "XOR2": 72
+          },
+          "instances": 1418,
+          "xor_xnor": 622,
+          "source_sha256": "144a713362cfdbc56600b4144612ada00df921dec832e20a68061543f7954f54",
+          "mapped_sha256": "26fefa9d922c21f7f06e0a5c09a03993b9bd271399cd18f04ba8d0e77919ea64",
+          "verification_ms": 1842.694,
+          "source_miter": "equivalent",
+          "checks_per_design": 1793,
+          "mapper": "abc",
+          "map_command_ms": 88.378,
+          "imported": {
+            "sha256": "201cf0867388585bca7fbf19f40be1af57b9157fba714d5df059a01b5f2f7803",
+            "ands": 2735,
+            "depth": 39,
+            "complemented": 3471,
+            "xor_patterns": 622
+          }
+        },
+        "C": {
+          "producer": "yosys",
+          "graph": {
+            "sha256": "b6fe24975fd5caddf9968879b13752c2ef29e209db5f4a12c86e458a3f4e1f55",
+            "ands": 1840,
+            "depth": 56,
+            "complemented": 2607,
+            "xor_patterns": 526
+          },
+          "area": 1885.75,
+          "depth": 51,
+          "cells": {
+            "AND2": 77,
+            "AND3": 9,
+            "AOI21": 101,
+            "INV": 262,
+            "NAND2": 281,
+            "NOR2": 367,
+            "OAI21": 159,
+            "OR2": 4,
+            "XNOR2": 146,
+            "XOR2": 155
+          },
+          "instances": 1561,
+          "xor_xnor": 301,
+          "pruned": true,
+          "source_sha256": "144a713362cfdbc56600b4144612ada00df921dec832e20a68061543f7954f54",
+          "mapped_sha256": "66fa2202097bbe9a1d058f2e5801785a7714bd3bff5331cee79b0d665df778df",
+          "verification_ms": 635.483,
+          "source_miter": "equivalent",
+          "checks_per_design": 1793,
+          "mapper": "synth-rs",
+          "map_command_ms": 689.8,
+          "imported": {
+            "sha256": "b6fe24975fd5caddf9968879b13752c2ef29e209db5f4a12c86e458a3f4e1f55",
+            "ands": 1840,
+            "depth": 56,
+            "complemented": 2607,
+            "xor_patterns": 526
+          }
+        },
+        "D": {
+          "producer": "yosys",
+          "graph": {
+            "sha256": "b6fe24975fd5caddf9968879b13752c2ef29e209db5f4a12c86e458a3f4e1f55",
+            "ands": 1840,
+            "depth": 56,
+            "complemented": 2607,
+            "xor_patterns": 526
+          },
+          "area": 1829.0,
+          "depth": 36,
+          "cells": {
+            "AND2": 58,
+            "AND3": 1,
+            "AOI21": 117,
+            "INV": 89,
+            "NAND2": 302,
+            "NOR2": 126,
+            "OAI21": 35,
+            "OR2": 2,
+            "XNOR2": 84,
+            "XOR2": 442
+          },
+          "instances": 1256,
+          "xor_xnor": 526,
+          "source_sha256": "144a713362cfdbc56600b4144612ada00df921dec832e20a68061543f7954f54",
+          "mapped_sha256": "8ec78b6aba1464004bc30481eeab363c1d8c9c92e1158378730d9fe8237bf5b2",
+          "verification_ms": 566.682,
+          "source_miter": "equivalent",
+          "checks_per_design": 1793,
+          "mapper": "abc",
+          "map_command_ms": 75.22,
+          "imported": {
+            "sha256": "b6fe24975fd5caddf9968879b13752c2ef29e209db5f4a12c86e458a3f4e1f55",
+            "ands": 1840,
+            "depth": 56,
+            "complemented": 2607,
+            "xor_patterns": 526
+          }
+        }
+      },
+      "effects": {
+        "area": {
+          "mapper_on_native": 64.25,
+          "mapper_on_yosys": 56.75,
+          "producer_with_rust": 264.75,
+          "producer_with_abc": 257.25,
+          "interaction": 7.5
+        },
+        "depth": {
+          "mapper_on_native": -3,
+          "mapper_on_yosys": 15,
+          "producer_with_rust": -27,
+          "producer_with_abc": -9,
+          "interaction": -18
+        },
+        "xor_xnor": {
+          "mapper_on_native": 0,
+          "mapper_on_yosys": -225,
+          "producer_with_rust": 321,
+          "producer_with_abc": 96,
+          "interaction": 225
+        }
+      },
+      "native_control": {
+        "area": 2131.25,
+        "depth": 26,
+        "cells": {
+          "AND2": 117,
+          "AND3": 119,
+          "AOI21": 110,
+          "NAND2": 170,
+          "NOR2": 78,
+          "OAI21": 93,
+          "OR2": 8,
+          "XNOR2": 294,
+          "XOR2": 328
+        },
+        "instances": 1317,
+        "xor_xnor": 622,
+        "source_sha256": "144a713362cfdbc56600b4144612ada00df921dec832e20a68061543f7954f54",
+        "mapped_sha256": "24a4791c79c5fddefb1b5f72b28bd8357352e60e4e0b41ec2d11e2f14a927ce1",
+        "verification_ms": 1842.335,
+        "source_miter": "equivalent",
+        "checks_per_design": 1793
+      }
+    }
+  ]
+}

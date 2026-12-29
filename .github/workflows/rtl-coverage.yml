@@ -18,6 +18,11 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y iverilog verilator ninja-build
       - if: matrix.frontend == 'slang'
         run: JOBS=2 crates/slang-sys/build-slang.sh
+      - if: matrix.frontend == 'native'
+        run: |
+          python3 -B benchmarks/test_compare.py
+          python3 -B benchmarks/test_crossover.py
+          python3 -B benchmarks/test_reductions.py
       - run: bash benchmarks/r26/release.sh ${{ matrix.frontend }}
       - if: matrix.frontend == 'slang'
         run: python3 -B benchmarks/r26/run.py 27

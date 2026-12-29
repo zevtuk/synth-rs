@@ -129,15 +129,23 @@ single-driver combinational logic with masked X/Z literal bits, bounded
 delays and explicit drive strengths. Observe binary results only after
 all paths have settled.
 
+[P1](benchmarks/COMPARE.md) compares mapped area, depth, runtime and proofs
+for four population counts against Yosys and ABC.
+[P2](benchmarks/CROSSOVER.md) maps both input graphs with both mappers
+to measure how graph generation affects area and depth.
+[P3](benchmarks/REDUCTIONS.md) compares the default balanced tree with
+`synth -reduction csa31` and `synth -reduction csa63` for unsigned bit sums.
+
 [R30](benchmarks/r30/README.md) exercises a single-cycle RV32I core
 through slang and two synthetic targets. It also checks the missing
 register cases on both frontends.
 
 [R31](benchmarks/r31/README.md) pins an offline Ibex baseline.
-The default CSR, writeback and decoder blocks pass through mapping.
+The default CSR, writeback, decoder and compressed decoder pass through mapping.
 [R32](benchmarks/r31/README.md#r32-controller-guard) handles
-the inactive controller guard. Full-core synthesis now stops at compound
-subtraction in the compressed decoder.
+the inactive controller guard. The slang frontend supports blocking
+`-=` on named integral variables. Full-core synthesis now stops at an
+`inside` expression in the fetch stage.
 
 The [sv2-1.0 release checks](benchmarks/r26/README.md) cover
 static interfaces, structural wiring, bounded memories, explicit clock

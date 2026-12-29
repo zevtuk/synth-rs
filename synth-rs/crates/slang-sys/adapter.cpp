@@ -339,6 +339,34 @@ struct Snapshot {
     }
     return expr(e, ctx);
   }
+  // Slang binds -= as a subtraction whose left operand refers to the
+  // captured lvalue. Preserve its implicit conversions on both sides of
+  // the operation. Only a plain variable is safe to read again here.
+  size_t subtraction(const Expression &e, const Expression &lhs, EvalContext &ctx,
+                     bool operand = false) {
+    auto s = e.sourceRange;
+    Frame frame(depth, s);
+    if (e.kind == ExpressionKind::Conversion) {
+      auto &c = e.as<ConversionExpression>();
+      if (c.isImplicit()) {
+        auto i = make("convert", s, toString(c.conversionKind), e.type);
+        nodes[i].add(subtraction(c.operand(), lhs, ctx, operand));
+        return i;
+      }
+    }
+    if (operand && e.kind == ExpressionKind::LValueReference)
+      return expr(lhs, ctx);
+    if (!operand && e.kind == ExpressionKind::BinaryOp) {
+      auto &b = e.as<BinaryExpression>();
+      if (b.op == BinaryOperator::Subtract) {
+        auto i = make("binary", s, toString(b.op), e.type);
+        nodes[i].add(subtraction(b.left(), lhs, ctx, true));
+        nodes[i].add(expr(b.right(), ctx));
+        return i;
+      }
+    }
+    throw Failure{s, "unsupported compound subtraction"};
+  }
   size_t expr(const Expression &e, EvalContext &ctx) {
     auto s = e.sourceRange;
     Frame frame(depth, s);
@@ -349,11 +377,13 @@ struct Snapshot {
     };
     if (e.kind == K::Assignment) {
       auto &a = e.as<AssignmentExpression>();
-      if (a.timingControl || a.op)
+      if (a.timingControl ||
+          (a.op && (*a.op != BinaryOperator::Subtract || a.isNonBlocking() ||
+                    a.left().kind != K::NamedValue || !a.left().type->isIntegral())))
         throw Failure{s, "timed or compound assignment"};
       auto i = make(a.isNonBlocking() ? "nba" : "assign", s);
       nodes[i].add(expr(a.left(), ctx));
-      nodes[i].add(expr(a.right(), ctx));
+      nodes[i].add(a.op ? subtraction(a.right(), a.left(), ctx) : expr(a.right(), ctx));
       return i;
     }
     if (e.kind == K::HierarchicalValue) {

@@ -33,7 +33,16 @@ pub fn single_top<'a>(ast: &ast::Ast<'a>) -> Result<&'a str> {
 
 /// Specialize and flatten a named top, then validate the complete netlist.
 pub fn elaborate_top(file: &ast::Ast<'_>, top: &str) -> Result<WordNetlist> {
-    let candidate = lower_candidate(file, top, None)?;
+    elaborate_with_reduction(file, top, crate::Reduction::Balanced)
+}
+
+/// Select the implementation for sums of independent unsigned bits.
+pub fn elaborate_with_reduction(
+    file: &ast::Ast<'_>,
+    top: &str,
+    reduction: crate::Reduction,
+) -> Result<WordNetlist> {
+    let candidate = lower_candidate(file, top, None, reduction)?;
     if let Some(init) = candidate.initializers.first() {
         let signal = candidate
             .net
@@ -64,7 +73,7 @@ pub fn elaborate_with_reset(
     active: ir::Polarity,
     limits: passes::equiv::sat::Limits,
 ) -> Result<(WordNetlist, passes::sequential::ResetProof)> {
-    let candidate = lower_candidate(file, top, Some((port, active)))?;
+    let candidate = lower_candidate(file, top, Some((port, active)), crate::Reduction::Balanced)?;
     let first = candidate.initializers.first().ok_or_else(|| {
         Error::at(
             "E_RESET",
@@ -94,6 +103,7 @@ fn lower_candidate(
     file: &ast::Ast<'_>,
     top: &str,
     contract: Option<(&str, ir::Polarity)>,
+    reduction: crate::Reduction,
 ) -> Result<Candidate> {
     let scope = Scope::for_module(file, top)?;
     let m = file
@@ -105,6 +115,7 @@ fn lower_candidate(
         })
         .ok_or_else(|| Error::at("E_HIER", &file.span, "missing top module"))?;
     let mut l = Lower {
+        reduction,
         scope,
         builder: WordBuilder::new(top),
         signals: BTreeMap::new(),
@@ -216,6 +227,7 @@ pub(crate) struct Value {
 pub(crate) type Env = BTreeMap<SignalId, Option<Value>>;
 
 pub(crate) struct Lower {
+    pub reduction: crate::Reduction,
     pub scope: Scope,
     pub(crate) builder: WordBuilder,
     pub signals: BTreeMap<String, Value>,
@@ -319,7 +331,7 @@ mod tests {
             child #(.W(1)) b(clk,d,narrow);
             endmodule";
         let file = parse_file("init.sv", src).unwrap();
-        let c = lower_candidate(&file, "top", None).unwrap();
+        let c = lower_candidate(&file, "top", None, crate::Reduction::Balanced).unwrap();
         assert_eq!(c.initializers.len(), 4);
         for (init, (name, bits)) in c.initializers.iter().zip([
             ("a.q", "1110"),
@@ -366,7 +378,7 @@ mod tests {
                 assign y[i]=q;
             end endmodule";
         let file = parse_file("gen.sv", src).unwrap();
-        let c = lower_candidate(&file, "m", None).unwrap();
+        let c = lower_candidate(&file, "m", None, crate::Reduction::Balanced).unwrap();
         assert_eq!(
             c.initializers
                 .iter()

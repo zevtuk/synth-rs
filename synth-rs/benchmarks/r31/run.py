@@ -18,12 +18,9 @@ CLI = HERE.parents[1] / "target/release/synth-rs"
 PACKAGES = ["ibex_pkg.sv", "ibex_cheriot_pkg.sv"]
 SAMPLES = 512
 BLOCKERS = [
-    ("ibex_core", "ibex_compressed_decoder.sv:654:25", "decrement",
-     "E_UNSUPPORTED: timed or compound assignment"),
+    ("ibex_core", "ibex_if_stage.sv:874:28", "membership", "E_UNSUPPORTED: expression Inside"),
     ("ibex_branch_predict", "ibex_branch_predict.sv:82:5", "unique_select", "E_UNSUPPORTED: case Unique"),
     ("ibex_alu", "ibex_alu.sv:79:5", "unique_select", "E_UNSUPPORTED: case Unique"),
-    ("ibex_compressed_decoder", "ibex_compressed_decoder.sv:654:25", "decrement",
-     "E_UNSUPPORTED: timed or compound assignment"),
     ("ibex_fetch_fifo", "ibex_fetch_fifo.sv:279:7", "slice", "E_MULTIDRIVER: cells"),
 ]
 
@@ -115,6 +112,9 @@ def testbench(work, top, ports):
             connections.append(f".{name}({name})")
     rng = Random(31)
     vectors = [0, (1 << width)-1] + [rng.getrandbits(width) for _ in range(SAMPLES-2)]
+    if width <= 9:
+        # Exercise every input, including wraparound at zero for decrement.
+        vectors = [i % (1 << width) for i in range(SAMPLES)]
     (work / "vectors.hex").write_text("".join(f"{v:x}\n" for v in vectors))
     clocked = "clk_i" in [name for _, _, name in pins]
     (work / "tb.sv").write_text(f"""
@@ -171,5 +171,10 @@ if __name__ == "__main__":
         run(work, CLI, "-p", "read_verilog guard.sv; synth -frontend slang -top guard",
             expected=r"^error: guard\.sv:3:1: E_UNSUPPORTED: unsupported synthesis directive")
         qualify(work, "guard", 2, 0)
+        for top, ports in [("decrement", 3), ("subtract", 6)]:
+            name = top + ".sv"
+            (work / name).write_bytes((HERE / name).read_bytes())
+            qualify(work, top, ports, 0)
+        qualify(work, "ibex_compressed_decoder", 11, 13)
         for case in [("ibex_csr", 6, 32), ("ibex_wb_stage", 40, 0), ("ibex_decoder", 65, 0)]:
             qualify(work, *case)

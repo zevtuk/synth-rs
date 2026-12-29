@@ -32,10 +32,11 @@ impl Frontend {
     }
 }
 
-const USAGE: &str = "E_CLI: usage: synth [-frontend direct|native|slang] [-top <name> [-assume-reset <port> high|low | -assume-domain <clock> <reset> high|low ...]] [-I DIR] [-D NAME[=VALUE]] [-P NAME=INTEGER] [-unit file|single] [-std 2017|2023] [-settled]";
+const USAGE: &str = "E_CLI: usage: synth [-reduction balanced|csa31|csa63] [-frontend direct|native|slang] [-top <name> [-assume-reset <port> high|low | -assume-domain <clock> <reset> high|low ...]] [-I DIR] [-D NAME[=VALUE]] [-P NAME=INTEGER] [-unit file|single] [-std 2017|2023] [-settled]";
 
 struct Options<'a> {
     choice: Frontend,
+    reduction: elaborate::Reduction,
     #[cfg(feature = "slang")]
     project: slang_frontend::Options<'a>,
     top: Option<&'a str>,
@@ -45,6 +46,7 @@ struct Options<'a> {
 
 fn options<'a>(mut args: &[&'a str]) -> Result<Options<'a>, String> {
     let mut frontend = None;
+    let mut reduction = None;
     #[cfg(feature = "slang")]
     let (mut project, mut unit, mut standard) = (slang_frontend::Options::default(), None, None);
     let mut top = None;
@@ -52,6 +54,15 @@ fn options<'a>(mut args: &[&'a str]) -> Result<Options<'a>, String> {
     let mut domains = Vec::new();
     while !args.is_empty() {
         args = match args {
+            ["-reduction", mode, rest @ ..] if reduction.is_none() => {
+                reduction = Some(match *mode {
+                    "balanced" => elaborate::Reduction::Balanced,
+                    "csa63" => elaborate::Reduction::Csa63,
+                    "csa31" => elaborate::Reduction::Csa31,
+                    _ => return Err(USAGE.into()),
+                });
+                rest
+            }
             ["-frontend", name, rest @ ..] if frontend.is_none() => {
                 frontend = Some(Frontend::parse(name)?);
                 rest
@@ -158,7 +169,13 @@ fn options<'a>(mut args: &[&'a str]) -> Result<Options<'a>, String> {
         project.single_unit = unit == Some("single");
         project.sv2023 = standard == Some("2023");
     }
+    if reduction.is_some()
+        && (reset.is_some() || !matches!(frontend, None | Some(Frontend::Direct)))
+    {
+        return Err("E_CLI: -reduction requires direct synthesis without -assume-reset".into());
+    }
     Ok(Options {
+        reduction: reduction.unwrap_or_default(),
         #[cfg(feature = "slang")]
         project,
         choice: frontend.unwrap_or(Frontend::Direct),
@@ -171,6 +188,7 @@ fn options<'a>(mut args: &[&'a str]) -> Result<Options<'a>, String> {
 pub(super) fn synthesize(args: &[&str], design: &Design) -> Result<ResultNet, String> {
     let Options {
         choice,
+        reduction,
         top,
         reset,
         domains,
@@ -209,7 +227,7 @@ pub(super) fn synthesize(args: &[&str], design: &Design) -> Result<ResultNet, St
                 if !domains.is_empty() {
                     return Err("E_CLI: -assume-domain requires native or slang".into());
                 }
-                return direct(&ast, name, reset, design.limits);
+                return direct(&ast, name, reset, design.limits, reduction);
             }
             ("native", elaborate::typed_rtl(&ast, name, &sources))
         }
@@ -242,11 +260,12 @@ fn direct(
     name: &str,
     reset: Option<(&str, Polarity)>,
     limits: super::Limits,
+    reduction: elaborate::Reduction,
 ) -> Result<ResultNet, String> {
     let (net, proof) = match reset {
         Some((port, level)) => elaborate::elaborate_with_reset(ast, name, port, level, limits)
             .map(|(net, p)| (net, Some(super::reset_summary(&p)))),
-        None => elaborate::elaborate_top(ast, name).map(|net| (net, None)),
+        None => elaborate::elaborate_with_reduction(ast, name, reduction).map(|net| (net, None)),
     }
     .map_err(|e| e.to_string())?;
     let memory_proof = if net.module.memory.is_some() {
@@ -284,4 +303,27 @@ fn domain_summary(proofs: &[rtl_lower::DomainProof]) -> String {
         .collect::<Vec<_>>()
         .join(", ");
     format!("hold {conditions} through first posedge of every listed clock. All state structurally proven equal from that boundary.")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::options;
+
+    #[test]
+    fn reduction_options_are_direct_only() {
+        assert!(options(&["-reduction", "csa31", "-reduction", "balanced"]).is_err());
+        assert!(options(&["-reduction", "unknown"]).is_err());
+        assert!(options(&["-reduction", "csa63", "-frontend", "native"]).is_err());
+        assert!(options(&[
+            "-top",
+            "m",
+            "-assume-reset",
+            "rst",
+            "high",
+            "-reduction",
+            "csa31"
+        ])
+        .is_err());
+        assert!(options(&["-frontend", "direct", "-reduction", "csa63"]).is_ok());
+    }
 }
