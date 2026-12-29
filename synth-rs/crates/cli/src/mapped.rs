@@ -155,6 +155,10 @@ impl Active {
             if search.load_repairs > 0 {
                 println!("load repairs: {}", search.load_repairs);
             }
+            println!(
+                "incremental timing: screened {} avoided {}",
+                search.screened, search.avoided
+            );
             println!("timing search: k {} trials {} unavailable {} changes {} truncated {} proof Equivalent (UNSAT)",self.stats.k,search.trials,search.unavailable,search.changes,search.truncated);
         }
     }

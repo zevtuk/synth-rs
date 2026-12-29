@@ -244,41 +244,15 @@ pub fn build_timing_graph(
             else {
                 unreachable!()
             };
-            let mut delays = [[None; 2]; 2];
-            let mut delay_ns = f64::NEG_INFINITY;
-            if let Some(transitions) = &arc.transitions {
-                let sense = cell.sense(arc);
-                for (input, slew) in slews.into_iter().enumerate() {
-                    let slew = slew.ok_or_else(|| {
-                        error(format!(
-                            "missing input transition at {}.{}",
-                            cell.name, arc.related_pin
-                        ))
-                    })?;
-                    for output in 0..2 {
-                        if (sense == crate::Sense::Positive && input != output)
-                            || (sense == crate::Sense::Negative && input == output)
-                        {
-                            continue;
-                        }
-                        let delay =
-                            [&arc.rise, &arc.fall][output].at_slew(slew, w.edge_load_pf[output])?;
-                        delays[output][input] = Some(delay);
-                        delay_ns = delay_ns.max(delay);
-                        let next = transitions[output].at_slew(slew, w.edge_load_pf[output])?;
-                        w.slews_ns[output] = Some(w.slews_ns[output].unwrap_or(0.).max(next));
-                    }
-                }
-            } else {
-                delay_ns = arc.max_ns(w.load_pf).map_err(|mut e| {
-                    e.message = format!(
-                        "instance {} {} {} to {}: {}",
-                        instance.0, cell.name, arc.related_pin, arc.pin, e.message
-                    );
-                    e
-                })?;
-                delays = [[Some(delay_ns); 2]; 2];
-            }
+            let (delays, delay_ns) = logic_delay(
+                cell,
+                arc,
+                *instance,
+                slews,
+                w.load_pf,
+                w.edge_load_pf,
+                &mut w.slews_ns,
+            )?;
             fanin.push(LogicArc {
                 from,
                 input_pin: arc.related_pin.clone(),
@@ -311,4 +285,52 @@ pub fn build_timing_graph(
         combinational_order: stats.combinational_order,
         area: stats.area,
     })
+}
+
+pub(crate) type Delays = [[Option<f64>; 2]; 2];
+
+pub(crate) fn logic_delay(
+    cell: &crate::CellModel,
+    arc: &crate::TimingArc,
+    instance: InstanceId,
+    slews: [Option<f64>; 2],
+    load_pf: f64,
+    edge_load_pf: [f64; 2],
+    slews_ns: &mut [Option<f64>; 2],
+) -> Result<(Delays, f64), IrError> {
+    let mut delays = [[None; 2]; 2];
+    let mut delay_ns = f64::NEG_INFINITY;
+    if let Some(transitions) = &arc.transitions {
+        let sense = cell.sense(arc);
+        for (input, slew) in slews.into_iter().enumerate() {
+            let slew = slew.ok_or_else(|| {
+                error(format!(
+                    "missing input transition at {}.{}",
+                    cell.name, arc.related_pin
+                ))
+            })?;
+            for output in 0..2 {
+                if (sense == crate::Sense::Positive && input != output)
+                    || (sense == crate::Sense::Negative && input == output)
+                {
+                    continue;
+                }
+                let delay = [&arc.rise, &arc.fall][output].at_slew(slew, edge_load_pf[output])?;
+                delays[output][input] = Some(delay);
+                delay_ns = delay_ns.max(delay);
+                let next = transitions[output].at_slew(slew, edge_load_pf[output])?;
+                slews_ns[output] = Some(slews_ns[output].unwrap_or(0.).max(next));
+            }
+        }
+    } else {
+        delay_ns = arc.max_ns(load_pf).map_err(|mut e| {
+            e.message = format!(
+                "instance {} {} {} to {}: {}",
+                instance.0, cell.name, arc.related_pin, arc.pin, e.message
+            );
+            e
+        })?;
+        delays = [[Some(delay_ns); 2]; 2];
+    }
+    Ok((delays, delay_ns))
 }

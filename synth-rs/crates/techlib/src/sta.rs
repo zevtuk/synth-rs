@@ -80,7 +80,31 @@ fn window(c: &Clock, launch: Edge, capture: Edge) -> f64 {
     }
 }
 
+mod incremental;
+pub use incremental::LocalTrials;
+
 impl Times {
+    fn propagate(
+        &mut self,
+        index: usize,
+        arrivals: [Option<f64>; 2],
+        delays: &crate::graph::Delays,
+    ) -> Result<(), IrError> {
+        for (input, arrival) in arrivals.into_iter().enumerate() {
+            let Some(a) = arrival else { continue };
+            for (output, delays) in delays.iter().enumerate() {
+                let Some(delay) = delays[input] else { continue };
+                let candidate = finite(a + delay)?;
+                if self.arrivals[output].is_none_or(|old| candidate > old) {
+                    self.arrivals[output] = Some(candidate);
+                    self.predecessor[output] = Some((index, input));
+                }
+            }
+        }
+        self.arrival_ns = self.arrivals[self.worst_edge()];
+        Ok(())
+    }
+
     fn worst_edge(&self) -> usize {
         usize::from(self.arrivals[1] > self.arrivals[0])
     }
@@ -224,18 +248,7 @@ pub fn analyze_timing(
             for times in [&mut rising, &mut falling] {
                 let arrivals = times[&arc.from].arrivals;
                 let t = times.get_mut(id).unwrap();
-                for (input, arrival) in arrivals.into_iter().enumerate() {
-                    let Some(a) = arrival else { continue };
-                    for (output, delays) in arc.delays.iter().enumerate() {
-                        let Some(delay) = delays[input] else { continue };
-                        let candidate = finite(a + delay)?;
-                        if t.arrivals[output].is_none_or(|old| candidate > old) {
-                            t.arrivals[output] = Some(candidate);
-                            t.predecessor[output] = Some((index, input));
-                        }
-                    }
-                }
-                t.arrival_ns = t.arrivals[t.worst_edge()];
+                t.propagate(index, arrivals, &arc.delays)?;
             }
         }
     }
@@ -310,11 +323,7 @@ pub fn analyze_timing(
             }
         }
     }
-    endpoints.sort_by(|a, b| {
-        a.slack_ns
-            .total_cmp(&b.slack_ns)
-            .then(a.label.cmp(&b.label))
-    });
+    sort_endpoints(&mut endpoints);
     Ok(TimingReport {
         graph,
         rising,
@@ -323,4 +332,12 @@ pub fn analyze_timing(
         unconstrained,
         constant_endpoints,
     })
+}
+
+fn sort_endpoints(endpoints: &mut [Endpoint]) {
+    endpoints.sort_by(|a, b| {
+        a.slack_ns
+            .total_cmp(&b.slack_ns)
+            .then(a.label.cmp(&b.label))
+    });
 }

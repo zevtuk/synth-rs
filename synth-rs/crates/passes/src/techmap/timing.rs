@@ -1,5 +1,5 @@
-//! Timing-driven local covering. Re-evaluate the whole design because a
-//! different pin capacitance also changes upstream delays and sibling paths.
+//! Screen local edits through affected fanout, including sibling paths.
+//! Fully analyze every candidate that could replace the incumbent.
 use super::{cover::error, CutMatcher};
 use crate::aig::Cut;
 use ir::{BitId, Instance, IrError, MappedNetlist, NodeId};
@@ -22,13 +22,15 @@ struct Change {
     producer: Option<Instance>,
 }
 
-/// Bound full STA rebuilds separately for timing and recovery.
+/// Bound candidate evaluations separately for timing and recovery.
 const MAX_TRIALS: usize = 128;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct TimingSearch {
     pub load_repairs: usize,
     pub trials: usize,
+    pub screened: usize,
+    pub avoided: usize,
     pub unavailable: usize,
     pub changes: usize,
     pub truncated: bool,
@@ -158,20 +160,25 @@ fn alternatives(
 
 // Ordered slack vectors allow progress across tied critical endpoints.
 // Keep the best WNS/area checkpoint, so partial tie breaking cannot cost area.
-fn better(a: &TimingReport, b: &TimingReport, meet_only: bool) -> bool {
+fn better(
+    area: f64,
+    endpoints: &[techlib::sta::Endpoint],
+    b: &TimingReport,
+    meet_only: bool,
+) -> bool {
     if meet_only
-        && a.endpoints[0].slack_ns >= 0.
+        && endpoints[0].slack_ns >= 0.
         && b.endpoints[0].slack_ns >= 0.
-        && a.graph.area != b.graph.area
+        && area != b.graph.area
     {
-        return a.graph.area < b.graph.area;
+        return area < b.graph.area;
     }
-    for (x, y) in a.endpoints.iter().zip(&b.endpoints) {
+    for (x, y) in endpoints.iter().zip(&b.endpoints) {
         if x.slack_ns != y.slack_ns {
             return x.slack_ns > y.slack_ns;
         }
     }
-    a.graph.area < b.graph.area
+    area < b.graph.area
 }
 
 pub(super) fn refine(
@@ -256,6 +263,8 @@ pub(super) fn refine(
         stats.recovery_changes = recovery.changes;
         stats.changes += recovery.changes;
         stats.trials += recovery.trials;
+        stats.screened += recovery.screened;
+        stats.avoided += recovery.avoided;
         stats.unavailable += recovery.unavailable;
         stats.truncated |= recovery.truncated;
         if let Some((area, baseline)) = fallback {
@@ -298,12 +307,17 @@ impl<'a> RecoveryLimits<'a> {
         }
     }
 
-    fn improves(&self, next: &TimingReport, incumbent: &TimingReport) -> bool {
-        next.graph.area < self.area
-            && (next.graph.area < incumbent.graph.area
-                || (next.graph.area == incumbent.graph.area && better(next, incumbent, false)))
-            && next.endpoints.len() == self.floors.len()
-            && next.endpoints.iter().all(|e| {
+    fn improves(
+        &self,
+        area: f64,
+        endpoints: &[techlib::sta::Endpoint],
+        incumbent: &TimingReport,
+    ) -> bool {
+        area < self.area
+            && (area < incumbent.graph.area
+                || (area == incumbent.graph.area && better(area, endpoints, incumbent, false)))
+            && endpoints.len() == self.floors.len()
+            && endpoints.iter().all(|e| {
                 self.floors
                     .get(&check_key(e))
                     .is_some_and(|&min| e.slack_ns >= min)
@@ -345,9 +359,11 @@ impl Search<'_> {
         let mut checkpoint = (report.endpoints[0].slack_ns, report.graph.area);
         let mut stats = TimingSearch::default();
         let mut steps = 0;
+        let audit = std::env::var_os("SYNTH_RS_CHECK_INCREMENTAL").is_some();
         while recover || !goal.meet_only || report.endpoints[0].slack_ns < 0. {
             let limits = recover.then(|| RecoveryLimits::new(&report));
             let mut best = None;
+            let local = techlib::sta::LocalTrials::new(&report, &current, lib);
             let indices: BTreeMap<_, _> = current
                 .module
                 .instances
@@ -420,6 +436,34 @@ impl Search<'_> {
                             break 'path;
                         }
                         stats.trials += 1;
+                        let incumbent = best.as_ref().map_or(&report, |(_, r)| r);
+                        let improves = |area, endpoints: &[techlib::sta::Endpoint]| match &limits {
+                            Some(bounds) => bounds.improves(area, endpoints, incumbent),
+                            None => better(area, endpoints, incumbent, goal.meet_only),
+                        };
+                        // Rotations may change topological order. Every potential
+                        // winner still needs full STA and the original limit checks.
+                        let prediction = match &local {
+                            Some(index) if replacement.producer.is_none() => {
+                                index.score(&replacement.root, child.map(|(p, _)| p.id))
+                            }
+                            _ => Ok(None),
+                        };
+                        let reject = match &prediction {
+                            Ok(Some((area, ends))) => !improves(*area, ends),
+                            Err(e) if e.code == "E_LIB" => true,
+                            _ => false,
+                        };
+                        if !matches!(prediction, Ok(None)) {
+                            stats.screened += 1;
+                        }
+                        if reject && !audit {
+                            stats.avoided += 1;
+                            if prediction.is_err() {
+                                stats.unavailable += 1;
+                            }
+                            continue;
+                        }
                         let mut trial = current.clone();
                         trial.module.instances[index] = replacement.root;
                         if let Some((producer, wire)) = child {
@@ -430,7 +474,19 @@ impl Search<'_> {
                                 trial.module.bits.retain(|b| b.id != wire);
                             }
                         }
-                        let next = match analyze_timing(&trial, lib, sdc) {
+                        let full = analyze_timing(&trial, lib, sdc);
+                        match (&prediction, &full) {
+                            (Ok(None), _) => {}
+                            (Ok(Some((area, ends))), Ok(r))
+                                if *area == r.graph.area && *ends == r.endpoints => {}
+                            (Err(a), Err(b)) if a.code == b.code => {}
+                            _ => {
+                                return Err(error(
+                                    "incremental timing disagrees with full analysis",
+                                ))
+                            }
+                        }
+                        let next = match full {
                             Ok(r) => r,
                             // A legal alternative can move a load or slew outside
                             // characterization. Never extrapolate to score it.
@@ -446,12 +502,7 @@ impl Search<'_> {
                         {
                             continue;
                         }
-                        let incumbent = best.as_ref().map_or(&report, |(_, r)| r);
-                        let improves = match &limits {
-                            Some(bounds) => bounds.improves(&next, incumbent),
-                            None => better(&next, incumbent, goal.meet_only),
-                        };
-                        if improves {
+                        if improves(next.graph.area, &next.endpoints) {
                             best = Some((trial, next));
                         }
                     }

@@ -1,0 +1,511 @@
+{
+  "baseline": "3a5d4d563c131f70e9296a17c1c0624e7b5b7dfd66f46631e10c58ad664505cc",
+  "cli": "a8a4aa464c61ac8da29a85e217e856b764d05407a99a9f2f0594ec4d98715105",
+  "liberty": "8d540a4d4cf6d09d27c87ad067857a9c0c2eeb023ab7a56e058cd3113db4e9b1",
+  "jobs": 3,
+  "rows": [
+    {
+      "case": "alu-256",
+      "baseline": [
+        {
+          "mapped": "b1e520819453be129c1b986182144f7a000a3f9b1facbea51f8f441cb192adae",
+          "trials": 256,
+          "unavailable": 13,
+          "changes": 3,
+          "truncated": true,
+          "screened": 0,
+          "avoided": 0,
+          "techmap_ns": 19578555699,
+          "commands_ns": 29996453464
+        },
+        {
+          "mapped": "b1e520819453be129c1b986182144f7a000a3f9b1facbea51f8f441cb192adae",
+          "trials": 256,
+          "unavailable": 13,
+          "changes": 3,
+          "truncated": true,
+          "screened": 0,
+          "avoided": 0,
+          "techmap_ns": 18637874799,
+          "commands_ns": 28304236465
+        }
+      ],
+      "incremental": [
+        {
+          "mapped": "b1e520819453be129c1b986182144f7a000a3f9b1facbea51f8f441cb192adae",
+          "trials": 256,
+          "unavailable": 13,
+          "changes": 3,
+          "truncated": true,
+          "screened": 256,
+          "avoided": 240,
+          "techmap_ns": 11013323476,
+          "commands_ns": 21524561685
+        },
+        {
+          "mapped": "b1e520819453be129c1b986182144f7a000a3f9b1facbea51f8f441cb192adae",
+          "trials": 256,
+          "unavailable": 13,
+          "changes": 3,
+          "truncated": true,
+          "screened": 256,
+          "avoided": 240,
+          "techmap_ns": 9568007489,
+          "commands_ns": 20241005641
+        }
+      ],
+      "audit": {
+        "mapped": "b1e520819453be129c1b986182144f7a000a3f9b1facbea51f8f441cb192adae",
+        "trials": 256,
+        "unavailable": 13,
+        "changes": 3,
+        "truncated": true,
+        "screened": 256,
+        "avoided": 0,
+        "techmap_ns": 22614015039,
+        "commands_ns": 32833471325
+      }
+    },
+    {
+      "case": "add-256",
+      "baseline": [
+        {
+          "mapped": "943104bf235dbce4f4528d75c0d6d387362317560ec31941b44cade92b058ae8",
+          "trials": 256,
+          "unavailable": 8,
+          "changes": 3,
+          "truncated": true,
+          "screened": 0,
+          "avoided": 0,
+          "techmap_ns": 6268884670,
+          "commands_ns": 9074372360
+        },
+        {
+          "mapped": "943104bf235dbce4f4528d75c0d6d387362317560ec31941b44cade92b058ae8",
+          "trials": 256,
+          "unavailable": 8,
+          "changes": 3,
+          "truncated": true,
+          "screened": 0,
+          "avoided": 0,
+          "techmap_ns": 5526285410,
+          "commands_ns": 8347110114
+        }
+      ],
+      "incremental": [
+        {
+          "mapped": "943104bf235dbce4f4528d75c0d6d387362317560ec31941b44cade92b058ae8",
+          "trials": 256,
+          "unavailable": 8,
+          "changes": 3,
+          "truncated": true,
+          "screened": 256,
+          "avoided": 238,
+          "techmap_ns": 2083889497,
+          "commands_ns": 4594678988
+        },
+        {
+          "mapped": "943104bf235dbce4f4528d75c0d6d387362317560ec31941b44cade92b058ae8",
+          "trials": 256,
+          "unavailable": 8,
+          "changes": 3,
+          "truncated": true,
+          "screened": 256,
+          "avoided": 238,
+          "techmap_ns": 1755688298,
+          "commands_ns": 4882349394
+        }
+      ],
+      "audit": {
+        "mapped": "943104bf235dbce4f4528d75c0d6d387362317560ec31941b44cade92b058ae8",
+        "trials": 256,
+        "unavailable": 8,
+        "changes": 3,
+        "truncated": true,
+        "screened": 256,
+        "avoided": 0,
+        "techmap_ns": 6517555915,
+        "commands_ns": 9455373323
+      }
+    },
+    {
+      "case": "alu-128",
+      "baseline": [
+        {
+          "mapped": "4e81594a2f701381f77c88e68f3f0d6a23b5e73e35b67f8ce9297f491b094430",
+          "trials": 256,
+          "unavailable": 14,
+          "changes": 4,
+          "truncated": true,
+          "screened": 0,
+          "avoided": 0,
+          "techmap_ns": 8008324663,
+          "commands_ns": 11099842251
+        },
+        {
+          "mapped": "4e81594a2f701381f77c88e68f3f0d6a23b5e73e35b67f8ce9297f491b094430",
+          "trials": 256,
+          "unavailable": 14,
+          "changes": 4,
+          "truncated": true,
+          "screened": 0,
+          "avoided": 0,
+          "techmap_ns": 8231415924,
+          "commands_ns": 11361279130
+        }
+      ],
+      "incremental": [
+        {
+          "mapped": "4e81594a2f701381f77c88e68f3f0d6a23b5e73e35b67f8ce9297f491b094430",
+          "trials": 256,
+          "unavailable": 14,
+          "changes": 4,
+          "truncated": true,
+          "screened": 256,
+          "avoided": 237,
+          "techmap_ns": 3530769796,
+          "commands_ns": 6398247592
+        },
+        {
+          "mapped": "4e81594a2f701381f77c88e68f3f0d6a23b5e73e35b67f8ce9297f491b094430",
+          "trials": 256,
+          "unavailable": 14,
+          "changes": 4,
+          "truncated": true,
+          "screened": 256,
+          "avoided": 237,
+          "techmap_ns": 3078942806,
+          "commands_ns": 6071296007
+        }
+      ],
+      "audit": {
+        "mapped": "4e81594a2f701381f77c88e68f3f0d6a23b5e73e35b67f8ce9297f491b094430",
+        "trials": 256,
+        "unavailable": 14,
+        "changes": 4,
+        "truncated": true,
+        "screened": 256,
+        "avoided": 0,
+        "techmap_ns": 9621521084,
+        "commands_ns": 12758169281
+      }
+    },
+    {
+      "case": "add-128",
+      "baseline": [
+        {
+          "mapped": "e123af694b9d96c8884f27ab56ec246e067028fb85cc575d61059f58e5df2f89",
+          "trials": 256,
+          "unavailable": 11,
+          "changes": 4,
+          "truncated": true,
+          "screened": 0,
+          "avoided": 0,
+          "techmap_ns": 3524349798,
+          "commands_ns": 4334216197
+        },
+        {
+          "mapped": "e123af694b9d96c8884f27ab56ec246e067028fb85cc575d61059f58e5df2f89",
+          "trials": 256,
+          "unavailable": 11,
+          "changes": 4,
+          "truncated": true,
+          "screened": 0,
+          "avoided": 0,
+          "techmap_ns": 3561410589,
+          "commands_ns": 4439261487
+        }
+      ],
+      "incremental": [
+        {
+          "mapped": "e123af694b9d96c8884f27ab56ec246e067028fb85cc575d61059f58e5df2f89",
+          "trials": 256,
+          "unavailable": 11,
+          "changes": 4,
+          "truncated": true,
+          "screened": 256,
+          "avoided": 244,
+          "techmap_ns": 780848899,
+          "commands_ns": 1574892199
+        },
+        {
+          "mapped": "e123af694b9d96c8884f27ab56ec246e067028fb85cc575d61059f58e5df2f89",
+          "trials": 256,
+          "unavailable": 11,
+          "changes": 4,
+          "truncated": true,
+          "screened": 256,
+          "avoided": 244,
+          "techmap_ns": 871037598,
+          "commands_ns": 1771925896
+        }
+      ],
+      "audit": {
+        "mapped": "e123af694b9d96c8884f27ab56ec246e067028fb85cc575d61059f58e5df2f89",
+        "trials": 256,
+        "unavailable": 11,
+        "changes": 4,
+        "truncated": true,
+        "screened": 256,
+        "avoided": 0,
+        "techmap_ns": 3451493093,
+        "commands_ns": 4278382591
+      }
+    },
+    {
+      "case": "alu-64",
+      "baseline": [
+        {
+          "mapped": "e8fc3613494ed9a50037156f09cbb362d60f7070df26959608db93e81b15b92a",
+          "trials": 256,
+          "unavailable": 10,
+          "changes": 4,
+          "truncated": true,
+          "screened": 0,
+          "avoided": 0,
+          "techmap_ns": 4399629291,
+          "commands_ns": 5572166287
+        },
+        {
+          "mapped": "e8fc3613494ed9a50037156f09cbb362d60f7070df26959608db93e81b15b92a",
+          "trials": 256,
+          "unavailable": 10,
+          "changes": 4,
+          "truncated": true,
+          "screened": 0,
+          "avoided": 0,
+          "techmap_ns": 4326057325,
+          "commands_ns": 5476345517
+        }
+      ],
+      "incremental": [
+        {
+          "mapped": "e8fc3613494ed9a50037156f09cbb362d60f7070df26959608db93e81b15b92a",
+          "trials": 256,
+          "unavailable": 10,
+          "changes": 4,
+          "truncated": true,
+          "screened": 256,
+          "avoided": 235,
+          "techmap_ns": 1359150598,
+          "commands_ns": 2420232597
+        },
+        {
+          "mapped": "e8fc3613494ed9a50037156f09cbb362d60f7070df26959608db93e81b15b92a",
+          "trials": 256,
+          "unavailable": 10,
+          "changes": 4,
+          "truncated": true,
+          "screened": 256,
+          "avoided": 235,
+          "techmap_ns": 1338638898,
+          "commands_ns": 2389452197
+        }
+      ],
+      "audit": {
+        "mapped": "e8fc3613494ed9a50037156f09cbb362d60f7070df26959608db93e81b15b92a",
+        "trials": 256,
+        "unavailable": 10,
+        "changes": 4,
+        "truncated": true,
+        "screened": 256,
+        "avoided": 0,
+        "techmap_ns": 4661671159,
+        "commands_ns": 5634549330
+      }
+    },
+    {
+      "case": "add-64",
+      "baseline": [
+        {
+          "mapped": "d5cd587bab484b9c51f58dab6ef2a452dbc3d350070daa60cb32e060b9346634",
+          "trials": 256,
+          "unavailable": 6,
+          "changes": 4,
+          "truncated": true,
+          "screened": 0,
+          "avoided": 0,
+          "techmap_ns": 2328913797,
+          "commands_ns": 2670841996
+        },
+        {
+          "mapped": "d5cd587bab484b9c51f58dab6ef2a452dbc3d350070daa60cb32e060b9346634",
+          "trials": 256,
+          "unavailable": 6,
+          "changes": 4,
+          "truncated": true,
+          "screened": 0,
+          "avoided": 0,
+          "techmap_ns": 1920846481,
+          "commands_ns": 2265730279
+        }
+      ],
+      "incremental": [
+        {
+          "mapped": "d5cd587bab484b9c51f58dab6ef2a452dbc3d350070daa60cb32e060b9346634",
+          "trials": 256,
+          "unavailable": 6,
+          "changes": 4,
+          "truncated": true,
+          "screened": 256,
+          "avoided": 215,
+          "techmap_ns": 721795399,
+          "commands_ns": 1027960199
+        },
+        {
+          "mapped": "d5cd587bab484b9c51f58dab6ef2a452dbc3d350070daa60cb32e060b9346634",
+          "trials": 256,
+          "unavailable": 6,
+          "changes": 4,
+          "truncated": true,
+          "screened": 256,
+          "avoided": 215,
+          "techmap_ns": 633846699,
+          "commands_ns": 982975399
+        }
+      ],
+      "audit": {
+        "mapped": "d5cd587bab484b9c51f58dab6ef2a452dbc3d350070daa60cb32e060b9346634",
+        "trials": 256,
+        "unavailable": 6,
+        "changes": 4,
+        "truncated": true,
+        "screened": 256,
+        "avoided": 0,
+        "techmap_ns": 2166832562,
+        "commands_ns": 2539553957
+      }
+    },
+    {
+      "case": "alu-32",
+      "baseline": [
+        {
+          "mapped": "aa607fd255588b39b4cbccb4ba703e7087949a7810b6033110a53939193d9fa8",
+          "trials": 256,
+          "unavailable": 16,
+          "changes": 10,
+          "truncated": true,
+          "screened": 0,
+          "avoided": 0,
+          "techmap_ns": 2775912352,
+          "commands_ns": 3265002344
+        },
+        {
+          "mapped": "aa607fd255588b39b4cbccb4ba703e7087949a7810b6033110a53939193d9fa8",
+          "trials": 256,
+          "unavailable": 16,
+          "changes": 10,
+          "truncated": true,
+          "screened": 0,
+          "avoided": 0,
+          "techmap_ns": 2212715308,
+          "commands_ns": 2619080872
+        }
+      ],
+      "incremental": [
+        {
+          "mapped": "aa607fd255588b39b4cbccb4ba703e7087949a7810b6033110a53939193d9fa8",
+          "trials": 256,
+          "unavailable": 16,
+          "changes": 10,
+          "truncated": true,
+          "screened": 256,
+          "avoided": 214,
+          "techmap_ns": 877963265,
+          "commands_ns": 1336472150
+        },
+        {
+          "mapped": "aa607fd255588b39b4cbccb4ba703e7087949a7810b6033110a53939193d9fa8",
+          "trials": 256,
+          "unavailable": 16,
+          "changes": 10,
+          "truncated": true,
+          "screened": 256,
+          "avoided": 214,
+          "techmap_ns": 761157734,
+          "commands_ns": 1197438596
+        }
+      ],
+      "audit": {
+        "mapped": "aa607fd255588b39b4cbccb4ba703e7087949a7810b6033110a53939193d9fa8",
+        "trials": 256,
+        "unavailable": 16,
+        "changes": 10,
+        "truncated": true,
+        "screened": 256,
+        "avoided": 0,
+        "techmap_ns": 2717760316,
+        "commands_ns": 3103054188
+      }
+    },
+    {
+      "case": "add-32",
+      "baseline": [
+        {
+          "mapped": "486747cab66485942f7989fc5d593a5f83fedfb9d3a9c1910e15781f5fd3dc86",
+          "trials": 200,
+          "unavailable": 10,
+          "changes": 10,
+          "truncated": true,
+          "screened": 0,
+          "avoided": 0,
+          "techmap_ns": 1173086898,
+          "commands_ns": 1350912482
+        },
+        {
+          "mapped": "486747cab66485942f7989fc5d593a5f83fedfb9d3a9c1910e15781f5fd3dc86",
+          "trials": 200,
+          "unavailable": 10,
+          "changes": 10,
+          "truncated": true,
+          "screened": 0,
+          "avoided": 0,
+          "techmap_ns": 1264082290,
+          "commands_ns": 1465293173
+        }
+      ],
+      "incremental": [
+        {
+          "mapped": "486747cab66485942f7989fc5d593a5f83fedfb9d3a9c1910e15781f5fd3dc86",
+          "trials": 200,
+          "unavailable": 10,
+          "changes": 10,
+          "truncated": true,
+          "screened": 200,
+          "avoided": 163,
+          "techmap_ns": 333415671,
+          "commands_ns": 492202258
+        },
+        {
+          "mapped": "486747cab66485942f7989fc5d593a5f83fedfb9d3a9c1910e15781f5fd3dc86",
+          "trials": 200,
+          "unavailable": 10,
+          "changes": 10,
+          "truncated": true,
+          "screened": 200,
+          "avoided": 163,
+          "techmap_ns": 361138168,
+          "commands_ns": 540801753
+        }
+      ],
+      "audit": {
+        "mapped": "486747cab66485942f7989fc5d593a5f83fedfb9d3a9c1910e15781f5fd3dc86",
+        "trials": 200,
+        "unavailable": 10,
+        "changes": 10,
+        "truncated": true,
+        "screened": 200,
+        "avoided": 0,
+        "techmap_ns": 1295160692,
+        "commands_ns": 1491105277
+      }
+    }
+  ],
+  "summary": {
+    "trials": 1992,
+    "screened": 1992,
+    "avoided": 1786,
+    "techmap_ns_speedup": 3.1034327787015545,
+    "commands_ns_speedup": 2.3096367939952183
+  }
+}

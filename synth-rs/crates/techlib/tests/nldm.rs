@@ -47,9 +47,7 @@ fn invalid_tables_are_rejected() {
     }
 }
 
-#[test]
-fn inverted_edges_choose_compatible_delays_and_slews() {
-    let lib = parse_liberty("test", LIB).unwrap();
+fn chain() -> MappedNetlist {
     let mut n = MappedNetlist {
         library: "nldm".into(),
         ..Default::default()
@@ -82,6 +80,13 @@ fn inverted_edges_choose_compatible_delays_and_slews() {
             origin: None,
         })
         .collect();
+    n
+}
+
+#[test]
+fn inverted_edges_choose_compatible_delays_and_slews() {
+    let lib = parse_liberty("test", LIB).unwrap();
+    let n = chain();
     let sdc = parse_sdc("test", SDC, &n).unwrap();
     let r = analyze_timing(&n, &lib, &sdc).unwrap();
     // Rise then fall takes 0.200 + 0.056 ns. Fall then rise takes 0.020 + 0.170.
@@ -99,5 +104,60 @@ fn inverted_edges_choose_compatible_delays_and_slews() {
         "set_input_transition 0 a",
     ] {
         assert!(parse_sdc("test", &format!("{SDC}\n{command}"), &n).is_err());
+    }
+}
+
+#[test]
+fn incremental_pin_load_retimes_siblings_and_survives_a_failed_trial() {
+    let mut lib = parse_liberty("test", LIB).unwrap();
+    for (name, cap) in [("SMALL", 0.002), ("TOO_BIG", 0.006)] {
+        let mut cell = lib.cells[0].clone();
+        cell.name = name.into();
+        cell.area = 0.8;
+        let timing = cell.timing.as_mut().unwrap();
+        timing.capacitance_pf.insert("A".into(), cap);
+        timing.edge_capacitance_pf.insert("A".into(), [cap, 0.001]);
+        lib.cells.push(cell);
+    }
+    let mut net = chain();
+    let mut sibling = net.module.instances[0].clone();
+    sibling.id = InstanceId(3);
+    sibling.pins.insert("Y".into(), BitId(4));
+    net.module.instances.push(sibling);
+    net.module.bits.push(Bit {
+        id: BitId(4),
+        name: "w4".into(),
+        span: None,
+        origin: None,
+    });
+    net.module.ports[2].bits.push(BitId(4));
+    let sdc = parse_sdc("test", SDC, &net).unwrap();
+    let base = analyze_timing(&net, &lib, &sdc).unwrap();
+    let index = techlib::sta::LocalTrials::new(&base, &net, &lib).unwrap();
+    let mut trial = net.clone();
+    for name in ["SMALL", "TOO_BIG", "INV", "SMALL"] {
+        trial.module.instances[0].cell = name.into();
+        let score = index.score(&trial.module.instances[0], None);
+        let full = analyze_timing(&trial, &lib, &sdc);
+        if name == "TOO_BIG" {
+            assert_eq!(score.unwrap_err().code, "E_LIB");
+            assert_eq!(full.unwrap_err().code, "E_LIB");
+        } else {
+            let report = full.unwrap();
+            if name == "SMALL" {
+                let sibling = |r: &techlib::TimingReport| {
+                    r.endpoints
+                        .iter()
+                        .find(|e| e.bit == BitId(4))
+                        .unwrap()
+                        .arrival_ns
+                };
+                assert_ne!(sibling(&report), sibling(&base));
+            }
+            assert_eq!(
+                score.unwrap().unwrap(),
+                (report.graph.area, report.endpoints)
+            );
+        }
     }
 }

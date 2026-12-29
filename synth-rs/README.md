@@ -295,7 +295,8 @@ give three different selections.
 
 ## Standard-cell mapping
 
-See the [carry architecture results](benchmarks/CARRY.md) for the timed
+See the [incremental timing measurements](benchmarks/INCREMENTAL.md),
+the [carry architecture results](benchmarks/CARRY.md) for the timed
 selector and the [P0 comparison with Yosys/ABC](benchmarks/QOR.md) for verified
 area, OpenSTA delay, runtime, memory and coverage across 27 designs.
 

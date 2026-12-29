@@ -422,3 +422,41 @@ fn spare_output_has_no_path_but_a_zero_load_port_still_needs_timing() {
         "{err:?}"
     );
 }
+
+#[test]
+fn incremental_screening_defers_clock_launch_and_feedback_to_full_sta() {
+    let n = design();
+    let lib = lib();
+    let c = parse_sdc("test", SDC, &n).unwrap();
+    let report = analyze_timing(&n, &lib, &c).unwrap();
+    assert!(techlib::sta::LocalTrials::new(&report, &n, &lib).is_none());
+}
+
+#[test]
+fn incremental_absorption_accounts_for_tied_pins_and_output_aliases() {
+    let mut n = design();
+    // Replace the FF with a buffer feeding both NAND inputs and two ports.
+    // The private NAND followed by INV can then collapse to one buffer.
+    n.module.instances[0].cell = "BUF".into();
+    n.module.instances[0].pins = [("A".into(), BitId(1)), ("Y".into(), BitId(3))].into();
+    let lib = lib();
+    let c = parse_sdc(
+        "test",
+        &format!("{SDC}\nset_output_delay -clock core 0 tap\nset_output_delay -clock core 0 alias"),
+        &n,
+    )
+    .unwrap();
+    let report = analyze_timing(&n, &lib, &c).unwrap();
+    let index = techlib::sta::LocalTrials::new(&report, &n, &lib).unwrap();
+    let mut trial = n.clone();
+    let root = &mut trial.module.instances[1];
+    root.cell = "BUF".into();
+    root.pins.insert("A".into(), BitId(3));
+    assert!(index.score(root, Some(InstanceId(9))).unwrap().is_none());
+    let predicted = index.score(root, Some(InstanceId(4))).unwrap().unwrap();
+    trial.module.instances.remove(2);
+    trial.module.bits.retain(|b| b.id != BitId(4));
+    let full = analyze_timing(&trial, &lib, &c).unwrap();
+    near(full.graph.nodes[&BitId(3)].load_pf, 0.06);
+    assert_eq!(predicted, (full.graph.area, full.endpoints));
+}
