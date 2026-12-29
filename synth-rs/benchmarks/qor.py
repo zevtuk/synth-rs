@@ -55,7 +55,10 @@ def design(family, w):
 
 
 def prepare(folder, family, w):
-    ports, width, rtl = design(family, w)
+    return prepare_rtl(folder, w, *design(family, w))
+
+
+def prepare_rtl(folder, w, ports, width, rtl, exhaustive=False):
     (folder / "rtl.sv").write_text(rtl)
     (folder / "abc.constr").write_text("set_driving_cell INV_X1\nset_load 5\n")
     sdc = ["create_clock -name v -period 1 [get_ports clk]"]
@@ -71,6 +74,8 @@ def prepare(folder, family, w):
     n = sum(ports.values()) + 1
     rng = random.Random(2026 + w)
     patterns = [0, (1 << n)-1] + [1 << i for i in range(n)] + [rng.getrandbits(n) for _ in range(128)]
+    if exhaustive:
+        patterns = range(1 << n)
     (folder / "vectors").write_text("".join(f"{v:x}\n" for v in patterns))
     (folder / "gold.sv").write_text(rtl.replace("module dut(", "module gold("))
     # Named connections also check vector order and interface preservation.
@@ -125,7 +130,7 @@ def invoke(folder, stage, cmd, seconds, row=None):
     return text
 
 
-def evaluate(folder, row, inputs, outputs, count):
+def evaluate(folder, row, inputs, outputs, count, slang=False):
     invoke(folder, "measure", ["yosys", "-p", MEASURE], 30)
     stats = json.loads((folder / "stats.json").read_text())["modules"]["\\dut"]
     if (stats["num_port_bits"] != inputs + outputs or stats["sequential_area"] != 0
@@ -145,7 +150,11 @@ def evaluate(folder, row, inputs, outputs, count):
         miter = MITER
         if row["flow"] == "abc":
             miter = miter.replace("rename dut gold", "synth -top dut -noabc; rename dut gold")
-        invoke(folder, "miter", ["yosys", "-p", miter], 30)
+        reader = ["yosys"]
+        if slang:
+            reader += ["-m", "slang"]
+            miter = miter.replace("read_verilog -sv rtl.sv", "read_slang --top dut rtl.sv")
+        invoke(folder, "miter", [*reader, "-p", miter], 30)
         with (folder / "proof.aig").open("rb") as f:
             header = f.readline().split()
         if header[0] != b"aig" or list(map(int, header[2:5])) != [inputs, 0, 1]:
@@ -171,13 +180,15 @@ def carry_flows():
     return dict(auto=auto, **fixed, abc=FLOWS["abc"])
 
 
-def trial(out, sta, family, width, flow, flows=FLOWS):
+def trial(out, sta, family, width, flow, flows=FLOWS, prepare_case=prepare, slang=False,
+          synthesis_timeout=None):
     folder = out / f"{family}-{width}-{flow}"
     folder.mkdir()
-    inputs, outputs, count = prepare(folder, family, width)
+    inputs, outputs, count = prepare_case(folder, family, width)
     row = dict(family=family, width=width, flow=flow, rtl=run.digest(folder / "rtl.sv"))
     try:
-        log = invoke(folder, "synthesis", flows[flow], 180 if flow == "auto" else 60, row)
+        seconds = synthesis_timeout or (180 if flow == "auto" else 60)
+        log = invoke(folder, "synthesis", flows[flow], seconds, row)
         if flow != "abc":
             if "active mapped proof Equivalent (UNSAT)" not in log:
                 raise Failure("missing_native_proof")
@@ -202,7 +213,7 @@ def trial(out, sta, family, width, flow, flows=FLOWS):
                 raise Failure("missing_native_timing")
             row["native_ns"] = float(arrival[1])
         row["mapped"] = run.digest(folder / "mapped.v")
-        evaluate(folder, row, inputs, outputs, count)
+        evaluate(folder, row, inputs, outputs, count, slang)
         timing = invoke(folder, "sta", [sta, "-no_init", "-exit", "sta.tcl"], 30)
         match = re.search(r"^\s*([\d.]+)\s+data arrival time", timing, re.M)
         if not match or "Warning:" in timing or float(match[1]) <= 0:
@@ -310,6 +321,16 @@ def finish(report, out):
         raise SystemExit("Incomplete coverage. See report.json for all results.")
 
 
+def setup_library(out, liberty):
+    (out / "cells.lib").symlink_to(liberty.resolve())
+    zero, n = re.subn(r"(?m)^[ \t]*default_wire_load\s*:[^;]+;", "", liberty.read_text())
+    if n != 1:
+        raise ValueError("expected one default wire model")
+    (out / "zero.lib").write_text(zero)
+    invoke(out, "models", ["yosys", "-p", "read_liberty -ignore_miss_func -ignore_miss_dir "
+                           "-ignore_miss_data_latch cells.lib; write_verilog -noattr models.v"], 30)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("liberty", type=Path)
@@ -326,13 +347,7 @@ def main():
         p.error("expected pinned Nangate library and positive job count")
     out = args.output.resolve()
     out.mkdir(parents=True)
-    (out / "cells.lib").symlink_to(args.liberty.resolve())
-    zero, n = re.subn(r"(?m)^[ \t]*default_wire_load\s*:[^;]+;", "", args.liberty.read_text())
-    if n != 1:
-        raise ValueError("expected one default wire model")
-    (out / "zero.lib").write_text(zero)
-    invoke(out, "models", ["yosys", "-p", "read_liberty -ignore_miss_func -ignore_miss_dir "
-                           "-ignore_miss_data_latch cells.lib; write_verilog -noattr models.v"], 30)
+    setup_library(out, args.liberty)
     report = dict(liberty=LIB_HASH, jobs=args.jobs, sta=run.output(args.sta, "-version"),
                   yosys=run.output("yosys", "-V"), cli=run.digest(CLI))
     with ThreadPoolExecutor(args.jobs) as pool:

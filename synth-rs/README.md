@@ -316,6 +316,9 @@ give three different selections.
 
 ## Standard-cell mapping
 
+The [P9 third-party RTL comparison](benchmarks/REAL.md) covers 17 pinned
+tops, with separate results for combinational timing and sequential area.
+
 See the [incremental timing measurements](benchmarks/INCREMENTAL.md),
 the [carry architecture results](benchmarks/CARRY.md) for the timed
 selector and the [P0 comparison with Yosys/ABC](benchmarks/QOR.md) for verified
