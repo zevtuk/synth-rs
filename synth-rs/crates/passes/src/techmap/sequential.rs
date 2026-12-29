@@ -33,6 +33,9 @@ pub struct TechMapStats {
     pub registers: usize,
     pub area: f64,
     pub pruned: bool,
+    pub depth: usize,
+    /// Total area and depth before an accepted untimed cut replacement pass.
+    pub before_recovery: Option<(f64, usize)>,
     pub timing: Option<super::TimingSearch>,
     pub cover_proof: ProofStats,
     pub proof: ProofStatus,
@@ -100,7 +103,13 @@ impl TechMapPass {
             ff.en = pin;
             models.insert(ff.id, cell);
         }
-        let cover = select(&physical, lib, choices, &cost, self.k, limits)?;
+        let (gates, pruned) = select(&physical, &choices, &cost, self.k)?;
+        let alternative = if goal.is_none() && pruned && !models.is_empty() {
+            super::recovery::recover(&physical, &choices, &cost, &gates)
+        } else {
+            None
+        };
+        let cover = super::materialize::build(&physical, lib, gates, pruned, limits)?;
         let (pruned, mut cover_proof) = (cover.pruned, cover.proof_stats);
         let slice = goal.map(|_| cover.slice.clone());
         let mut net = assemble(bits, &physical, &models, cover)?;
@@ -142,7 +151,33 @@ impl TechMapPass {
             }
             timing = Some(search);
         }
-        let (area, proof_stats) = verify::check(bits, &net, lib, limits)?;
+        let (mut measured, mut proof_stats) = verify::check(bits, &net, lib, limits)?;
+        let mut before_recovery = None;
+        if let Some(better) = alternative {
+            // Local costs count literal drivers. Assembly can coalesce
+            // physical cells, so compare complete covers before committing.
+            let trial = || -> Result<_, IrError> {
+                let alt = super::materialize::build(&physical, lib, better, pruned, limits)?;
+                let proof = alt.proof_stats;
+                let candidate = assemble(bits, &physical, &models, alt)?;
+                let (after, stats) = verify::check(bits, &candidate, lib, limits)?;
+                Ok((candidate, after, stats, proof))
+            };
+            match trial() {
+                Ok((candidate, after, stats, proof))
+                    if after.area < measured.area && after.depth <= measured.depth =>
+                {
+                    before_recovery = Some((measured.area, measured.depth));
+                    net = candidate;
+                    measured = after;
+                    proof_stats = stats;
+                    cover_proof = proof;
+                }
+                Ok(_) => {}
+                Err(e) if e.code == "E_LIMIT" => {}
+                Err(e) => return Err(e),
+            }
+        }
         let stats = TechMapStats {
             k: self.k,
             before: NetlistStats::measure(bits),
@@ -150,8 +185,10 @@ impl TechMapPass {
             bits: net.module.bits.len(),
             instances: net.module.instances.len(),
             registers: models.len(),
-            area,
+            area: measured.area,
+            depth: measured.depth,
             pruned,
+            before_recovery,
             timing,
             cover_proof,
             proof: ProofStatus::Equivalent,

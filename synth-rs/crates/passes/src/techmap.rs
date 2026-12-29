@@ -2,6 +2,7 @@
 mod cover;
 mod load;
 mod materialize;
+mod recovery;
 mod sequential;
 mod timing;
 pub use timing::{TimingGoal, TimingSearch};

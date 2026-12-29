@@ -184,17 +184,16 @@ pub fn cover_aig_with_limits(
     limits: Limits,
 ) -> Result<CombinationalCover, IrError> {
     let (choices, cost) = candidates(g, lib, k)?;
-    select(g, lib, choices, &cost, k, limits)
+    let (gates, pruned) = select(g, &choices, &cost, k)?;
+    materialize::build(g, lib, gates, pruned, limits)
 }
 
-pub(super) fn select<'a>(
+pub(super) fn select<'s, 'a>(
     g: &Aig,
-    lib: &TechLibrary,
-    choices: Choices<'a>,
+    choices: &'s Choices<'a>,
     cost: &BTreeMap<Literal, f64>,
     k: usize,
-    limits: Limits,
-) -> Result<CombinationalCover, IrError> {
+) -> Result<(Vec<&'s Gate<'a>>, bool), IrError> {
     let roots: Demand = g.roots().collect();
     for l in &roots {
         if !cost.contains_key(l) {
@@ -307,5 +306,5 @@ pub(super) fn select<'a>(
         gates.push(trace[i].gate);
         step = trace[i].previous;
     }
-    materialize::build(g, lib, gates, pruned, limits)
+    Ok((gates, pruned))
 }

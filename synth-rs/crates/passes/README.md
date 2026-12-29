@@ -541,6 +541,23 @@ cargo test --release --locked -p passes --test cover -- --nocapture
 cargo test --locked -p passes --lib techmap
 ```
 
+## Untimed sequential cut recovery
+
+When the beam drops alternatives, the full untimed sequential mapper
+revisits the retained cut matches in reverse and forward node order.
+It counts references per literal, including all FF sinks and outputs.
+Removing the last user refunds a driver and recursively releases its
+inputs. The first new user pays the same costs. Each trial restores
+those counts before testing the next match. A same-node inverter may
+only consume a directly driven phase or a primary source.
+
+The search stops starting trials after 256 reference visits per AIG
+node in aggregate, finishing any edit in progress. Both the original
+and replacement go through slice and assembled mapping proofs.
+`TechMapStats::before_recovery` records the previous area and depth
+only when a smaller cover wins without increasing depth. See the
+[P14 paired measurements](../../benchmarks/CUT_RECOVERY.md).
+
 ## Register mapping and mapped SAT (M6.7–M6.8)
 
 `passes::techmap(&bits, &graph, &library)` returns a `MappedNetlist` and

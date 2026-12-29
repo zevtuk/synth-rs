@@ -50,12 +50,7 @@ fn candidate(
     mapped::execute(&mut trial, pass, None, false)?;
     execute_command("equiv", &mut trial)?;
     let next = trial.bits.unwrap();
-    let depth = techlib::validate_mapped(
-        &next.mapped.as_ref().unwrap().net,
-        d.library.as_ref().unwrap(),
-    )
-    .map_err(|e| e.to_string())?
-    .depth;
+    let depth = next.mapped.as_ref().unwrap().stats.depth;
     Ok(Some((next, count, depth)))
 }
 

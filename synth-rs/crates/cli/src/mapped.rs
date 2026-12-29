@@ -204,6 +204,12 @@ impl Active {
             s.aig_nodes, s.k, s.pruned
         );
         print_proof(s.cover_proof);
+        if let Some((area, depth)) = s.before_recovery {
+            println!(
+                "sequential recovery: area {area} -> {} depth {depth} -> {}",
+                s.area, s.depth
+            );
+        }
         println!(
             "techmap: library {} instances {} bits {} registers {} area {} proof {}",
             self.net.library, s.instances, s.bits, s.registers, s.area, s.proof

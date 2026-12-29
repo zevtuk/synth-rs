@@ -47,7 +47,7 @@ pub(super) fn check(
     net: &MappedNetlist,
     lib: &TechLibrary,
     limits: Limits,
-) -> Result<(f64, ProofStats), IrError> {
+) -> Result<(techlib::MappedStats, ProofStats), IrError> {
     let stats = validate_mapped(net, lib)?;
     let m = &net.module;
     if bits.module.name != m.name {
@@ -186,5 +186,5 @@ pub(super) fn check(
         }
         Ok(())
     })?;
-    Ok((stats.area, proof))
+    Ok((stats, proof))
 }

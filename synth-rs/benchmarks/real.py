@@ -107,6 +107,11 @@ def sequential(out, case, flow, sources, prune_state=False, infer_enables=False)
                 row["baseline_area"] = float(selected[2])
                 if not ("normalize_ff: extracted" in log and "identity state, arbitrary start" in log):
                     raise qor.Failure("missing_enable_proof")
+        if flow == "native":
+            recovery = re.search(r"^sequential recovery: area ([.\d]+) -> ([.\d]+) depth (\d+) -> (\d+)$", log, re.M)
+            if recovery:
+                row["recovery"] = dict(before=float(recovery[1]), after=float(recovery[2]),
+                                       depth_before=int(recovery[3]), depth_after=int(recovery[4]))
         row["mapped"] = run.digest(folder / "mapped.v")
         qor.invoke(folder, "measure", ["yosys", "-p",
                    "read_liberty -lib ../educational.lib; read_verilog mapped.v; "

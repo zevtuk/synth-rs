@@ -365,6 +365,9 @@ vvp -N build/controls.vvp
 - `techmap [k]` requires a library and an AIG. It maps the retained graph
   with one to four cut leaves, default four. Repeat it to try another bound.
   A failed cover, structural check or proof leaves the prior result intact.
+  After beam pruning, untimed sequential mapping also tries [cut recovery](benchmarks/CUT_RECOVERY.md).
+  The replacement must pass both proofs, reduce total area and preserve
+  or reduce mapped depth. `stat` reports accepted changes.
 - `techmap [k] -infer-enables` compares the original cover with direct
   and guarded enable implementations. It adopts a verified reduction in
   total area and replaces the active bit, AIG and mapped designs together.

@@ -418,3 +418,44 @@ fn timed_mapping_binds_sdc_without_changing_connectivity() {
     assert!((fanin[0].delay_ns - 0.07).abs() < 1e-12);
     assert_eq!(node("y").outputs[0].delay_ns, Some(0.20));
 }
+
+#[test]
+fn shared_arithmetic_recovers_area_at_fixed_depth() {
+    let (bits, g) = build(
+        "module m(input clk,e,input [3:0] a,b,c,output logic [3:0] q);
+        always_ff @(posedge clk) q<=(a+b)+(b&c); endmodule",
+    );
+    let lib = library();
+    let (net, s) = techmap(&bits, &g, &lib).unwrap();
+    assert!(s.pruned);
+    assert_eq!(s.before_recovery, Some((61.25, 8)));
+    let measured = validate_mapped(&net, &lib).unwrap();
+    assert_eq!((measured.area, measured.depth), (60.25, 8));
+    assert_eq!((s.area, s.depth), (measured.area, measured.depth));
+    require_mapped_equivalent(&bits, &net, &lib, Limits::default()).unwrap();
+    assert_eq!((net, s), techmap(&bits, &g, &lib).unwrap());
+}
+
+#[test]
+fn optional_cut_proof_exhaustion_retains_verified_baseline() {
+    let (bits, g) = build(
+        "module m(input clk,e,input [3:0] a,b,c,output logic [3:0] q);
+        always_ff @(posedge clk) q<=((q|q)|(c-q)); endmodule",
+    );
+    let lib = library();
+    let (_, winner) = techmap(&bits, &g, &lib).unwrap();
+    assert_eq!(winner.before_recovery, Some((40.25, 7)));
+    assert_eq!(winner.area, 40.);
+    // One fewer conflict than the recovered cover needs still permits
+    // both proofs for the original implementation.
+    let limits = Limits {
+        max_conflicts: winner.cover_proof.search.conflicts - 1,
+        ..Limits::default()
+    };
+    let (net, s) = passes::TechMapPass::default()
+        .run_with_limits(&bits, &g, &lib, limits)
+        .unwrap();
+    assert_eq!(s.before_recovery, None);
+    assert_eq!((s.area, s.depth), (40.25, 7));
+    require_mapped_equivalent(&bits, &net, &lib, limits).unwrap();
+}
