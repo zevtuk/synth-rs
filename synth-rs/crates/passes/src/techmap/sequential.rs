@@ -33,6 +33,7 @@ pub struct TechMapStats {
     pub registers: usize,
     pub area: f64,
     pub pruned: bool,
+    pub timing: Option<super::TimingSearch>,
     pub cover_proof: ProofStats,
     pub proof: ProofStatus,
     pub proof_stats: ProofStats,
@@ -64,6 +65,30 @@ impl TechMapPass {
         lib: &TechLibrary,
         limits: Limits,
     ) -> Result<(MappedNetlist, TechMapStats), IrError> {
+        self.map(bits, g, lib, limits, None)
+    }
+
+    /// Start from the area cover and re-match critical cuts under fixed SDC.
+    pub fn run_timed(
+        &self,
+        bits: &BitNetlist,
+        g: &Aig,
+        lib: &TechLibrary,
+        limits: Limits,
+        sdc: &techlib::TimingConstraints,
+        goal: super::TimingGoal,
+    ) -> Result<(MappedNetlist, TechMapStats), IrError> {
+        self.map(bits, g, lib, limits, Some((sdc, goal)))
+    }
+
+    fn map(
+        &self,
+        bits: &BitNetlist,
+        g: &Aig,
+        lib: &TechLibrary,
+        limits: Limits,
+        goal: Option<(&techlib::TimingConstraints, super::TimingGoal)>,
+    ) -> Result<(MappedNetlist, TechMapStats), IrError> {
         bits.validate()?;
         let (choices, cost) = candidates(g, lib, self.k)?;
         check_interface(bits, g)?;
@@ -76,8 +101,29 @@ impl TechMapPass {
             models.insert(ff.id, cell);
         }
         let cover = select(&physical, lib, choices, &cost, self.k, limits)?;
-        let (pruned, cover_proof) = (cover.pruned, cover.proof_stats);
-        let net = assemble(bits, &physical, &models, cover)?;
+        let (pruned, mut cover_proof) = (cover.pruned, cover.proof_stats);
+        let slice = goal.map(|_| cover.slice.clone());
+        let mut net = assemble(bits, &physical, &models, cover)?;
+        let mut timing = None;
+        if let (Some((sdc, goal)), Some(mut slice)) = (goal, slice) {
+            let search = super::timing::refine(&mut net, lib, sdc, self.k, goal)?;
+            if search.changes > 0 {
+                // Assembly preserves combinational wire IDs and appends FFs.
+                // Recheck the actual replacements on the original AIG boundary.
+                slice.module.instances = net
+                    .module
+                    .instances
+                    .iter()
+                    .filter(|i| lib.cell(&i.cell).unwrap().ff.is_none())
+                    .cloned()
+                    .collect();
+                let live: BTreeSet<_> = net.module.bits.iter().map(|b| b.id).collect();
+                slice.module.bits.retain(|b| live.contains(&b.id));
+                techlib::validate_mapped(&slice, lib)?;
+                cover_proof = super::materialize::prove(&physical, lib, &slice, limits)?;
+            }
+            timing = Some(search);
+        }
         let (area, proof_stats) = verify::check(bits, &net, lib, limits)?;
         let stats = TechMapStats {
             k: self.k,
@@ -88,6 +134,7 @@ impl TechMapPass {
             registers: models.len(),
             area,
             pruned,
+            timing,
             cover_proof,
             proof: ProofStatus::Equivalent,
             proof_stats,

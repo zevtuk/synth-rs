@@ -41,7 +41,22 @@ pub(super) fn load(args: &[&str], d: &mut Design) -> Result<(), String> {
 }
 
 pub(super) fn map(args: &[&str], d: &mut Design) -> Result<(), String> {
-    let usage = "E_CLI: usage: techmap [k]";
+    let usage = "E_CLI: usage: techmap [k] [-sdc FILE [-max-area A]]";
+    let (args, max_area) = match args {
+        [rest @ .., "-max-area", value] => {
+            let area: f64 = value.parse().map_err(|_| usage)?;
+            if !area.is_finite() || area < 0. {
+                return Err(usage.into());
+            }
+            (rest, Some(area))
+        }
+        _ => (args, None),
+    };
+    let (args, file) = match args {
+        [rest @ .., "-sdc", file] => (rest, Some(*file)),
+        _ if max_area.is_none() => (args, None),
+        _ => return Err(usage.into()),
+    };
     let pass = match args {
         [] => TechMapPass::default(),
         [k] => TechMapPass {
@@ -49,6 +64,35 @@ pub(super) fn map(args: &[&str], d: &mut Design) -> Result<(), String> {
         },
         _ => return Err(usage.into()),
     };
+    if let Some(file) = file {
+        let text =
+            std::fs::read_to_string(file).map_err(|e| format!("E_IO: techmap: {file}: {e}"))?;
+        execute(
+            d,
+            pass,
+            Some((
+                file,
+                &text,
+                passes::techmap::TimingGoal {
+                    max_area,
+                    ..Default::default()
+                },
+            )),
+            true,
+        )
+    } else {
+        execute(d, pass, None, false)
+    }
+}
+
+// Automatic selection checks limits after scoring each architecture, so
+// an over-budget candidate doesn't prevent evaluating the other covers.
+pub(super) fn execute(
+    d: &mut Design,
+    pass: TechMapPass,
+    goal: Option<(&str, &str, passes::techmap::TimingGoal)>,
+    enforce_area: bool,
+) -> Result<(), String> {
     let lib = d
         .library
         .as_ref()
@@ -58,25 +102,54 @@ pub(super) fn map(args: &[&str], d: &mut Design) -> Result<(), String> {
         .as_mut()
         .ok_or("E_CLI: techmap requires bitblast and aig")?;
     let aig = bits.aig.as_ref().ok_or("E_CLI: techmap requires aig")?;
-    let (net, stats) = pass
-        .run_with_limits(&bits.net, &aig.graph, lib, d.limits)
-        .map_err(|e| format!("techmap: {e}"))?;
+    let old = bits.mapped.as_ref();
+    let constraints = if let Some((file, text, _)) = goal {
+        // SDC binds whole ports. Assembly restores this interface and
+        // timing analysis validates the binding again on the final nets.
+        let mut interface = ir::MappedNetlist::default();
+        interface.module.ports = bits.net.module.ports.clone();
+        Some(techlib::parse_sdc(file, text, &interface).map_err(|e| e.to_string())?)
+    } else {
+        old.and_then(|o| o.constraints.clone())
+    };
+    let (net, stats) = match (&constraints, goal) {
+        (Some(sdc), Some((_, _, target))) => {
+            pass.run_timed(&bits.net, &aig.graph, lib, d.limits, sdc, target)
+        }
+        _ => pass.run_with_limits(&bits.net, &aig.graph, lib, d.limits),
+    }
+    .map_err(|e| format!("techmap: {e}"))?;
+    if enforce_area
+        && goal
+            .and_then(|(_, _, g)| g.max_area)
+            .is_some_and(|cap| stats.area > cap)
+    {
+        return Err("E_MAP: timing cover exceeds area limit".into());
+    }
     let next = Active {
         net,
         stats,
-        constraints: bits.mapped.as_ref().and_then(|old| old.constraints.clone()),
+        constraints,
     };
-    if next.constraints.is_some() {
-        let old = bits.mapped.as_ref().unwrap();
-        let before = super::timing::analyze(old, lib)?;
+    if let Some(sdc) = &next.constraints {
         let after = super::timing::analyze(&next, lib)?;
-        super::timing::compare(old, &before, &next, &after);
+        if let Some(old) = old.filter(|o| o.constraints.as_ref() == Some(sdc)) {
+            let before = super::timing::analyze(old, lib)?;
+            super::timing::compare(old, &before, &next, &after);
+        }
     }
+    next.print_search();
     bits.mapped = Some(next);
     Ok(())
 }
 
 impl Active {
+    pub fn print_search(&self) {
+        if let Some(search) = self.stats.timing {
+            println!("timing search: k {} trials {} unavailable {} changes {} truncated {} proof Equivalent (UNSAT)",self.stats.k,search.trials,search.unavailable,search.changes,search.truncated);
+        }
+    }
+
     pub fn print_stats(&self) {
         let s = &self.stats;
         println!(

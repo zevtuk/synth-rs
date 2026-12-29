@@ -2,6 +2,8 @@
 mod cover;
 mod materialize;
 mod sequential;
+mod timing;
+pub use timing::{TimingGoal, TimingSearch};
 mod verify;
 use crate::aig::{Cut, MAX_CUT_SIZE};
 pub use cover::{cover_aig, cover_aig_with_limits};

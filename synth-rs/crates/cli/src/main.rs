@@ -59,11 +59,11 @@ COMMANDS:
     sweep                 Merge SAT-proven equivalent nodes
     cuts [k]              Count AIG cuts by size (1 to 4, default 4)
     read_liberty [-comb] <file>   Load library or select combinational cells
-    techmap [k]           Map the retained AIG with 1 to 4 leaves (default 4)
+    techmap [k] [-sdc FILE [-max-area A]]  Map by area or optimize setup slack with SDC
     read_sdc <file>       Bind single-clock constraints after techmap
     report_timing [n]     Pre-layout setup analysis, worst n paths (default 5)
     report_area           Report mapped cell counts and area by type
-    optimize_timing       Compare verified k=2..4 covers under current constraints
+    optimize_timing       Rematch critical paths across verified k=2..4 covers
     equiv                 Check the active design against the original bitblast result
     sat_limits <decisions> <conflicts> <learned_literals>
                           Set per-query budgets for subsequent checks

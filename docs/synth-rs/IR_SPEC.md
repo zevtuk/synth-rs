@@ -2350,10 +2350,16 @@ guarantees of §9.4. Bit optimizations in graph mode are errors. A new
 `read_liberty [-comb] <file>` validates one technology library (§7.1).
 The optional [combinational mode](../../synth-rs/crates/techlib/README.md#mixed-library-import)
 reports excluded cells and validates the retained set. The loaded
-library survives design restarts. `techmap [k]` requires a library and the
+library survives design restarts. `techmap [k] [-sdc FILE [-max-area A]]`
+requires a library and the
 retained AIG. It selects a cover with 1–4 leaves per cut (default 4),
 restores the bit interface, and binds each register by its source DFF ID.
-Repeated mapping starts from the retained graph. Only successful structural
+With `-sdc`, rematch critical cuts under the same constraints, keep
+the best worst setup slack with lower area as a tie breaker, and reject
+incomplete coverage or a final area above the optional inclusive limit.
+An explicit timing query may report negative slack. Automatic selection
+requires nonnegative worst slack. Repeated mapping starts from the
+retained graph. Only successful structural
 validation and UNSAT results for the cover and mapped design publish a result.
 `stat` includes library, area, counts, pruning and both proof reports.
 `equiv` checks the mapped design against the original bitblast.

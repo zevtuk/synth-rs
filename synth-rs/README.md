@@ -251,7 +251,10 @@ favor balanced, then csa31, then csa63. The winning mapping is retained
 without rerunning the mapper.
 
 With `-sdc FILE`, every candidate must have fully constrained timing paths
-and at least one timed endpoint. The selector excludes negative worst
+and at least one timed endpoint. Area and depth objectives try to repair
+violations and stop once setup is met. When several moves close timing
+in the same round they favor lower area. The slack objective searches
+even after setup is met. The selector excludes negative worst
 setup slack before ranking. Use `-objective slack` with `-sdc` to maximize
 worst setup slack, breaking ties by area and depth. The winner retains
 its constraints for `report_timing` and Verilog annotations. This uses
@@ -298,7 +301,7 @@ vvp -N build/controls.vvp
   The [timing API](crates/techlib/README.md#liberty-timing-subset) evaluates
   individual cell arcs. The [SDC and graph API](crates/techlib/README.md#sdc-and-timing-graph)
   binds constraints and calculates loads on mapped designs in Rust.
-  Mapping still optimizes area.
+  Plain `techmap` optimizes area.
   It can precede or follow RTL loading. The library survives design restarts.
 - `read_liberty -comb <file>` loads eligible combinational cells directly
   from a mixed library and prints each excluded cell and reason. See the
@@ -307,6 +310,11 @@ vvp -N build/controls.vvp
 - `techmap [k]` requires a library and an AIG. It maps the retained graph
   with one to four cut leaves, default four. Repeat it to try another bound.
   A failed cover, structural check or proof leaves the prior result intact.
+- `techmap [k] -sdc FILE [-max-area A]` rematches critical cuts to maximize
+  worst setup slack. The optional area cap applies to this command.
+  Complete timing coverage is required. A negative slack result is
+  available for inspection with `report_timing`. Use `synth_auto -sdc`
+  when publishing a violating mapping must fail.
 - `stat` reports both proofs, pruning, instance count, registers and total
   area. Educational areas are illustrative. Pruning can discard cheaper covers.
 - `equiv` checks the mapped document and actual library against the original
@@ -321,6 +329,16 @@ vvp -N build/controls.vvp
 Native combinational timing supports [two-axis Liberty tables](examples/techlib/nldm.lib)
 with input slew and output load. See the [OpenSTA comparison](benchmarks/NLDM.md)
 for supported cells, model assumptions and reproduction instructions.
+
+To map directly under constraints, run the following from the Cargo workspace.
+
+```sh
+target/release/synth-rs -p "read_liberty examples/techlib/timed.lib; read_verilog examples/timing_remap.sv; synth; bitblast; aig; techmap 4 -sdc examples/timing_remap.sdc -max-area 6; report_area; report_timing 1; equiv"
+```
+
+See the [timing mapper](crates/passes/README.md#timing-driven-rematching)
+and [OpenSTA and Yosys/ABC comparison](benchmarks/TIMING_MAP.md) for
+the search limits and measured area tradeoffs.
 
 Run the [three-input example](examples/timing_remap.sv) with the
 [synthetic library](examples/techlib/timed.lib) and
@@ -344,7 +362,7 @@ scripts/timing_test.sh
   checks prevent `MET`. Reading a violation is a successful query, so
   scripts can continue to optimization. Inspect the setup status.
 - `optimize_timing` compares the incumbent and verified cut covers for
-  k=2, 3 and 4. It maximizes worst setup slack, then minimizes area on
+  k=2, 3 and 4 after timing-driven rematching. It maximizes worst setup slack, then minimizes area on
   equal slack. It requires complete timing coverage. Errors in any
   trial leave the original mapping active.
 - Constrained `write_verilog` includes normalized constraints in

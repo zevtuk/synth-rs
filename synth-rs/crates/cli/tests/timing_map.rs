@@ -1,0 +1,236 @@
+//! Small timing tradeoffs with independently calculable delays in ns.
+use std::{fs, path::PathBuf, process::Command};
+
+struct Case(PathBuf);
+impl Drop for Case {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+impl Case {
+    fn new(tag: &str, logic: &str, extra: &str, period: f64) -> Self {
+        let dir = std::env::temp_dir().join(format!("timing-map-{}-{tag}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let lib = include_str!("../../../examples/techlib/timed.lib");
+        let lib = format!("{}\n{extra}\n}}", lib.trim_end().strip_suffix('}').unwrap());
+        fs::write(dir.join("cells.lib"), lib).unwrap();
+        fs::write(
+            dir.join("test.sv"),
+            format!("module test(input clk,a,b,c,d,output y);assign y={logic};endmodule"),
+        )
+        .unwrap();
+        fs::write(
+            dir.join("test.sdc"),
+            format!(
+                "create_clock -name v -period {period} clk
+set_input_delay -clock v 0 a
+set_input_delay -clock v 0 b
+set_input_delay -clock v 0 c
+set_input_delay -clock v 0 d
+set_output_delay -clock v 0 y
+set_load 0.01 y"
+            ),
+        )
+        .unwrap();
+        Self(dir)
+    }
+    fn run(&self, cmd: &str, ok: bool) -> String {
+        let result = Command::new(env!("CARGO_BIN_EXE_synth-rs"))
+            .current_dir(&self.0)
+            .args([
+                "-p",
+                &format!("read_liberty cells.lib;read_verilog test.sv;{cmd}"),
+            ])
+            .output()
+            .unwrap();
+        let stderr = String::from_utf8(result.stderr).unwrap();
+        let log = String::from_utf8(result.stdout).unwrap();
+        assert_eq!(result.status.success(), ok, "{log}\n{stderr}");
+        if ok {
+            assert!(
+                log.contains("active mapped proof Equivalent (UNSAT)"),
+                "{log}"
+            );
+            log
+        } else {
+            stderr
+        }
+    }
+    fn timed(&self) -> String {
+        self.run(
+            "synth;bitblast;aig;techmap -sdc test.sdc;report_area;report_timing 1;equiv",
+            true,
+        )
+    }
+}
+
+fn binary(name: &str, func: &str, area: f64, delay: f64) -> String {
+    let arc = |pin: &str| {
+        format!(
+            r#"timing () {{ related_pin : "{pin}";
+        cell_rise (scalar) {{ values ("{delay}"); }}
+        cell_fall (scalar) {{ values ("{delay}"); }}
+    }}"#
+        )
+    };
+    format!(
+        r#"cell ({name}) {{ area : {area};
+       pin (I) {{ direction : input; capacitance : 0.01; }}
+       pin (J) {{ direction : input; capacitance : 0.01; }}
+       pin (Z) {{ direction : output; function : "{func}"; {} {} }}
+    }}"#,
+        arc("I"),
+        arc("J")
+    )
+}
+
+#[test]
+fn deadline_area_limit_and_maximum_slack_choose_different_drives() {
+    let cells = binary("MED", "!(I & J)", 2., 0.05) + &binary("FAST", "!(I & J)", 3., 0.03);
+    let case = Case::new("size", "~(a & b)", &cells, 0.06);
+    let area = case.run(
+        "synth;bitblast;aig;techmap;read_sdc test.sdc;report_timing;equiv",
+        true,
+    );
+    assert!(area.contains("VIOLATED worst slack -0.026000"), "{area}");
+    for (args, gate) in [
+        ("", "MED"),
+        ("-objective slack", "FAST"),
+        ("-objective slack -max-area 2", "MED"),
+    ] {
+        let log = case.run(
+            &format!("synth_auto -sdc test.sdc {args};report_area;equiv"),
+            true,
+        );
+        assert!(log.contains(&format!("cell {gate} count 1")), "{log}");
+    }
+    let err = case.run(
+        "synth_auto -sdc test.sdc -max-area 1;write_verilog bad.v",
+        false,
+    );
+    assert!(err.contains("no verified reduction"));
+    assert!(!case.0.join("bad.v").exists());
+}
+
+#[test]
+fn absorbs_private_logic_and_preserves_a_shared_output() {
+    let case = Case::new(
+        "absorb",
+        "a & b",
+        &binary("AND_FAST", "I & J", 2., 0.02),
+        1.,
+    );
+    let log = case.timed();
+    assert!(
+        log.contains("cell AND_FAST count 1") && log.contains("instances 1 registers 0"),
+        "{log}"
+    );
+    fs::write(
+        case.0.join("test.sv"),
+        "module test(input clk,a,b,c,d,output y,z);assign z=~(a & b);assign y=~z;endmodule",
+    )
+    .unwrap();
+    let path = case.0.join("test.sdc");
+    fs::write(
+        &path,
+        fs::read_to_string(&path).unwrap() + "\nset_output_delay -clock v 0 z",
+    )
+    .unwrap();
+    let log = case.timed();
+    assert!(
+        log.contains("cell NAND2 count 1") && log.contains("cell INV count 1"),
+        "{log}"
+    );
+}
+
+#[test]
+fn balances_a_three_level_parity_tree() {
+    let case = Case::new(
+        "balance",
+        "a ^ b ^ c ^ d",
+        &binary("XOR", "I ^ J", 1., 0.1),
+        0.25,
+    );
+    let log = case.timed();
+    assert!(
+        log.contains("arrival 0.200000") && log.contains("changes 1"),
+        "{log}"
+    );
+    assert_eq!(log, case.timed());
+}
+
+#[test]
+fn asymmetric_pin_delays_follow_the_late_input() {
+    let case = Case::new("pins", "~(a & b)", "", 1.);
+    let path = case.0.join("test.sdc");
+    let base = fs::read_to_string(&path).unwrap();
+    for port in ["a", "b"] {
+        fs::write(
+            &path,
+            base.replace(&format!("0 {port}\n"), &format!("0.2 {port}\n")),
+        )
+        .unwrap();
+        let log = case.timed();
+        assert!(
+            log.contains("arrival 0.266000") && log.contains("_u0.A ->"),
+            "{log}"
+        );
+    }
+}
+
+#[test]
+fn out_of_range_replacements_are_never_extrapolated() {
+    let mut cells = String::from(
+        r#"lu_table_template (tiny) {
+        variable_1 : total_output_net_capacitance;
+        index_1 ("0, 0.002");
+    }"#,
+    );
+    cells += &binary("TINY", "!(I & J)", 2., 0.01)
+        .replace("(scalar)", "(tiny)")
+        .replace("\"0.01\"", "\"0.01, 0.01\"");
+    let case = Case::new("range", "~(a & b)", &cells, 1.);
+    let log = case.timed();
+    assert!(
+        log.contains("unavailable 2 changes 0") && log.contains("cell NAND2 count 1"),
+        "{log}"
+    );
+    let err = case.run(
+        "synth;bitblast;aig;techmap -sdc test.sdc -max-area 0.9;write_verilog bad.v",
+        false,
+    );
+    assert!(err.contains("exceeds area limit"));
+    assert!(!case.0.join("bad.v").exists());
+}
+
+#[test]
+fn tied_endpoints_can_improve_together_but_partial_work_costs_no_area() {
+    let case = Case::new(
+        "ties",
+        "~(a & b)",
+        &binary("FAST", "!(I & J)", 2., 0.03),
+        0.06,
+    );
+    fs::write(
+        case.0.join("test.sv"),
+        "module test(input clk,a,b,c,d,output y,z);assign y=~(a & b);assign z=~(c & d);endmodule",
+    )
+    .unwrap();
+    let path = case.0.join("test.sdc");
+    fs::write(
+        &path,
+        fs::read_to_string(&path).unwrap() + "\nset_output_delay -clock v 0 z\nset_load 0.01 z",
+    )
+    .unwrap();
+    let log = case.timed();
+    assert!(
+        log.contains("cell FAST count 2") && log.contains("setup: MET"),
+        "{log}"
+    );
+    let capped = case.run(
+        "synth;bitblast;aig;techmap -sdc test.sdc -max-area 3;report_area;equiv",
+        true,
+    );
+    assert!(capped.contains("cell NAND2 count 2"), "{capped}");
+}

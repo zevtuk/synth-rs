@@ -13,8 +13,6 @@ const FLOW: &[&str] = &[
     "balance",
     "rewrite",
     "sweep",
-    "techmap 4",
-    "equiv",
 ];
 
 #[derive(Default)]
@@ -94,7 +92,7 @@ impl<'a> Options<'a> {
 fn evaluate(
     d: &Design,
     mode: &str,
-    top: Option<&str>,
+    options: &Options,
     sdc: Option<(&str, &str)>,
 ) -> Result<(Score, Design), String> {
     let mut trial = Design {
@@ -104,30 +102,33 @@ fn evaluate(
         ..Design::default()
     };
     let mut args = vec!["-reduction", mode];
-    if let Some(name) = top {
+    if let Some(name) = options.top {
         args.extend(["-top", name]);
     }
     cmd_synth(&args, &mut trial)?;
     for step in FLOW {
         execute_command(step, &mut trial)?;
     }
+    let goal = passes::techmap::TimingGoal {
+        max_area: options.max_area,
+        max_depth: options.max_depth,
+        meet_only: options.objective != Some("slack"),
+    };
+    super::mapped::execute(
+        &mut trial,
+        passes::TechMapPass::default(),
+        sdc.map(|(file, text)| (file, text, goal)),
+        false,
+    )?;
+    execute_command("equiv", &mut trial)?;
     let mapped = trial
         .bits
-        .as_mut()
-        .and_then(|b| b.mapped.as_mut())
+        .as_ref()
+        .and_then(|b| b.mapped.as_ref())
         .ok_or("E_MAP: missing candidate")?;
     let lib = trial.library.as_ref().expect("loaded library");
-    let slack = if let Some((file, text)) = sdc {
-        mapped.constraints =
-            Some(techlib::parse_sdc(file, text, &mapped.net).map_err(|e| e.to_string())?);
-        let report = super::timing::analyze(mapped, lib)?;
-        if !report.unconstrained.is_empty() || report.endpoints.is_empty() {
-            return Err(
-                "E_SDC: synth_auto requires fully constrained paths and at least one timed check"
-                    .into(),
-            );
-        }
-        report.worst_slack_ns()
+    let slack = if sdc.is_some() {
+        super::timing::analyze(mapped, lib)?.worst_slack_ns()
     } else {
         None
     };
@@ -158,7 +159,7 @@ pub(super) fn select(args: &[&str], d: &mut Design) -> Result<(), String> {
     // A strict comparison preserves this order on exact ties.
     for mode in ["balanced", "csa31", "csa63"] {
         let (score, trial) =
-            evaluate(d, mode, options.top, sdc).map_err(|e| format!("synth_auto {mode}: {e}"))?;
+            evaluate(d, mode, &options, sdc).map_err(|e| format!("synth_auto {mode}: {e}"))?;
         if let Some(slack) = score.slack {
             println!("synth_auto: {mode} worst setup slack {slack:.9} ns");
         }
@@ -280,7 +281,7 @@ mod tests {
             (&[][..], "csa63"),
             (&["-objective", "depth"][..], "balanced"),
         ] {
-            let (_, reference) = evaluate(&d, expected, None, None).unwrap();
+            let (_, reference) = evaluate(&d, expected, &Options::default(), None).unwrap();
             select(args, &mut d).unwrap();
             assert_eq!(
                 d.bits.as_ref().unwrap().mapped,
@@ -294,7 +295,7 @@ mod tests {
                 cell.area = 0.01;
             }
         }
-        let (_, reference) = evaluate(&d, "csa31", None, None).unwrap();
+        let (_, reference) = evaluate(&d, "csa31", &Options::default(), None).unwrap();
         select(&[], &mut d).unwrap();
         assert_eq!(d.bits.unwrap().mapped, reference.bits.unwrap().mapped);
     }

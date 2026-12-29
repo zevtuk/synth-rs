@@ -527,6 +527,35 @@ and LSB-first grouping come from the bit layout. The mapper restores
 clock-only ports and uses a single net for any clock also used as data.
 Multiple outputs can load the same driver.
 
+### Timing-driven rematching
+
+`TechMapPass::run_timed` starts from the area cover and requires an
+analyzable baseline with at least one check and no missing constraints.
+The [search](src/techmap/timing.rs) walks the worst path from the
+endpoint toward the source. It evaluates single-output combinational
+matches with real, uninverted wires. Alternatives include equivalent
+drive strengths and pin assignments, absorption of a private producer,
+and input exchanges across two binary gates when the combined truth
+table is invariant. The intermediate bit must have one sink and no
+output aliases. FF bindings and multi-output cells remain fixed.
+
+Each trial rebuilds loads, slews and arrival times across the design.
+Unavailable library timing on a replacement disqualifies that trial.
+The search orders endpoint slack vectors worst first to make progress
+on tied paths. It publishes only a better worst slack or equal worst
+slack at lower area. A checkpoint preserves the incumbent if improvements
+on some tied paths fail to improve the overall result. The search stops
+at a local optimum or after 128 trial evaluations per cover. The timing
+statistics report truncation and unavailable trials.
+
+`TimingGoal` limits trial area and depth. The baseline stays available
+for comparison, so callers must check the returned cover against hard
+limits. With `meet_only`, a feasible baseline returns immediately and
+the cheapest closing move wins when several moves meet setup. Under
+either objective the final cover is checked against the AIG and the
+mapped design against the bit reference. See the
+[measured tradeoffs](../../benchmarks/TIMING_MAP.md).
+
 ### Independent comparison
 
 Call `passes::techmap::require_mapped_equivalent(&bits, &mapped, &library, limits)`

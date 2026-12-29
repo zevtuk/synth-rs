@@ -157,13 +157,21 @@ pub(super) fn command(verb: &str, args: &[&str], d: &mut Design) -> Result<(), S
             let graph = &bits.aig.as_ref().unwrap().graph;
             for k in 2..=passes::aig::MAX_CUT_SIZE {
                 let (net, stats) = TechMapPass { k }
-                    .run_with_limits(&bits.net, graph, lib, d.limits)
+                    .run_timed(
+                        &bits.net,
+                        graph,
+                        lib,
+                        d.limits,
+                        active.constraints.as_ref().unwrap(),
+                        Default::default(),
+                    )
                     .map_err(|e| format!("optimize_timing k={k}: {e}"))?;
                 let next = Active {
                     net,
                     stats,
                     constraints: active.constraints.clone(),
                 };
+                next.print_search();
                 let report = analyze(&next, lib)?;
                 let candidate = score(&report)?;
                 println!("candidate: k {k} area {} worst slack {} ns pre-layout proof Equivalent (UNSAT)",report.graph.area,slack(&report));

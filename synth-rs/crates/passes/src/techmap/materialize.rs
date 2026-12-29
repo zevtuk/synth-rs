@@ -172,7 +172,7 @@ pub(super) fn expand(
 }
 
 // Expand the actual named pin connections, independently of cut bindings.
-fn prove(
+pub(super) fn prove(
     g: &Aig,
     lib: &TechLibrary,
     slice: &MappedNetlist,
