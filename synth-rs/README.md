@@ -223,6 +223,14 @@ limits, proof assumptions and Icarus results.
 
 ## Automatic reduction selection
 
+When automatic selection tries multiple carry architectures, it can evaluate
+up to three concurrently. The default uses available parallelism. Use
+`synth_auto -jobs 1` to limit memory or when running many designs at once.
+A positive `-jobs N` bounds the number of concurrent candidates. Reset
+lowering runs serially. Reports, proofs and tie-breaking retain candidate
+order. With `--profile`, worker durations can overlap within a command.
+See the [P5 runtime and memory measurements](benchmarks/RUNTIME.md).
+
 Use `synth_auto` after loading RTL and a Liberty library. This command
 runs the direct frontend and leaves the selected mapped design active.
 The ordinary `synth` command still uses balanced reduction by default.

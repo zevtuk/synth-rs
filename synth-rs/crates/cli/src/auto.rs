@@ -1,9 +1,10 @@
 //! Measure complete mapped candidates in isolation before publishing the winner.
 use super::{cmd_synth, execute_command, Design};
+use passes::equiv::sat::profile;
 use std::cmp::Ordering;
 
 const USAGE: &str =
-    "E_CLI: usage: synth_auto [-top name] [-adder auto|ripple|prefix|hybrid] [-objective area|depth|slack] [-sdc FILE] [-max-area A] [-max-depth N]";
+    "E_CLI: usage: synth_auto [-jobs N] [-top name] [-adder auto|ripple|prefix|hybrid] [-objective area|depth|slack] [-sdc FILE] [-max-area A] [-max-depth N]";
 const FLOW: &[&str] = &[
     "const_prop",
     "dce",
@@ -16,6 +17,7 @@ const FLOW: &[&str] = &[
 
 #[derive(Default)]
 struct Options<'a> {
+    jobs: Option<std::num::NonZeroUsize>,
     top: Option<&'a str>,
     adder: Option<&'a str>,
     objective: Option<&'a str>,
@@ -37,6 +39,9 @@ impl<'a> Options<'a> {
 
         for pair in args.chunks(2) {
             match pair {
+                ["-jobs", n] if options.jobs.is_none() => {
+                    options.jobs = Some(n.parse().map_err(|_| USAGE)?);
+                }
                 ["-top", name] if options.top.is_none() && !name.starts_with('-') => {
                     options.top = Some(name)
                 }
@@ -149,7 +154,7 @@ fn map_candidate(
         sdc.map(|(file, text)| (file, text, goal)),
         false,
     )?;
-    execute_command("equiv", &mut trial)?;
+
     let mapped = trial
         .bits
         .as_ref()
@@ -170,6 +175,60 @@ fn map_candidate(
         },
         trial,
     ))
+}
+
+type Candidate = Result<(Score, Design), String>;
+
+fn batch(
+    base: &Design,
+    adders: &[&str],
+    options: &Options,
+    sdc: Option<(&str, &str)>,
+) -> Result<Vec<(Candidate, Option<profile::Trace>)>, String> {
+    if let [adder] = adders {
+        return Ok(vec![(evaluate(base, adder, options, sdc), None)]);
+    }
+    let profiling = profile::enabled();
+    std::thread::scope(|scope| {
+        let mut handles = Vec::new();
+        for &adder in adders {
+            let worker = std::thread::Builder::new()
+                .stack_size(8 << 20)
+                .spawn_scoped(scope, move || {
+                    let run = || evaluate(base, adder, options, sdc);
+                    if profiling {
+                        let (result, trace) = profile::collect(run);
+                        (result, Some(trace))
+                    } else {
+                        (run(), None)
+                    }
+                })
+                .map_err(|e| format!("E_CLI: synth_auto worker: {e}"))?;
+            handles.push(worker);
+        }
+        handles
+            .into_iter()
+            .map(|h| {
+                h.join()
+                    .map_err(|_| "E_CLI: synth_auto worker panicked".into())
+            })
+            .collect()
+    })
+}
+
+// Keep proof reports and the final independent check in candidate order.
+fn verify(candidate: Candidate) -> Candidate {
+    let (score, mut trial) = candidate?;
+    trial
+        .bits
+        .as_ref()
+        .unwrap()
+        .mapped
+        .as_ref()
+        .unwrap()
+        .print_search();
+    execute_command("equiv", &mut trial)?;
+    Ok((score, trial))
 }
 
 pub(super) fn select(args: &[&str], d: &mut Design) -> Result<(), String> {
@@ -217,34 +276,48 @@ pub(super) fn select(args: &[&str], d: &mut Design) -> Result<(), String> {
             "auto" => &["ripple"],
             _ => std::slice::from_ref(&requested),
         };
-        for &adder in adders {
-            let (score, trial) = evaluate(&base, adder, &options, sdc)
-                .map_err(|e| format!("synth_auto {mode} adder {adder}: {e}"))?;
-            if let Some(slack) = score.slack {
-                println!("synth_auto: {mode} adder {adder} worst setup slack {slack:.9} ns");
-            }
-            let feasible = options.feasible(score);
-            println!(
+        // Reset lowering emits its own progress report on the caller.
+        let jobs = if base.reset.is_some() {
+            1
+        } else {
+            options
+                .jobs
+                .or_else(|| std::thread::available_parallelism().ok())
+                .map_or(1, usize::from)
+        };
+        for group in adders.chunks(jobs) {
+            for (&adder, (result, trace)) in group.iter().zip(batch(&base, group, &options, sdc)?) {
+                if let Some(trace) = trace {
+                    profile::append(trace);
+                }
+                let (score, trial) =
+                    verify(result).map_err(|e| format!("synth_auto {mode} adder {adder}: {e}"))?;
+                if let Some(slack) = score.slack {
+                    println!("synth_auto: {mode} adder {adder} worst setup slack {slack:.9} ns");
+                }
+                let feasible = options.feasible(score);
+                println!(
                 "synth_auto: candidate {mode} area {} depth {} feasible {feasible} adder {adder}",
                 score.area, score.depth
             );
-            if feasible
-                && best
-                    .as_ref()
-                    .is_none_or(|(old, _, _, _)| options.compare(score, *old).is_lt())
-            {
-                best = Some((score, mode, adder, trial));
-                retry = None;
-            } else if best.is_none() && wide && matches!(adder, "hybrid" | "prefix") {
-                // Save just the closest timing miss. A smaller cut can break
-                // chains of slow high-fanin gates. Reuse the proved AIG.
-                let mapped = trial.bits.as_ref().unwrap().mapped.as_ref().unwrap();
-                if let (Some(slack), Some(sdc)) = (score.slack, &mapped.constraints) {
-                    if slack < 0.
-                        && slack >= -0.2 * sdc.clock.period_ns
-                        && retry.as_ref().is_none_or(|(old, ..)| slack > *old)
-                    {
-                        retry = Some((slack, mode, adder, trial));
+                if feasible
+                    && best
+                        .as_ref()
+                        .is_none_or(|(old, _, _, _)| options.compare(score, *old).is_lt())
+                {
+                    best = Some((score, mode, adder, trial));
+                    retry = None;
+                } else if best.is_none() && wide && matches!(adder, "hybrid" | "prefix") {
+                    // Save just the closest timing miss. A smaller cut can break
+                    // chains of slow high-fanin gates. Reuse the proved AIG.
+                    let mapped = trial.bits.as_ref().unwrap().mapped.as_ref().unwrap();
+                    if let (Some(slack), Some(sdc)) = (score.slack, &mapped.constraints) {
+                        if slack < 0.
+                            && slack >= -0.2 * sdc.clock.period_ns
+                            && retry.as_ref().is_none_or(|(old, ..)| slack > *old)
+                        {
+                            retry = Some((slack, mode, adder, trial));
+                        }
                     }
                 }
             }
@@ -255,7 +328,12 @@ pub(super) fn select(args: &[&str], d: &mut Design) -> Result<(), String> {
         // No feasible four-input mapping exists. Drop the rejected cover
         // before remapping so it cannot influence the fresh timing report.
         trial.bits.as_mut().unwrap().mapped = None;
-        let (score, trial) = map_candidate(trial, &options, sdc, passes::TechMapPass { k: 3 })?;
+        let (score, trial) = verify(map_candidate(
+            trial,
+            &options,
+            sdc,
+            passes::TechMapPass { k: 3 },
+        ))?;
         let feasible = options.feasible(score);
         println!("synth_auto: retry {mode} adder {adder} k 3 area {} depth {} slack {:.9} feasible {feasible}",score.area,score.depth,score.slack.unwrap());
         if feasible {
@@ -293,8 +371,39 @@ mod tests {
     }
 
     #[test]
+    fn worker_count_preserves_mapping_and_proof_order() {
+        let run = |jobs| {
+            let mut d = design();
+            d.sources[0].1 =
+                "module m(input [7:0] a,b,output [7:0] y); assign y=a+b; endmodule".into();
+            let (_, trace) =
+                profile::collect(|| select(&["-adder", "auto", "-jobs", jobs], &mut d).unwrap());
+            let queries = trace
+                .queries
+                .into_iter()
+                .map(|q| (q.variables, q.clauses, q.stats, q.outcome))
+                .collect::<Vec<_>>();
+            assert!(!queries.is_empty());
+            let before = d.bits.as_ref().unwrap().mapped.clone();
+            assert!(select(
+                &["-adder", "auto", "-jobs", jobs, "-max-depth", "0"],
+                &mut d
+            )
+            .is_err());
+            assert_eq!(before, d.bits.unwrap().mapped);
+            (before, queries)
+        };
+        let serial = run("1");
+        assert_eq!(run("2"), serial);
+        assert_eq!(run("3"), serial);
+    }
+
+    #[test]
     fn reject_invalid_options() {
         for opt in [
+            "-jobs 0",
+            "-jobs -1",
+            "-jobs 1 -jobs 2",
             "-max-area NaN",
             "-max-area inf",
             "-max-area -1",

@@ -55,6 +55,11 @@ fn signatures(g: &Aig) -> Vec<u64> {
         seed ^= seed << 17;
         values.push(seed);
     }
+    simulate_word(g, &mut values);
+    values
+}
+
+fn simulate_word(g: &Aig, values: &mut Vec<u64>) {
     for n in &g.and_nodes {
         let read = |l: Literal| {
             let word = values[l.node.0 as usize];
@@ -66,7 +71,46 @@ fn signatures(g: &Aig) -> Vec<u64> {
         };
         values.push(read(n.a) & read(n.b));
     }
-    values
+}
+
+// A long carry chain rarely propagates on random vectors. Toggle each
+// input against uniform and opposite-half backgrounds in both polarities.
+// Bound work on very large graphs by toggling inputs 1024 apart together.
+fn directed(g: &Aig, words: &[u64]) -> Vec<u64> {
+    let n = g.inputs.len();
+    let mut keys = vec![0u64; words.len()];
+    if n <= 64 {
+        return keys;
+    }
+    let mut values = Vec::with_capacity(words.len());
+    const LIMIT: usize = 1024;
+    for split in [0, n / 2] {
+        for offset in (0..n.min(LIMIT)).step_by(32) {
+            values.clear();
+            values.push(0);
+            for i in 0..n {
+                let base = if i < split {
+                    0xaaaa_aaaa_aaaa_aaaa
+                } else {
+                    0x5555_5555_5555_5555
+                };
+                let lane = i % LIMIT;
+                let flip = if lane / 32 == offset / 32 {
+                    3u64 << (2 * (lane % 32))
+                } else {
+                    0
+                };
+                values.push(base ^ flip);
+            }
+            simulate_word(g, &mut values);
+            for ((key, &v), &word) in keys.iter_mut().zip(&values).zip(words) {
+                // Use the original phase so complementary nodes stay paired.
+                let normalized = if word & 1 == 0 { v } else { !v };
+                *key = key.rotate_left(13).wrapping_add(normalized);
+            }
+        }
+    }
+    keys
 }
 
 // Both cones must share one ordered boundary. A source outside their
@@ -98,13 +142,14 @@ pub fn sweep(g: &Aig) -> Result<(Aig, SweepStats), AigError> {
 pub fn sweep_with_limits(g: &Aig, limits: Limits) -> Result<(Aig, SweepStats), AigError> {
     g.validate()?;
     let words = signatures(g);
+    let extra = directed(g, &words);
     let phase = |i: usize| words[i] & 1 != 0;
     let mut initial = BTreeMap::new();
     let mut classes = Vec::with_capacity(words.len());
     let mut reps = Vec::new();
     for (i, &word) in words.iter().enumerate() {
         let key = if phase(i) { !word } else { word };
-        let class = *initial.entry(key).or_insert_with(|| {
+        let class = *initial.entry((key, extra[i])).or_insert_with(|| {
             reps.push(None);
             reps.len() - 1
         });

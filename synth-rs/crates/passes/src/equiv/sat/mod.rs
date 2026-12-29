@@ -65,7 +65,7 @@ pub struct Solver<'a> {
     conflict: Option<usize>,
     // Positions within each non-unit clause, and inverse lists by literal.
     watched: Vec<[usize; 2]>,
-    lists: Vec<[Vec<usize>; 2]>,
+    lists: Vec<[Vec<propagate::Watch>; 2]>,
     stats: Stats,
     propagation: Option<profile::Propagation>,
     #[cfg(test)]

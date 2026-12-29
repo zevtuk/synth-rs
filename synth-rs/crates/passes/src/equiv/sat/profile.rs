@@ -88,6 +88,25 @@ pub fn collect<T>(run: impl FnOnce() -> T) -> (T, Trace) {
     (result, TRACE.take().unwrap())
 }
 
+/// Workers collect only when the caller is profiling.
+pub fn enabled() -> bool {
+    TRACE.with_borrow(Option::is_some)
+}
+
+/// Replay a worker's measurements in deterministic candidate order.
+/// Sweep durations sum worker time and may overlap in wall time.
+pub fn append(worker: Trace) {
+    TRACE.with_borrow_mut(|current| {
+        let trace = current.as_mut().expect("active profiling scope");
+        trace.queries.extend(worker.queries);
+        for (phase, (count, elapsed)) in worker.sweep {
+            let entry = trace.sweep.entry(phase).or_default();
+            entry.0 += count;
+            entry.1 += elapsed;
+        }
+    });
+}
+
 pub(super) fn start() -> Option<Instant> {
     TRACE.with_borrow(|queries| queries.is_some().then(Instant::now))
 }

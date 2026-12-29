@@ -1,0 +1,224 @@
+{
+  "p4": "b94028beea2b582f4c27f52c5f2896f8aeee2322b01028a0e10413783c7852b7",
+  "p5": "2d119a72258faffff28b0ffbf6b1152faf3a0d4989481e5e923ad195c09ac88a",
+  "liberty": "8d540a4d4cf6d09d27c87ad067857a9c0c2eeb023ab7a56e058cd3113db4e9b1",
+  "unchanged_rows": 40,
+  "rows": [
+    {
+      "case": "alu-128",
+      "mapped": "ba91208a160dca8a59d596d773d0b3cd6c4e9632e7b17dcb6068dc42607637ca",
+      "samples": {
+        "p4": [
+          {
+            "synthesis_ms": 14053.207,
+            "peak_rss_kib": 75340
+          },
+          {
+            "synthesis_ms": 14028.663,
+            "peak_rss_kib": 75092
+          }
+        ],
+        "serial": [
+          {
+            "synthesis_ms": 11226.411,
+            "peak_rss_kib": 77084
+          },
+          {
+            "synthesis_ms": 11887.544,
+            "peak_rss_kib": 77316
+          }
+        ],
+        "parallel": [
+          {
+            "synthesis_ms": 6075.971,
+            "peak_rss_kib": 192776
+          },
+          {
+            "synthesis_ms": 5681.312,
+            "peak_rss_kib": 192720
+          }
+        ]
+      }
+    },
+    {
+      "case": "add-128",
+      "mapped": "cc5465c5ada9a8b5cb65c1fbca7d8f2e2d976d519b520be2c8291161874463a2",
+      "samples": {
+        "p4": [
+          {
+            "synthesis_ms": 3411.25,
+            "peak_rss_kib": 41708
+          },
+          {
+            "synthesis_ms": 3747.394,
+            "peak_rss_kib": 42000
+          }
+        ],
+        "serial": [
+          {
+            "synthesis_ms": 2900.018,
+            "peak_rss_kib": 42956
+          },
+          {
+            "synthesis_ms": 3137.593,
+            "peak_rss_kib": 42632
+          }
+        ],
+        "parallel": [
+          {
+            "synthesis_ms": 1572.84,
+            "peak_rss_kib": 94568
+          },
+          {
+            "synthesis_ms": 1548.23,
+            "peak_rss_kib": 94392
+          }
+        ]
+      }
+    },
+    {
+      "case": "alu-64",
+      "mapped": "38451e785eb0c1fba756144fc20321ddacd2ce69631e67642dd1c73a4e7b3ba9",
+      "samples": {
+        "p4": [
+          {
+            "synthesis_ms": 5028.664,
+            "peak_rss_kib": 47644
+          },
+          {
+            "synthesis_ms": 5143.598,
+            "peak_rss_kib": 47500
+          }
+        ],
+        "serial": [
+          {
+            "synthesis_ms": 4757.167,
+            "peak_rss_kib": 48612
+          },
+          {
+            "synthesis_ms": 4733.031,
+            "peak_rss_kib": 48724
+          }
+        ],
+        "parallel": [
+          {
+            "synthesis_ms": 2192.489,
+            "peak_rss_kib": 106100
+          },
+          {
+            "synthesis_ms": 2144.316,
+            "peak_rss_kib": 105932
+          }
+        ]
+      }
+    },
+    {
+      "case": "add-64",
+      "mapped": "2fafd869115e42c483dbe8b345ad3d1196ac8407c81efe6d2a67ce13526774a2",
+      "samples": {
+        "p4": [
+          {
+            "synthesis_ms": 1888.936,
+            "peak_rss_kib": 31048
+          },
+          {
+            "synthesis_ms": 1993.175,
+            "peak_rss_kib": 31152
+          }
+        ],
+        "serial": [
+          {
+            "synthesis_ms": 1767.213,
+            "peak_rss_kib": 31032
+          },
+          {
+            "synthesis_ms": 1804.167,
+            "peak_rss_kib": 31268
+          }
+        ],
+        "parallel": [
+          {
+            "synthesis_ms": 1288.534,
+            "peak_rss_kib": 58972
+          },
+          {
+            "synthesis_ms": 1154.323,
+            "peak_rss_kib": 58772
+          }
+        ]
+      }
+    },
+    {
+      "case": "alu-32",
+      "mapped": "1d2af74b6d713452eb4e645d3a382af4b51ec5fae1ca35792b3c4d84e30d34be",
+      "samples": {
+        "p4": [
+          {
+            "synthesis_ms": 2447.712,
+            "peak_rss_kib": 33100
+          },
+          {
+            "synthesis_ms": 2402.105,
+            "peak_rss_kib": 32868
+          }
+        ],
+        "serial": [
+          {
+            "synthesis_ms": 2294.886,
+            "peak_rss_kib": 33740
+          },
+          {
+            "synthesis_ms": 2232.417,
+            "peak_rss_kib": 34120
+          }
+        ],
+        "parallel": [
+          {
+            "synthesis_ms": 1199.705,
+            "peak_rss_kib": 66740
+          },
+          {
+            "synthesis_ms": 1201.765,
+            "peak_rss_kib": 66536
+          }
+        ]
+      }
+    },
+    {
+      "case": "add-32",
+      "mapped": "ff7792b9f3db8ae4135030ca8eaee90cda09f52b7e53794cb1460b6c6965395a",
+      "samples": {
+        "p4": [
+          {
+            "synthesis_ms": 1036.484,
+            "peak_rss_kib": 24780
+          },
+          {
+            "synthesis_ms": 1021.942,
+            "peak_rss_kib": 24832
+          }
+        ],
+        "serial": [
+          {
+            "synthesis_ms": 1002.769,
+            "peak_rss_kib": 25160
+          },
+          {
+            "synthesis_ms": 1005.316,
+            "peak_rss_kib": 24780
+          }
+        ],
+        "parallel": [
+          {
+            "synthesis_ms": 555.885,
+            "peak_rss_kib": 41628
+          },
+          {
+            "synthesis_ms": 572.84,
+            "peak_rss_kib": 41800
+          }
+        ]
+      }
+    }
+  ]
+}

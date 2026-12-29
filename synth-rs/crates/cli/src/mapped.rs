@@ -138,7 +138,10 @@ pub(super) fn execute(
             super::timing::compare(old, &before, &next, &after);
         }
     }
-    next.print_search();
+    // Automatic selection reports candidates in declaration order.
+    if enforce_area {
+        next.print_search();
+    }
     bits.mapped = Some(next);
     Ok(())
 }

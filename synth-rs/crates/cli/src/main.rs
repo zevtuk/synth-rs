@@ -40,7 +40,7 @@ COMMANDS:
                           -settled (slang only) checks settled combinational values
                           -assume-domain <clock> <reset> high|low per domain (typed)
                           -assume-reset proves startup independence after reset
-    synth_auto [-top name] [-adder auto|ripple|prefix|hybrid] [-objective area|depth|slack] [-sdc FILE] [-max-area A] [-max-depth N]
+    synth_auto [-jobs N] [-top name] [-adder auto|ripple|prefix|hybrid] [-objective area|depth|slack] [-sdc FILE] [-max-area A] [-max-depth N]
                           -sdc requires nonnegative setup slack for all timed paths
                           Select a proved direct reduction using the loaded library
                           and leave the best mapped design active (default area)

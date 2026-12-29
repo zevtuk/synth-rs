@@ -574,3 +574,27 @@ fn probe_caches_only_propagated_implications_within_budget() {
         }
     }
 }
+
+#[test]
+fn learned_binary_watch_keeps_both_reasons_across_undo() {
+    let [a, b, t] = [0, 1, 2].map(lit);
+    let mut f = Cnf::new(3);
+    for sign in [t, !t] {
+        f.push([!a, b, sign]);
+    }
+    let mut s = Solver::new(&f);
+    s.decide(a).unwrap();
+    s.decide(!b).unwrap();
+    let State::Conflict(id) = s.state() else {
+        panic!()
+    };
+    let (clause, jump) = s.analyze(id).unwrap();
+    assert_eq!(clause.len(), 2);
+    s.learn(clause, jump).unwrap();
+    for (decision, implied) in [(a, b), (!b, !a)] {
+        s.backtrack(0).unwrap();
+        s.decide(decision).unwrap();
+        assert_eq!(s.trail(), [decision, implied]);
+        assert_eq!(s.assignment(implied.var).unwrap().reason, Some(2));
+    }
+}

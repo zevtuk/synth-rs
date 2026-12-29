@@ -190,7 +190,10 @@ decisions, implied assignments including root units, watch visits,
 watch moves and conflicts across all branches. Backtracking preserves
 the counters and watch positions.
 
-Binary clauses always watch both literals. Ternary clauses test only
+Binary clauses always watch both literals. Each watch stores the clause ID
+and the XOR of the two literal indices, so propagation recovers the partner
+without fetching the clause. The ID still supplies the implication reason
+or conflict. Ternary clauses test only
 the unique unwatched literal for replacement. Larger clauses use a
 linear scan. The [M10 propagation profile](../../../docs/synth-rs/M10.md#m107--sat-propagation-profile)
 groups visits by clause width and outcome, including learned clauses.
@@ -404,7 +407,12 @@ This is one greedy traversal. It can miss savings from larger expressions,
 existing shared logic or a different order of choices.
 
 [Sweeping](src/aig/sweep.rs) simulates 64 deterministic patterns packed
-into one word per node, including arbitrary register Qs. A signature and
+into one word per node, including arbitrary register Qs. Above 64 inputs,
+it also toggles inputs against uniform and opposite-half backgrounds in
+both polarities. Each additional simulation handles 32 positions. Positions
+1024 apart share toggles to cap the extra work at 64 graph traversals.
+The extra fingerprint only splits simulation classes. A collision can
+leave extra SAT work. A signature and
 its complement share a class. Each candidate compares a positive AND
 node with a possibly inverted earlier representative. A pair miter must
 return UNSAT before recording a merge. A SAT assignment must replay on

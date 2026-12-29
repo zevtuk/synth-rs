@@ -300,3 +300,30 @@ fn sweep_expands_sparse_witnesses_before_original_graph_replay() {
         );
     }
 }
+
+#[test]
+fn directed_vectors_separate_wide_prefixes_and_keep_complement_proofs() {
+    let mut b = AigBuilder::new("wide");
+    let xs = ports::<97>(&mut b);
+    let mut y = xs[0];
+    for &x in &xs[1..95] {
+        y = b.and(y, x).unwrap();
+        b.add_output("prefix", y).unwrap();
+    }
+    let left = b.and(y, xs[95]).unwrap();
+    let right = b.and(y, xs[96]).unwrap();
+    let distributed = !b.and(!left, !right).unwrap();
+    let sum = !b.and(!xs[95], !xs[96]).unwrap();
+    let factored = b.and(y, sum).unwrap();
+    b.add_output("distributed", distributed).unwrap();
+    b.add_output("factored", factored).unwrap();
+    let g = b.finish().unwrap();
+    let (out, s) = sweep(&g).unwrap();
+    assert_eq!(s.proof, ProofStatus::Equivalent);
+    assert_eq!(s.merges, 1);
+    let proof = s.checks.iter().find(|c| c.node == factored.node).unwrap();
+    assert_eq!(proof.verdict, SweepVerdict::Merged);
+    assert_eq!(proof.representative, distributed);
+    assert!(s.checks.iter().all(|c| c.node.0 >= left.node.0));
+    assert_eq!(out.outputs[94].literal, out.outputs[95].literal);
+}

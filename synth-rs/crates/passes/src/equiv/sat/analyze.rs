@@ -103,8 +103,7 @@ impl Solver<'_> {
         let id = self.watched.len();
         self.watched.push([0, 1]);
         if clause.len() > 1 {
-            self.list(asserting).push(id);
-            self.list(clause[1]).push(id);
+            self.watch(id, asserting, clause[1], clause.len());
         }
         self.stats.learned_clauses += 1;
         self.stats.learned_literals += clause.len();
