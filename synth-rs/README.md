@@ -207,15 +207,24 @@ target/release/synth-rs -p "read_verilog examples/memory.sv; synth; bitblast; st
 scripts/sequential_test.sh
 ```
 
-Use these commands in bit mode before `aig`. `normalize_ff` proves
-feedback-to-enable conversion for arbitrary matched state. `fsm` reports
+Use these commands in bit mode before `aig`. To remove registers with
+no path to a module output, run `const_prop; dce; prune_state`.
+`synth_auto` includes this step for sequential designs. Standalone
+`dce` keeps every register. The [P12 results](benchmarks/STATE.md)
+include fixed-priority and round-robin arbiter controls.
+
+`normalize_ff` proves feedback-to-enable conversion for arbitrary
+matched state. `fsm` reports
 the entire eligible 1–4 bit state bank. `onehot [depth]` requires both
 induction from synchronous reset and a bounded trace. `seqcheck [depth]
 [reset|arbitrary]` compares the current bits with bitblast for 16 edges
 by default. It assumes reset after recoding and arbitrary matched state
 otherwise. It requires one dedicated clock and excludes async resets.
-After either transform, `equiv` rechecks the sequential relation before
-checking subsequent passes. Restart with `bitblast` to discard recoding.
+After pruning, `seqcheck` first proves the state projection and then
+compares traces starting at that projected boundary. It still requires
+at least one register. Run `prune_state` before any `onehot` recoding.
+`equiv` rechecks the sequential relations before checking subsequent passes.
+Restart with `bitblast` to discard pruning and recoding.
 
 The [memory wrapper](crates/elaborate/README.md#synchronous-arrays-m7)
 lowers during `synth`. See [M7](../docs/synth-rs/M7.md) for examples,

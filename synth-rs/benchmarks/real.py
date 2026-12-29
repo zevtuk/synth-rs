@@ -65,7 +65,7 @@ endmodule
 """
 
 
-def sequential(out, case, flow, sources):
+def sequential(out, case, flow, sources, prune_state=False):
     top = case["top"]
     folder = out / f"{top}-{flow}"
     folder.mkdir()
@@ -73,7 +73,11 @@ def sequential(out, case, flow, sources):
         (folder / name).parent.mkdir(parents=True, exist_ok=True)
         (folder / name).write_bytes(data)
     row = dict(family=top, width=None, flow=flow, reset_contract=top in m14.QUALIFY)
-    cmd = [str(qor.CLI), "-p", m14.flow(case)]
+    script = m14.flow(case)
+    if prune_state:
+        corpus.require(script.count("dce;") == 1, "missing state pruning insertion point")
+        script = script.replace("dce;", "dce; prune_state;")
+    cmd = [str(qor.CLI), "-p", script]
     if flow == "abc":
         cmd = ["yosys", "-p", f"read_verilog -sv {' '.join(case['sources'])}; "
                f"synth -top {top} -flatten -noabc; dfflibmap -liberty ../educational.lib; "
@@ -82,6 +86,12 @@ def sequential(out, case, flow, sources):
         log = qor.invoke(folder, "synthesis", cmd, 60, row)
         if flow == "native" and "active mapped proof Equivalent (UNSAT)" not in log:
             raise qor.Failure("missing_native_proof")
+        if flow == "native" and prune_state:
+            removed = re.findall(r"^prune_state: removed (\d+) registers, arbitrary state proof Equivalent \(UNSAT\)$", log, re.M)
+            if ("prune_state:" in log and len(removed) != 1) or (
+                    removed and "bitblast -> projected state (arbitrary start) proof Equivalent (UNSAT)" not in log):
+                raise qor.Failure("missing_projection_proof")
+            row["removed_registers"] = int(removed[0]) if removed else 0
         row["mapped"] = run.digest(folder / "mapped.v")
         qor.invoke(folder, "measure", ["yosys", "-p",
                    "read_liberty -lib ../educational.lib; read_verilog mapped.v; "
@@ -120,10 +130,10 @@ def sequential(out, case, flow, sources):
     return row
 
 
-def trial(out, sta, files, case, width, flow):
+def trial(out, sta, files, case, width, flow, prune_state=False):
     sources = {p: files[case["project"]+"/"+p] for p in case["sources"]}
     if width is None:
-        return sequential(out, case, flow, sources)
+        return sequential(out, case, flow, sources, prune_state)
 
     def prepare(folder, top, w):
         n, suffix = wrapper(top, w)
@@ -203,6 +213,7 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--sta", default="sta")
     parser.add_argument("--jobs", type=int, default=1)
+    parser.add_argument("--prune-state", action="store_true", help="run proved state pruning after DCE")
     args = parser.parse_args()
     if run.digest(args.liberty) != qor.LIB_HASH or args.jobs < 1:
         parser.error("expected pinned Nangate library and positive job count")
@@ -218,8 +229,10 @@ def main():
                   iverilog=run.output("iverilog", "-V").splitlines()[0],
                   manifest=run.digest(corpus.MANIFEST), educational=run.digest(out / "educational.lib"),
                   models=run.digest(out / "educational.v"))
+    if args.prune_state:
+        report["prune_state"] = True
     with ThreadPoolExecutor(args.jobs) as pool:
-        tasks = [pool.submit(trial, out, sta, files, *item) for item in matrix(manifest)]
+        tasks = [pool.submit(trial, out, sta, files, *item, args.prune_state) for item in matrix(manifest)]
         report["rows"] = [task.result() for task in tasks]
     finish(out, report, manifest)
 

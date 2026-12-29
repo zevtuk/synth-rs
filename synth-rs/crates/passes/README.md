@@ -85,6 +85,13 @@ DCE walks the validated cell list in reverse from every output and all
 register pins. It preserves unused inputs, unobserved registers, and all
 surviving IDs and source locations. IDs may have gaps after removal.
 
+For explicit state removal, `sequential::prune_state` crosses DFF inputs
+while tracing observable dependencies. It returns `None` when no registers
+can be removed. A changed design includes the removal count and proof
+statistics. `sequential::require_state_projection` verifies the retained
+state relation for arbitrary discarded Qs. The ordinary matched-register
+checker remains strict. See [P12](../../benchmarks/STATE.md).
+
 Hashing keeps the first combinational driver in validated dependency order.
 Its key combines the primitive kind with resolved input IDs. Sorting the
 two operands of commutative gates allows `a & b` and `b & a` to share.

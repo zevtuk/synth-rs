@@ -261,3 +261,129 @@ fn icarus_replays_the_sat_trace() {
         "{run:?}"
     );
 }
+
+#[test]
+fn state_projection_crosses_data_enable_and_reset_but_drops_closed_cycles() {
+    use ir::{BitBuilder, BitReset, Direction::*, Edge::*, Polarity, ResetKind};
+    use passes::sequential::{prune_state, require_state_projection};
+    let mut b = BitBuilder::new("bank");
+    let [clk, d, q, stage, en, rst, a, z] = ["clk", "d", "q", "stage", "en", "rst", "a", "z"]
+        .map(|name| b.add_bit(name, None).unwrap());
+    b.add_port("clk", Input, vec![clk]);
+    b.add_port("__omitted_state", Input, vec![d]);
+    b.add_port("out", Output, vec![q, q]);
+    let reset = BitReset {
+        kind: ResetKind::Sync,
+        active: Polarity::Low,
+        rst,
+        value: true,
+    };
+    b.add_cell(
+        Dff {
+            q,
+            d: stage,
+            clk,
+            clk_edge: Posedge,
+            en: Some(en),
+            reset: Some(reset),
+        },
+        None,
+    )
+    .unwrap();
+    for (q, d) in [(a, z), (stage, d), (z, a), (en, d), (rst, d)] {
+        b.add_cell(
+            Dff {
+                q,
+                d,
+                clk,
+                clk_edge: Negedge,
+                en: None,
+                reset: None,
+            },
+            None,
+        )
+        .unwrap();
+    }
+    let original = b.finish().unwrap();
+    let limits = Limits::default();
+    let (kept, removed, proof) = prune_state(&original, limits).unwrap().unwrap();
+    assert_eq!(removed, 2);
+    assert_eq!(proof.sources, 8);
+    assert_eq!(kept.module.ports, original.module.ports);
+    assert_eq!(kept.module.cells.len(), 4);
+    assert!(prune_state(&kept, limits).unwrap().is_none());
+    assert!(passes::require_equivalent(&original, &kept, limits).is_err());
+    assert_eq!(
+        prune_state(
+            &original,
+            Limits {
+                max_decisions: 0,
+                ..limits
+            }
+        )
+        .unwrap_err()
+        .code,
+        "E_LIMIT"
+    );
+    // Keep the candidate fixed while reconnecting the omitted state to
+    // each retained function in the reference. Output-only checks would
+    // miss all three errors until a later clock edge.
+    for pin in ["data", "enable", "reset", "edge", "output"] {
+        let mut faulty = original.clone();
+        let Dff {
+            d,
+            en,
+            reset,
+            clk_edge,
+            ..
+        } = &mut faulty.module.cells[0].kind
+        else {
+            unreachable!()
+        };
+        match pin {
+            "data" => *d = a,
+            "enable" => *en = Some(a),
+            "reset" => reset.as_mut().unwrap().rst = a,
+            "edge" => *clk_edge = Negedge,
+            "output" => faulty.module.ports[2].bits[0] = a,
+            _ => unreachable!(),
+        }
+        let err = require_state_projection(&faulty, &kept, limits).unwrap_err();
+        assert_eq!(err.code, "E_EQUIV", "{pin}");
+        if pin != "edge" {
+            assert!(err.message.contains("counterexample"), "{pin}: {err}");
+        }
+    }
+}
+
+#[test]
+fn state_projection_handles_an_empty_bank_and_live_async_state() {
+    use passes::sequential::{prune_state, require_state_projection};
+    for output in ["d", "live"] {
+        let original = build(&format!(
+            "module m(input clk,r,d,output y);
+            logic live,unused;
+            always_ff @(posedge clk or negedge r)
+              if (!r) begin live<=0; unused<=1; end
+              else begin live<=d; unused<=!unused; end
+            assign y={output}; endmodule"
+        ));
+        let limits = Limits::default();
+        let (mut net, count, _) = prune_state(&original, limits).unwrap().unwrap();
+        assert_eq!(count, if output == "d" { 2 } else { 1 });
+        require_state_projection(&original, &net, limits).unwrap();
+        if output == "live" {
+            for c in &mut net.module.cells {
+                if let Dff { reset: Some(r), .. } = &mut c.kind {
+                    r.value = !r.value;
+                }
+            }
+            assert_eq!(
+                require_state_projection(&original, &net, limits)
+                    .unwrap_err()
+                    .code,
+                "E_EQUIV"
+            );
+        }
+    }
+}

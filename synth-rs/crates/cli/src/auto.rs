@@ -8,6 +8,7 @@ const USAGE: &str =
 const FLOW: &[&str] = &[
     "const_prop",
     "dce",
+    "prune_state",
     "hashing",
     "aig",
     "balance",
@@ -131,6 +132,9 @@ fn evaluate(
     };
     super::cmd_bit("bitblast", &["-adder", adder], &mut trial)?;
     for step in FLOW {
+        if *step == "prune_state" && trial.bits.as_ref().unwrap().lowering.registers == 0 {
+            continue;
+        }
         execute_command(step, &mut trial)?;
     }
     // Three-leaf cuts reduce the delay of the extra operand-selection stage.

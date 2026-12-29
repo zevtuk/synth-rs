@@ -4,6 +4,8 @@ pub use event::{step_event, EventSample};
 mod fsm;
 pub use fsm::{extract_fsm, prove_one_hot, recode_one_hot, Fsm, FsmProof};
 mod normalize;
+mod prune;
+pub use prune::{prune_state, require_state_projection};
 mod reset;
 pub use reset::{prove_reset, ResetProof};
 mod trace;

@@ -45,6 +45,7 @@ COMMANDS:
                           Select a proved direct reduction using the loaded library
                           and leave the best mapped design active (default area)
     bitblast [-adder ripple|prefix|hybrid|shared]  Lower word logic to gates
+    prune_state           Prove and remove unobservable registers
     normalize_ff          Prove and extract enables from feedback muxes
     fsm                   Inspect a synchronous binary state machine
     onehot [depth]        Prove and recode after reset (default 16 trace steps)
@@ -187,7 +188,9 @@ fn execute_command(line: &str, design: &mut Design) -> Result<(), String> {
         "synth" => cmd_synth(&args, design),
         "bitblast" | "const_prop" | "dce" | "hashing" => cmd_bit(verb, &args, design),
         "aig" | "balance" | "rewrite" | "sweep" | "cuts" => aig::command(verb, &args, design),
-        "normalize_ff" | "fsm" | "onehot" | "seqcheck" => sequential::command(verb, &args, design),
+        "prune_state" | "normalize_ff" | "fsm" | "onehot" | "seqcheck" => {
+            sequential::command(verb, &args, design)
+        }
         "sat_limits" => cmd_sat_limits(&args, design),
         "equiv" => cmd_equiv(&args, design),
         "stat" => cmd_stat(&args, design),
