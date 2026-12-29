@@ -1,0 +1,123 @@
+{
+  "sta": "2.0.17",
+  "yosys": "Yosys 0.71+207 (git sha1 1813f7b2b, Release, Clang /usr/bin/clang++ 21.1.8)",
+  "abc": "======== ABC command line \"version\"\nUC Berkeley, ABC 1.01 (compiled Dec  5 2026 08:22:37)",
+  "liberty_sha256": "8d540a4d4cf6d09d27c87ad067857a9c0c2eeb023ab7a56e058cd3113db4e9b1",
+  "timing_script": "read_liberty cells.lib\nread_verilog gates.v\nlink_design graph\ncreate_clock -name v -period 1.3\nset_input_delay -clock v 0 [all_inputs]\nset_output_delay -clock v 0 [all_outputs]\nset_input_transition 0.05 [all_inputs]\nset_load 5 [all_outputs]\nreport_checks -path_delay max -digits 6\nexit\n",
+  "results": [
+    {
+      "width": 32,
+      "mode": "balanced",
+      "area": 174.72,
+      "slack_ns": 0.709231,
+      "delay_ns": 0.590769,
+      "graph_sha256": "c4aa65fa7d0a7ce8945f2527c843e7e89233b9e7d8cac536abfb10e365fafe47",
+      "cec": "equivalent"
+    },
+    {
+      "width": 32,
+      "mode": "csa31",
+      "area": 155.77,
+      "slack_ns": 0.569666,
+      "delay_ns": 0.730334,
+      "graph_sha256": "cb5a9c195f45b0812214e036edb0570a1b0d96255e1e65f953a1db2004c34b32",
+      "cec": "equivalent"
+    },
+    {
+      "width": 32,
+      "mode": "csa63",
+      "area": 152.84,
+      "slack_ns": 0.589607,
+      "delay_ns": 0.710393,
+      "graph_sha256": "3fc355fd10d6c4060544adbe7ae197e3c7a58d095715b233e091dcc0a8008358",
+      "cec": "equivalent"
+    },
+    {
+      "width": 64,
+      "mode": "balanced",
+      "area": 375.81,
+      "slack_ns": 0.543012,
+      "delay_ns": 0.756988,
+      "graph_sha256": "207d36484cfe9ee35fb9566602d1ca507e55f6abb2fbc6c6bff70660663ef2df",
+      "cec": "equivalent"
+    },
+    {
+      "width": 64,
+      "mode": "csa31",
+      "area": 329.9,
+      "slack_ns": 0.40021,
+      "delay_ns": 0.89979,
+      "graph_sha256": "3d18192dae3c34d23a188134b38706d6f5d85d5758ef08c40cdbf8c92503d4e6",
+      "cec": "equivalent"
+    },
+    {
+      "width": 64,
+      "mode": "csa63",
+      "area": 326.46,
+      "slack_ns": 0.257912,
+      "delay_ns": 1.042088,
+      "graph_sha256": "2315f2c06886d94ae506ad1ade27f03bcf869f60d3bf47397c2964d009a9b38c",
+      "cec": "equivalent"
+    },
+    {
+      "width": 128,
+      "mode": "balanced",
+      "area": 780.66,
+      "slack_ns": 0.367909,
+      "delay_ns": 0.932091,
+      "graph_sha256": "4354297cbcf58c3bd4c09dbe69eb5d4442f021d77f77fbb268b561214061e78a",
+      "cec": "equivalent"
+    },
+    {
+      "width": 128,
+      "mode": "csa31",
+      "area": 684.02,
+      "slack_ns": 0.216437,
+      "delay_ns": 1.083563,
+      "graph_sha256": "43e33ddc48b27347dafefc850cef336256830c809c9fa61456ffffd7ee6d6112",
+      "cec": "equivalent"
+    },
+    {
+      "width": 128,
+      "mode": "csa63",
+      "area": 675.01,
+      "slack_ns": 0.094244,
+      "delay_ns": 1.205756,
+      "graph_sha256": "904535d2fc61f3893fd84f7b813cd2bef9a588b1841705854936042fc32f51a8",
+      "cec": "equivalent"
+    },
+    {
+      "width": 256,
+      "mode": "balanced",
+      "area": 1598.61,
+      "slack_ns": 0.198394,
+      "delay_ns": 1.101606,
+      "graph_sha256": "201cf0867388585bca7fbf19f40be1af57b9157fba714d5df059a01b5f2f7803",
+      "cec": "equivalent"
+    },
+    {
+      "width": 256,
+      "mode": "csa31",
+      "area": 1390.47,
+      "slack_ns": 0.01284,
+      "delay_ns": 1.28716,
+      "graph_sha256": "98f4077fdb00351f4f4b21915f73d03728889ec14bb767c1800e2d19bd0e4e23",
+      "cec": "equivalent"
+    },
+    {
+      "width": 256,
+      "mode": "csa63",
+      "area": 1371.33,
+      "slack_ns": -0.117415,
+      "delay_ns": 1.417415,
+      "graph_sha256": "9a907f1810e66232dca5bbba3543489952ce1c400f34178ad2569da3729e9cec",
+      "cec": "equivalent"
+    }
+  ],
+  "winners": {
+    "32": "csa63",
+    "64": "csa63",
+    "128": "csa63",
+    "256": "csa31"
+  }
+}

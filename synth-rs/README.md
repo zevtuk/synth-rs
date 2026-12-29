@@ -231,7 +231,7 @@ The ordinary `synth` command still uses balanced reduction by default.
 target/release/synth-rs -p "read_liberty examples/techlib/educational.lib; read_verilog input.sv; synth_auto -top cc_popcount -max-depth 28; stat; write_verilog mapped.v"
 ```
 
-The command accepts optional `-top NAME`, `-objective area|depth`,
+The command accepts optional `-top NAME`, `-objective area|depth|slack`, `-sdc FILE`,
 `-max-area A` and `-max-depth N`. Caps are inclusive. Area uses the
 loaded library's units. Depth counts combinational cell levels from
 inputs or flip-flop outputs, using each cell output's Boolean dependencies.
@@ -248,7 +248,22 @@ command fails without publishing a partial result.
 Among feasible candidates the default objective minimizes area, breaking
 ties by depth. The depth objective reverses those priorities. Exact ties
 favor balanced, then csa31, then csa63. The winning mapping is retained
-without rerunning the mapper. Apply any SDC constraints after selection.
+without rerunning the mapper.
+
+With `-sdc FILE`, every candidate must have fully constrained timing paths
+and at least one timed endpoint. The selector excludes negative worst
+setup slack before ranking. Use `-objective slack` with `-sdc` to maximize
+worst setup slack, breaking ties by area and depth. The winner retains
+its constraints for `report_timing` and Verilog annotations. This uses
+the existing single-clock pre-layout timing model. It requires a timed
+library and a scalar clock port.
+
+```sh
+target/release/synth-rs -p "read_liberty examples/techlib/timed.lib; read_verilog examples/timing_remap.sv; synth_auto -objective slack -sdc examples/timing_remap.sdc; report_timing 1"
+```
+
+See the [characterized comparison](benchmarks/CHARACTERIZED.md) for
+a separate ABC and OpenSTA experiment on the P3 graphs.
 
 ### Selection evidence
 

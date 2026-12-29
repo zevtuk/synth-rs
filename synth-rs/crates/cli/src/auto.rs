@@ -3,7 +3,7 @@ use super::{cmd_synth, execute_command, Design};
 use std::cmp::Ordering;
 
 const USAGE: &str =
-    "E_CLI: usage: synth_auto [-top name] [-objective area|depth] [-max-area A] [-max-depth N]";
+    "E_CLI: usage: synth_auto [-top name] [-objective area|depth|slack] [-sdc FILE] [-max-area A] [-max-depth N]";
 const FLOW: &[&str] = &[
     "bitblast",
     "const_prop",
@@ -20,7 +20,8 @@ const FLOW: &[&str] = &[
 #[derive(Default)]
 struct Options<'a> {
     top: Option<&'a str>,
-    depth_first: bool,
+    objective: Option<&'a str>,
+    sdc: Option<&'a str>,
     max_area: Option<f64>,
     max_depth: Option<usize>,
 }
@@ -29,19 +30,25 @@ struct Options<'a> {
 struct Score {
     area: f64,
     depth: usize,
+    slack: Option<f64>,
 }
 
 impl<'a> Options<'a> {
     fn parse(args: &[&'a str]) -> Result<Self, String> {
         let mut options = Self::default();
-        let mut objective = None;
+
         for pair in args.chunks(2) {
             match pair {
                 ["-top", name] if options.top.is_none() && !name.starts_with('-') => {
                     options.top = Some(name)
                 }
-                ["-objective", value @ ("area" | "depth")] if objective.is_none() => {
-                    objective = Some(*value)
+                ["-sdc", file] if options.sdc.is_none() && !file.starts_with('-') => {
+                    options.sdc = Some(file)
+                }
+                ["-objective", value @ ("area" | "depth" | "slack")]
+                    if options.objective.is_none() =>
+                {
+                    options.objective = Some(*value)
                 }
                 ["-max-area", value] if options.max_area.is_none() => {
                     let area: f64 = value.parse().map_err(|_| USAGE)?;
@@ -56,26 +63,40 @@ impl<'a> Options<'a> {
                 _ => return Err(USAGE.into()),
             }
         }
-        options.depth_first = objective == Some("depth");
+        if options.objective == Some("slack") && options.sdc.is_none() {
+            return Err("E_CLI: -objective slack requires -sdc FILE".into());
+        }
         Ok(options)
     }
 
     fn feasible(&self, s: Score) -> bool {
-        !self.max_area.is_some_and(|a| s.area > a) && !self.max_depth.is_some_and(|d| s.depth > d)
+        self.max_area.is_none_or(|a| s.area <= a)
+            && self.max_depth.is_none_or(|d| s.depth <= d)
+            && (self.sdc.is_none() || s.slack.is_some_and(|ns| ns >= 0.0))
     }
 
     fn compare(&self, a: Score, b: Score) -> Ordering {
         let area = a.area.total_cmp(&b.area);
         let depth = a.depth.cmp(&b.depth);
-        if self.depth_first {
-            depth.then(area)
-        } else {
-            area.then(depth)
+        match self.objective {
+            Some("depth") => depth.then(area),
+            Some("slack") => b
+                .slack
+                .unwrap()
+                .total_cmp(&a.slack.unwrap())
+                .then(area)
+                .then(depth),
+            _ => area.then(depth),
         }
     }
 }
 
-fn evaluate(d: &Design, mode: &str, top: Option<&str>) -> Result<(Score, Design), String> {
+fn evaluate(
+    d: &Design,
+    mode: &str,
+    top: Option<&str>,
+    sdc: Option<(&str, &str)>,
+) -> Result<(Score, Design), String> {
     let mut trial = Design {
         sources: d.sources.clone(),
         library: d.library.clone(),
@@ -92,16 +113,30 @@ fn evaluate(d: &Design, mode: &str, top: Option<&str>) -> Result<(Score, Design)
     }
     let mapped = trial
         .bits
-        .as_ref()
-        .and_then(|b| b.mapped.as_ref())
+        .as_mut()
+        .and_then(|b| b.mapped.as_mut())
         .ok_or("E_MAP: missing candidate")?;
-    let stats =
-        techlib::validate_mapped(&mapped.net, trial.library.as_ref().expect("loaded library"))
-            .map_err(|e| e.to_string())?;
+    let lib = trial.library.as_ref().expect("loaded library");
+    let slack = if let Some((file, text)) = sdc {
+        mapped.constraints =
+            Some(techlib::parse_sdc(file, text, &mapped.net).map_err(|e| e.to_string())?);
+        let report = super::timing::analyze(mapped, lib)?;
+        if !report.unconstrained.is_empty() || report.endpoints.is_empty() {
+            return Err(
+                "E_SDC: synth_auto requires fully constrained paths and at least one timed check"
+                    .into(),
+            );
+        }
+        report.worst_slack_ns()
+    } else {
+        None
+    };
+    let stats = techlib::validate_mapped(&mapped.net, lib).map_err(|e| e.to_string())?;
     Ok((
         Score {
             area: stats.area,
             depth: stats.depth,
+            slack,
         },
         trial,
     ))
@@ -112,11 +147,21 @@ pub(super) fn select(args: &[&str], d: &mut Design) -> Result<(), String> {
     if d.library.is_none() {
         return Err("E_CLI: synth_auto requires read_liberty".into());
     }
+    // Snapshot the constraint text once, then bind it to each mapped interface.
+    let text = options
+        .sdc
+        .map(std::fs::read_to_string)
+        .transpose()
+        .map_err(|e| format!("E_IO: synth_auto -sdc: {e}"))?;
+    let sdc = options.sdc.zip(text.as_deref());
     let mut best: Option<(Score, &str, Design)> = None;
     // A strict comparison preserves this order on exact ties.
     for mode in ["balanced", "csa31", "csa63"] {
         let (score, trial) =
-            evaluate(d, mode, options.top).map_err(|e| format!("synth_auto {mode}: {e}"))?;
+            evaluate(d, mode, options.top, sdc).map_err(|e| format!("synth_auto {mode}: {e}"))?;
+        if let Some(slack) = score.slack {
+            println!("synth_auto: {mode} worst setup slack {slack:.9} ns");
+        }
         let feasible = options.feasible(score);
         println!(
             "synth_auto: candidate {mode} area {} depth {} feasible {feasible}",
@@ -131,7 +176,7 @@ pub(super) fn select(args: &[&str], d: &mut Design) -> Result<(), String> {
         }
     }
     let (score, mode, trial) =
-        best.ok_or("E_MAP: no verified reduction satisfies the area and depth limits")?;
+        best.ok_or("E_MAP: no verified reduction satisfies the area, depth and setup limits")?;
     println!(
         "synth_auto: selected {mode} area {} depth {}",
         score.area, score.depth
@@ -171,6 +216,8 @@ mod tests {
             "-top",
             "-top m -top n",
             "-objective delay",
+            "-objective slack",
+            "-sdc one -sdc two",
             "-objective depth -objective area",
             "-max-depth 1 -max-depth 2",
             "-max-area 2 -max-area 1",
@@ -191,10 +238,12 @@ mod tests {
         let small = Score {
             area: 10.5,
             depth: 3,
+            slack: None,
         };
         let fast = Score {
             area: 11.,
             depth: 2,
+            slack: None,
         };
         assert!(opts.feasible(small));
         assert!(!opts.feasible(fast));
@@ -231,7 +280,7 @@ mod tests {
             (&[][..], "csa63"),
             (&["-objective", "depth"][..], "balanced"),
         ] {
-            let (_, reference) = evaluate(&d, expected, None).unwrap();
+            let (_, reference) = evaluate(&d, expected, None, None).unwrap();
             select(args, &mut d).unwrap();
             assert_eq!(
                 d.bits.as_ref().unwrap().mapped,
@@ -245,7 +294,7 @@ mod tests {
                 cell.area = 0.01;
             }
         }
-        let (_, reference) = evaluate(&d, "csa31", None).unwrap();
+        let (_, reference) = evaluate(&d, "csa31", None, None).unwrap();
         select(&[], &mut d).unwrap();
         assert_eq!(d.bits.unwrap().mapped, reference.bits.unwrap().mapped);
     }

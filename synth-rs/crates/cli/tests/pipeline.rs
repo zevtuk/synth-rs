@@ -784,3 +784,57 @@ fn slang_parameter_overrides_are_checked_and_local() {
     assert!(!dir.join("invalid.sv").exists());
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn auto_times_each_reduction_before_publication() {
+    let dir = std::env::temp_dir().join(format!("synth-auto-timed-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(
+        dir.join("timed.lib"),
+        include_str!("../../../examples/techlib/timed.lib"),
+    )
+    .unwrap();
+    fs::write(
+        dir.join("count.sv"),
+        "module count(input clk,input [31:0] data_i, output logic [5:0] popcount_o);
+        always_comb begin popcount_o=0; for(int i=0;i<32;i++) popcount_o+=data_i[i]; end endmodule",
+    )
+    .unwrap();
+    let sdc = |period: &str| {
+        format!("create_clock -name c -period {period} [get_ports clk]\nset_input_delay -clock c 0.05 data_i\nset_output_delay -clock c 0.05 popcount_o\nset_load 0.02 popcount_o\n")
+    };
+    let path = dir.join("count.sdc");
+    let cmd = "read_liberty timed.lib; read_verilog count.sv; synth_auto -sdc count.sdc";
+    for (period, objective, expected) in [
+        ("4", "area", "csa31"),
+        ("4", "slack", "balanced"),
+        ("3", "area", "balanced"),
+    ] {
+        fs::write(&path, sdc(period)).unwrap();
+        let output = script(
+            &dir,
+            &format!("{cmd} -objective {objective}; report_timing 1; equiv"),
+        );
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let log = String::from_utf8(output.stdout).unwrap();
+        assert!(
+            log.contains(&format!("synth_auto: selected {expected} ")),
+            "{log}"
+        );
+        assert!(log.contains("setup: MET"));
+    }
+    fs::write(&path, sdc("2")).unwrap();
+    reject(
+        &dir,
+        &format!("{cmd}; write_verilog out.v"),
+        "no verified reduction",
+    );
+    assert!(!dir.join("out.v").exists());
+    fs::write(&path, "create_clock -name c -period 4 [get_ports clk]\n").unwrap();
+    reject(&dir, cmd, "E_SDC");
+    fs::remove_dir_all(dir).unwrap();
+}
