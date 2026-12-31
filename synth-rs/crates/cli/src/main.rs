@@ -6,6 +6,7 @@ mod frontend;
 mod mapped;
 mod profile;
 mod sequential;
+mod storage;
 mod timing;
 use passes::equiv::sat::Limits;
 use std::env;
@@ -41,6 +42,7 @@ COMMANDS:
                           -settled (slang only) checks settled combinational values
                           -assume-domain <clock> <reset> high|low per domain (typed)
                           -assume-reset proves startup independence after reset
+                          -case-reset <port> high|low enables Typed RTL case induction after asynchronous reset
     synth_auto [-jobs N] [-top name] [-adder auto|ripple|prefix|hybrid|shared] [-objective area|depth|slack] [-sdc FILE] [-max-area A] [-max-depth N]
                           -sdc requires nonnegative setup slack for all timed paths
                           Select a proved direct reduction using the loaded library
@@ -61,7 +63,7 @@ COMMANDS:
     sweep                 Merge SAT-proven equivalent nodes
     cuts [k]              Count AIG cuts by size (1 to 4, default 4)
     read_liberty [-comb] <file>   Load library or select combinational cells
-    techmap [k] [-infer-enables | -sdc FILE [-max-area A] [-recover-area]]
+    techmap [k] [-storage FILE | -infer-enables | -sdc FILE [-max-area A] [-recover-area]]
                           Map by area or optimize setup slack with optional area recovery
     read_sdc <file>       Bind single-clock constraints after techmap
     report_timing [n]     Pre-layout setup analysis, worst n paths (default 5)
@@ -84,7 +86,10 @@ success, 1 command error, 2 usage error.";
 struct Design {
     sources: Vec<(String, String)>,
     net: Option<ir::WordNetlist>,
+    latches: Vec<rtl_lower::Latch>,
+    srams: Vec<rtl_lower::Sram>,
     reset: Option<String>,
+    case_reset: bool,
     settled: bool,
     bits: Option<BitDesign>,
     library: Option<techlib::TechLibrary>,
@@ -178,6 +183,26 @@ fn execute_command(line: &str, design: &mut Design) -> Result<(), String> {
     };
     let args: Vec<&str> = parts.collect();
 
+    if (!design.latches.is_empty() || !design.srams.is_empty())
+        && matches!(
+            verb,
+            "read_sdc"
+                | "report_timing"
+                | "optimize_timing"
+                | "seqcheck"
+                | "onehot"
+                | "fsm"
+                | "prune_state"
+                | "normalize_ff"
+        )
+    {
+        let code = if design.srams.is_empty() {
+            "E_LATCH"
+        } else {
+            "E_MEMORY"
+        };
+        return Err(format!("{code}: {verb} requires an edge-only design"));
+    }
     match verb {
         "read_verilog" => cmd_read_verilog(&args, design),
         "read_liberty" => mapped::load(&args, design),
@@ -223,7 +248,10 @@ fn cmd_synth(args: &[&str], design: &mut Design) -> Result<(), String> {
     let frontend::ResultNet {
         net,
         proof,
+        case_reset,
         memory_proof,
+        latches,
+        srams,
         settled,
     } = frontend::synthesize(args, design)?;
     if let (Some(mem), Some(stats)) = (&net.module.memory, memory_proof) {
@@ -242,8 +270,42 @@ fn cmd_synth(args: &[&str], design: &mut Design) -> Result<(), String> {
     if settled {
         println!("{SETTLED}");
     }
+    if !latches.is_empty() {
+        let gates = latches.iter().filter(|l| l.gated_clock.is_some()).count();
+        println!(
+            "storage: {} transparent latches, {gates} integrated clock gates. Logic proofs and statistics exclude transparent storage.",
+            latches.len()
+        );
+    }
+    for l in &latches {
+        let phase = if l.active == ir::Polarity::High {
+            "high"
+        } else {
+            "low"
+        };
+        let gate = if l.gated_clock.is_some() {
+            " integrated gate"
+        } else {
+            ""
+        };
+        println!(
+            "latch: {} width {} control {} {phase}{gate}. Step proof Equivalent (UNSAT)",
+            l.q, l.width, l.control
+        );
+        print_proof(l.proof);
+    }
+    for ram in &srams {
+        println!(
+            "sram: {} {}x{} clock {} registered read, bit mask. Step proof Equivalent (UNSAT)",
+            ram.name, ram.depth, ram.width, ram.clock
+        );
+        print_proof(ram.proof);
+    }
+    design.srams = srams;
+    design.latches = latches;
     design.settled = settled;
     design.reset = proof;
+    design.case_reset = case_reset;
     design.net = Some(net);
     design.bits = None;
     Ok(())
@@ -266,7 +328,7 @@ fn cmd_bit(verb: &str, args: &[&str], design: &mut Design) -> Result<(), String>
             let (net, lowering) = passes::BitLowerPass::default()
                 .run_with_adder(word, design.limits, adder)
                 .map_err(|e| e.to_string())?;
-            let (net, controls) = if design.reset.is_some() {
+            let (net, controls) = if design.reset.is_some() && !design.case_reset {
                 let (plain, stats) = passes::sequential::lower_sync_controls(&net, design.limits)
                     .map_err(|e| e.to_string())?;
                 println!("sync controls: arbitrary-state outputs and effective loads UNSAT");
@@ -363,6 +425,12 @@ fn cmd_equiv(args: &[&str], design: &Design) -> Result<(), String> {
 }
 
 fn print_proof(proof: passes::ProofStats) {
+    if proof.partitions > 0 {
+        println!(
+            "  partitions: {} reused {} shared SAT budget",
+            proof.partitions, proof.reused
+        );
+    }
     let s = proof.search;
     let l = proof.limits;
     println!(
@@ -480,6 +548,14 @@ fn cmd_write_verilog(args: &[&str], design: &Design) -> Result<(), String> {
         None => emit::emit_verilog(net),
     }
     .map_err(|e| e.to_string())?;
+    if !design.latches.is_empty() || !design.srams.is_empty() {
+        let binding = design
+            .bits
+            .as_ref()
+            .and_then(|b| b.mapped.as_ref())
+            .and_then(|m| m.storage.as_ref());
+        output = storage::wrap(net, &design.latches, &design.srams, output, binding)?;
+    }
     if let Some(sdc) = design
         .bits
         .as_ref()

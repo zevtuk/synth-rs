@@ -101,8 +101,22 @@ impl Import {
     }
 
     pub(super) fn wildcard(&mut self, n: &Node, s: SpanId) -> Result<ExprKind> {
-        let rhs = &n.children[1];
-        let mut lhs = self.expr(&n.children[0])?;
+        let lhs = self.expr(&n.children[0])?;
+        let op = if n.text == "WildcardEquality" {
+            CompareOp::Eq
+        } else {
+            CompareOp::Ne
+        };
+        self.pattern_compare(lhs, &n.children[1], op, s)
+    }
+
+    pub(super) fn pattern_compare(
+        &mut self,
+        mut lhs: ExprId,
+        rhs: &Node,
+        op: CompareOp,
+        s: SpanId,
+    ) -> Result<ExprKind> {
         let ty = self.d.expr(lhs)?.ty;
         let b = if rhs.tag == "mask" {
             let mask = rhs
@@ -119,11 +133,6 @@ impl Import {
             self.d.add_expr(ty, ExprKind::Bits(bits), s)?
         } else {
             self.expr(rhs)?
-        };
-        let op = if n.text == "WildcardEquality" {
-            CompareOp::Eq
-        } else {
-            CompareOp::Ne
         };
         Ok(ExprKind::Compare(op, lhs, b))
     }

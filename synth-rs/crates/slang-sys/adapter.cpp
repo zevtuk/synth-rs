@@ -339,33 +339,33 @@ struct Snapshot {
     }
     return expr(e, ctx);
   }
-  // Slang binds -= as a subtraction whose left operand refers to the
+  // Slang binds a compound update as a binary operation referring to the
   // captured lvalue. Preserve its implicit conversions on both sides of
   // the operation. Only a plain variable is safe to read again here.
-  size_t subtraction(const Expression &e, const Expression &lhs, EvalContext &ctx,
-                     bool operand = false) {
+  size_t compound(const Expression &e, const AssignmentExpression &assignment,
+                  EvalContext &ctx, bool operand = false) {
     auto s = e.sourceRange;
     Frame frame(depth, s);
     if (e.kind == ExpressionKind::Conversion) {
       auto &c = e.as<ConversionExpression>();
       if (c.isImplicit()) {
         auto i = make("convert", s, toString(c.conversionKind), e.type);
-        nodes[i].add(subtraction(c.operand(), lhs, ctx, operand));
+        nodes[i].add(compound(c.operand(), assignment, ctx, operand));
         return i;
       }
     }
     if (operand && e.kind == ExpressionKind::LValueReference)
-      return expr(lhs, ctx);
+      return expr(assignment.left(), ctx);
     if (!operand && e.kind == ExpressionKind::BinaryOp) {
       auto &b = e.as<BinaryExpression>();
-      if (b.op == BinaryOperator::Subtract) {
+      if (b.op == *assignment.op) {
         auto i = make("binary", s, toString(b.op), e.type);
-        nodes[i].add(subtraction(b.left(), lhs, ctx, true));
+        nodes[i].add(compound(b.left(), assignment, ctx, true));
         nodes[i].add(expr(b.right(), ctx));
         return i;
       }
     }
-    throw Failure{s, "unsupported compound subtraction"};
+    throw Failure{s, "unsupported compound assignment expression"};
   }
   size_t expr(const Expression &e, EvalContext &ctx) {
     auto s = e.sourceRange;
@@ -377,13 +377,14 @@ struct Snapshot {
     };
     if (e.kind == K::Assignment) {
       auto &a = e.as<AssignmentExpression>();
-      if (a.timingControl ||
-          (a.op && (*a.op != BinaryOperator::Subtract || a.isNonBlocking() ||
-                    a.left().kind != K::NamedValue || !a.left().type->isIntegral())))
-        throw Failure{s, "timed or compound assignment"};
+      if (a.timingControl)
+        throw Failure{s, "timed assignment"};
+      if (a.op && (a.isNonBlocking() || a.left().kind != K::NamedValue ||
+                   !a.left().type->isIntegral()))
+        throw Failure{s, "compound assignment requires a named integral variable"};
       auto i = make(a.isNonBlocking() ? "nba" : "assign", s);
       nodes[i].add(expr(a.left(), ctx));
-      nodes[i].add(a.op ? subtraction(a.right(), a.left(), ctx) : expr(a.right(), ctx));
+      nodes[i].add(a.op ? compound(a.right(), a, ctx) : expr(a.right(), ctx));
       return i;
     }
     if (e.kind == K::HierarchicalValue) {
@@ -439,6 +440,34 @@ struct Snapshot {
         nodes[i].add(pattern(a.right(), ctx, false));
         return i;
       }
+    }
+    if (e.kind == K::Inside) {
+      auto &a = e.as<InsideExpression>();
+      if (!a.left().type->isIntegral())
+        throw Failure{s, "expected integral inside operand"};
+      auto i = mk("inside");
+      nodes[i].add(expr(a.left(), ctx));
+      for (auto item : a.rangeList()) {
+        if (auto range = item->as_if<ValueRangeExpression>()) {
+          if (range->rangeKind != ValueRangeKind::Simple)
+            throw Failure{item->sourceRange, "inside range tolerance"};
+          auto bounds = make("inside_range", item->sourceRange);
+          nodes[i].add(bounds);
+          for (auto bound : {&range->left(), &range->right()}) {
+            if (bound->unwrapImplicitConversions().kind == K::UnboundedLiteral)
+              nodes[bounds].add(make("unbounded", bound->sourceRange));
+            else if (bound->type->isIntegral())
+              nodes[bounds].add(expr(*bound, ctx));
+            else
+              throw Failure{bound->sourceRange, "expected integral inside bound"};
+          }
+        } else {
+          if (!item->type->isIntegral())
+            throw Failure{item->sourceRange, "expected integral inside member"};
+          nodes[i].add(pattern(*item, ctx, false));
+        }
+      }
+      return i;
     }
     // Slang has already propagated the context width and signedness.
     if (t->isIntegral() && e.kind != K::EmptyArgument) {
@@ -531,16 +560,24 @@ struct Snapshot {
       return i;
     }
     case K::SimpleAssignmentPattern:
-    case K::StructuredAssignmentPattern: {
-      if (!t->isIntegral())
-        throw Failure{s, "unpacked assignment pattern"};
-      // The elaborated elements are in declaration order, including defaults.
-      auto elements = e.kind == K::SimpleAssignmentPattern
-                          ? e.as<SimpleAssignmentPatternExpression>().elements()
-                          : e.as<StructuredAssignmentPatternExpression>().elements();
-      auto i = mk("pattern");
-      for (auto part : elements)
-        nodes[i].add(expr(*part, ctx));
+    case K::StructuredAssignmentPattern:
+    case K::ReplicatedAssignmentPattern: {
+      bool repeated = e.kind == K::ReplicatedAssignmentPattern;
+      if (repeated && !t->isUnpackedArray())
+        throw Failure{s, "replicated packed assignment pattern"};
+      // make() records fixed bounds and checks the packed leaf type.
+      auto i = mk(repeated ? "array_repeat" : "pattern");
+      auto parts = static_cast<const AssignmentPatternExpressionBase &>(e).elements();
+      // Slang enumerates keyed array setters (including defaults) by
+      // increasing index. Positional lists already follow declaration order.
+      if (e.kind == K::StructuredAssignmentPattern && t->isUnpackedArray() &&
+          t->getFixedRange().left > t->getFixedRange().right) {
+        for (auto it = parts.rbegin(); it != parts.rend(); ++it)
+          nodes[i].add(expr(**it, ctx));
+      } else {
+        for (auto part : parts)
+          nodes[i].add(expr(*part, ctx));
+      }
       return i;
     }
     case K::Streaming: {
@@ -598,6 +635,39 @@ struct Snapshot {
       throw Failure{s, "expression " + std::string(toString(e.kind))};
     }
   }
+  // A parameter-disabled loader has no time-zero behavior. Only unwrap
+  // a lone sequential statement with a pure, known-false comparison.
+  static bool inactiveInitial(const Statement &st, EvalContext &ctx) {
+    const Statement *body = &st;
+    while (body->kind == StatementKind::Block &&
+           body->as<BlockStatement>().blockKind == StatementBlockKind::Sequential)
+      body = &body->as<BlockStatement>().body;
+    if (body->kind != StatementKind::Conditional)
+      return false;
+    auto &branch = body->as<ConditionalStatement>();
+    if (branch.ifFalse || branch.conditions.size() != 1 ||
+        branch.conditions[0].pattern)
+      return false;
+    auto &test = *branch.conditions[0].expr;
+    if (test.kind != ExpressionKind::BinaryOp)
+      return false;
+    auto &op = test.as<BinaryExpression>();
+    auto constant = [](const Expression &expr) {
+      auto *e = &expr;
+      while (e->kind == ExpressionKind::Conversion)
+        e = &e->as<ConversionExpression>().operand();
+      return e->kind == ExpressionKind::StringLiteral ||
+             e->kind == ExpressionKind::IntegerLiteral ||
+             (e->kind == ExpressionKind::NamedValue &&
+              e->as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter);
+    };
+    if ((op.op != BinaryOperator::Equality && op.op != BinaryOperator::Inequality) ||
+        !constant(op.left()) || !constant(op.right()))
+      return false;
+    auto value = test.eval(ctx);
+    return value.isInteger() && !value.integer().hasUnknown() && !value.isTrue();
+  }
+
   size_t stmt(const Statement &st, EvalContext &ctx) {
     using K = StatementKind;
     auto s = st.sourceRange;
@@ -901,6 +971,8 @@ struct Snapshot {
           throw Failure{s, "settled mode requires structural combinational RTL"};
         auto &p = m.as<ProceduralBlockSymbol>();
         if (p.procedureKind == ProceduralBlockKind::Initial) {
+          if (inactiveInitial(p.getBody(), ctx))
+            break;
           auto &st = p.getBody();
           if (st.kind != StatementKind::ExpressionStatement)
             throw Failure{s, "initial block"};
@@ -922,6 +994,7 @@ struct Snapshot {
         }
         if (p.procedureKind != ProceduralBlockKind::Always &&
             p.procedureKind != ProceduralBlockKind::AlwaysComb &&
+            p.procedureKind != ProceduralBlockKind::AlwaysLatch &&
             p.procedureKind != ProceduralBlockKind::AlwaysFF)
           throw Failure{s, "unsupported procedural block"};
         auto body = &p.getBody();

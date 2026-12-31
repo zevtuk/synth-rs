@@ -17,7 +17,7 @@ pub use hierarchy::{
     Binding, Connection, Continuous, Instance, Port, PortDirection, Signal, SignalKind,
 };
 pub use ir::{BinaryOp, CompareOp, Edge, UnaryOp};
-pub use process::{Arm, AssignmentKind, Event, Process, ProcessKind, Stmt, StmtKind};
+pub use process::{Arm, AssignmentKind, CaseCheck, Event, Process, ProcessKind, Stmt, StmtKind};
 pub use select::{Direction, Layout};
 pub use target::{Lvalue, Target, WritePart};
 
@@ -26,7 +26,7 @@ use std::sync::{
     atomic::{AtomicU32, Ordering},
     Arc,
 };
-pub use types::{Packed, Range, Type, MAX_WIDTH};
+pub use types::{Packed, Range, Type, MAX_REGISTER_MEMORY_BITS, MAX_WIDTH};
 
 type Result<T> = std::result::Result<T, IrError>;
 

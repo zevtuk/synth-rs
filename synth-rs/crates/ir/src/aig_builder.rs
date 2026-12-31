@@ -107,6 +107,12 @@ impl AigBuilder {
         Ok(())
     }
 
+    /// Construction-order AND definitions, before dead-node removal.
+    /// Use the map from `finish_with_mapping` to locate surviving nodes.
+    pub fn and_nodes(&self) -> &[AndNode] {
+        &self.graph.and_nodes
+    }
+
     pub fn finish(self) -> Result<Aig, AigError> {
         self.finish_with_mapping().map(|(graph, _)| graph)
     }

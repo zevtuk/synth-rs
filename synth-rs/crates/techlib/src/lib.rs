@@ -7,6 +7,7 @@ mod mapped;
 mod sdc;
 pub use sdc::{parse_sdc, Clock, TimingConstraints};
 pub mod sta;
+pub mod storage;
 mod timing;
 pub use mapped::{validate_mapped, MappedStats};
 pub use sta::{analyze_timing, TimingReport};

@@ -37,6 +37,7 @@ impl Producer<'_> {
         let span = self.span(&p.span)?;
         let mut events = vec![];
         let kind = match &p.kind {
+            AlwaysKind::Latch => P::AlwaysLatch,
             AlwaysKind::Comb => P::AlwaysComb,
             AlwaysKind::Wildcard => P::Wildcard,
             AlwaysKind::Ff {

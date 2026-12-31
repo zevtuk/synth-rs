@@ -289,11 +289,11 @@ fn classify_word(word: &str) -> Result<TokenKind<'_>, Failure> {
         "or" | "module" | "endmodule" | "input" | "output" | "wire" | "reg" | "logic"
         | "signed" | "unsigned" | "parameter" | "localparam" | "integer" | "int" | "generate"
         | "endgenerate" | "genvar" | "for" | "assign" | "always" | "always_ff" | "always_comb"
-        | "posedge" | "negedge" | "begin" | "end" | "if" | "else" | "case" | "endcase"
-        | "default" => Ok(TokenKind::Keyword),
-        "accept_on" | "alias" | "always_latch" | "and" | "assert" | "assume" | "automatic"
-        | "before" | "bind" | "bins" | "binsof" | "bit" | "break" | "buf" | "bufif0" | "bufif1"
-        | "byte" | "casex" | "casez" | "cell" | "chandle" | "checker" | "class" => reserved,
+        | "always_latch" | "posedge" | "negedge" | "begin" | "end" | "if" | "else" | "case"
+        | "endcase" | "default" => Ok(TokenKind::Keyword),
+        "accept_on" | "alias" | "and" | "assert" | "assume" | "automatic" | "before" | "bind"
+        | "bins" | "binsof" | "bit" | "break" | "buf" | "bufif0" | "bufif1" | "byte" | "casex"
+        | "casez" | "cell" | "chandle" | "checker" | "class" => reserved,
         "clocking" | "cmos" | "config" | "const" | "constraint" | "context" | "continue"
         | "cover" | "covergroup" | "coverpoint" | "cross" | "deassign" | "defparam" | "design"
         | "disable" | "dist" | "do" | "edge" | "endchecker" | "endclass" | "endclocking"

@@ -363,3 +363,53 @@ fn shared_read_is_reevaluated_after_each_write() {
     .unwrap();
     compare_lowerings(&reference.net, &hw.net, Limits::default()).unwrap();
 }
+
+#[test]
+fn constant_select_removes_only_unobservable_floating_data() {
+    let src = "module m(input [1:0] a, output [1:0] y);
+        wire [1:0] missing;
+        wire [1:0] unused;
+        wire select;
+        assign y=select ? missing : a;
+        assign unused=~missing;
+        assign select=1'b0;
+        endmodule";
+    let reference = native(
+        "module m(input [1:0] a, output [1:0] y); assign y=a; endmodule",
+        "m",
+    );
+    let expected = lower(&reference).unwrap();
+    let check = |design: rtl_ir::ValidatedDesign| {
+        let hw = lower(&design).unwrap();
+        hw.net.validate().unwrap();
+        compare_lowerings(&expected.net, &hw.net, Limits::default()).unwrap();
+        let module = &hw.net.module;
+        assert!(!module
+            .signals
+            .iter()
+            .any(|s| s.name == "missing" || s.name == "unused"));
+        for &id in &design.design().instance(design.top()).unwrap().signals {
+            if matches!(
+                design.design().signal(id).unwrap().name.as_str(),
+                "missing" | "unused"
+            ) {
+                assert!(!hw.bits.contains_key(&id));
+            }
+        }
+    };
+    check(native(src, "m"));
+    #[cfg(feature = "slang")]
+    check(
+        slang_frontend::typed_rtl("test.sv", src, "m")
+            .unwrap()
+            .finish()
+            .unwrap(),
+    );
+
+    for sel in ["1'b1", "a[0]"] {
+        let design = native(&src.replace("1'b0", sel), "m");
+        let err = lower(&design).unwrap_err();
+        assert_eq!(err.code, "E_UNDRIVEN");
+        assert!(err.message.contains("missing"));
+    }
+}

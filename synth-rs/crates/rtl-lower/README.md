@@ -48,6 +48,22 @@ its SAT budget. `Hardware.memory_proof` carries the completed check statistics.
   [R19](../../benchmarks/r19/README.md) keeps returned paths separate
   until the enclosing call finishes. Only continuing paths execute the
   remaining statements. Copy-back uses the merged exit values.
+* [Explicit latches](src/latch.rs) use the `Hardware.latches` boundary.
+  When nonempty, `Hardware.net` alone is an open logic partition.
+  Reconnect each D output to its transparent latch and drive its Q input.
+  For an integrated gate also drive the generated clock with control AND Q.
+  The [CLI exporter](../cli/src/storage.rs) does this at every stage.
+  [R62](src/latch/proof.rs) checks two settled samples and both gated
+  clock edges, starting with matching arbitrary Q. Each `Latch.proof`
+  stores its SAT statistics. Verify physical timing separately.
+* [SRAM inference](src/sram.rs) retains large single-port banks in
+  `Hardware.srams`. The open logic partition exposes the request, write,
+  address, data and mask of each bank. Reconnect registered read data
+  using the recorded clock. [R60](../../../docs/synth-rs/IR_SPEC.md#r60-single-port-sram-boundaries)
+  specifies the supported form. The [R61 proof](src/sram/proof.rs)
+  checks each bank's next state against the export model and verifies
+  the final word connections. Each `Sram.proof` stores its own SAT
+  statistics. Equality requires matching prior contents and Q.
 * [Memory](src/memory.rs) builds the restricted synchronous wrapper from
   entry DFFs and a registered read mux over old Q. `Hardware.rows` maps
   the array ID and logical address to the entry Q wire.

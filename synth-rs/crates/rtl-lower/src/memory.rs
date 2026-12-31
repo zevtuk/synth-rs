@@ -1,7 +1,7 @@
 use super::*;
 use ir::SyncMemory;
 impl Lower<'_> {
-    fn input(&self, top: &Instance, e: ExprId, ty: Ty) -> Result<Value> {
+    pub(super) fn input(&self, top: &Instance, e: ExprId, ty: Ty) -> Result<Value> {
         if let X::Read(id) = self.d.expr(e)?.kind {
             if top
                 .ports

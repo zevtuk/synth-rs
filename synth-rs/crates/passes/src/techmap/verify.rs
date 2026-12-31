@@ -154,37 +154,38 @@ pub(super) fn check(
     let view = verification_view(&m.ports, &builder.finish()?)?;
     let mut boundary = Boundary::new(bits, &view)?;
     boundary.simulation_probes = true;
-    let proof = stats::verify_with_replay("techmap", Ok(boundary), limits, |pair, assignment| {
-        // Independently replay a SAT witness with direct table lookup, bypassing
-        // the AIG expansion and all mapping-time bookkeeping.
-        let expected = settle(
-            &view,
-            pair.sources().iter().map(|s| s.implementation),
-            assignment,
-        )?;
-        let mut values: BTreeMap<_, _> = sources
-            .into_iter()
-            .zip(assignment.iter().copied())
-            .collect();
-        for f in ordered {
-            let mut row = 0;
-            for (j, pin) in f.inputs().enumerate() {
-                // A later pin is absent only when this output is independent
-                // of it, as checked by validation and cofactor expansion.
-                if values.get(&pin) == Some(&true) {
-                    row |= 1 << j;
+    let proof =
+        stats::verify_with_replay(true, "techmap", Ok(boundary), limits, |pair, assignment| {
+            // Independently replay a SAT witness with direct table lookup, bypassing
+            // the AIG expansion and all mapping-time bookkeeping.
+            let expected = settle(
+                &view,
+                pair.sources().iter().map(|s| s.implementation),
+                assignment,
+            )?;
+            let mut values: BTreeMap<_, _> = sources
+                .into_iter()
+                .zip(assignment.iter().copied())
+                .collect();
+            for f in ordered {
+                let mut row = 0;
+                for (j, pin) in f.inputs().enumerate() {
+                    // A later pin is absent only when this output is independent
+                    // of it, as checked by validation and cofactor expansion.
+                    if values.get(&pin) == Some(&true) {
+                        row |= 1 << j;
+                    }
                 }
+                values.insert(f.target, f.table.as_bytes()[row] == b'1');
             }
-            values.insert(f.target, f.table.as_bytes()[row] == b'1');
-        }
-        if observables.iter().map(|(id, neg)| values[id] ^ neg).ne(pair
-            .observables()
-            .iter()
-            .map(|o| expected[&o.implementation]))
-        {
-            return Err(error("SAT witness failed direct mapped replay"));
-        }
-        Ok(())
-    })?;
+            if observables.iter().map(|(id, neg)| values[id] ^ neg).ne(pair
+                .observables()
+                .iter()
+                .map(|o| expected[&o.implementation]))
+            {
+                return Err(error("SAT witness failed direct mapped replay"));
+            }
+            Ok(())
+        })?;
     Ok((stats, proof))
 }

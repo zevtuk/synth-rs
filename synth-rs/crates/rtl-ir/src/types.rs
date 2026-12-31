@@ -2,6 +2,8 @@ use crate::{error, insert, Design, Result, SourceSpan, SpanId, TypeId};
 
 /// Match the current native producer's packed-value limit.
 pub const MAX_WIDTH: u32 = 65_536;
+/// Upper bound for packed-register expansion of an individual store.
+pub const MAX_REGISTER_MEMORY_BITS: u32 = 4096;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Range {

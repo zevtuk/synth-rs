@@ -53,6 +53,7 @@ pub fn project(sources: &[(&str, &str)], top: &str, options: &Options<'_>) -> Re
         guards: Vec::new(),
         nonzero: Vec::new(),
         loops: vec![],
+        unrolling: false,
         calls: calls::Context::default(),
         expansions: 0,
     };
@@ -79,8 +80,41 @@ pub fn project(sources: &[(&str, &str)], top: &str, options: &Options<'_>) -> Re
     import.buses(&mut root, &Default::default())?;
     import.images(&mut root, &compilation.files)?;
     import.normalize_arrays(&mut root)?;
+    discard_dead_initializers(&mut root);
     import.instance(&root, None, "")?;
     Ok(import.d)
+}
+// Some designs initialize private lint sinks from runtime pins. Only discard
+// a pure expression when no port, read or assignment refers to its symbol.
+fn discard_dead_initializers(root: &mut Node) {
+    fn pure(n: &Node) -> bool {
+        matches!(
+            n.tag.as_str(),
+            "ref" | "bits" | "binary" | "unary" | "convert" | "cast"
+        ) && n.children.iter().all(pure)
+    }
+    fn visit(n: &Node, used: &mut HashSet<String>) {
+        if matches!(n.tag.as_str(), "ref" | "in" | "out") {
+            used.insert(n.text.clone());
+        }
+        for child in &n.children {
+            visit(child, used);
+        }
+    }
+    fn strip(n: &mut Node, used: &HashSet<String>) {
+        if n.tag == "var"
+            && !used.contains(&n.text)
+            && matches!(&n.children[..],[e] if e.tag!="bits" && pure(e))
+        {
+            n.children.clear();
+        }
+        for child in &mut n.children {
+            strip(child, used);
+        }
+    }
+    let mut used = HashSet::new();
+    visit(root, &mut used);
+    strip(root, &used);
 }
 struct Import {
     d: Design,
@@ -91,6 +125,7 @@ struct Import {
     guards: Vec<(SignalId, i128, i128)>,
     nonzero: Vec<SignalId>,
     loops: Vec<control::Flags>,
+    unrolling: bool,
     calls: calls::Context,
     expansions: usize,
 }
@@ -260,6 +295,7 @@ impl Import {
         let kind = match n.text.as_str() {
             "AlwaysFF" => ProcessKind::AlwaysFF,
             "Always" => ProcessKind::EdgeAlways,
+            "AlwaysLatch" => ProcessKind::AlwaysLatch,
             "AlwaysComb" => ProcessKind::AlwaysComb,
             "Wildcard" => ProcessKind::Wildcard,
             _ => return Err(self.unsupported(n)),
@@ -302,7 +338,13 @@ impl Import {
             "task" => return self.call(owner, n, None).map(|(body, _)| body),
             "return" => return self.return_stmt(owner, n, span),
             "block" => return self.sequence(owner, a, span),
-            "loop" => return self.unroll(owner, n, span),
+            "loop" => {
+                let outer = self.unrolling;
+                self.unrolling = true;
+                let result = self.unroll(owner, n, span);
+                self.unrolling = outer;
+                return result;
+            }
             "break" | "continue" => return self.jump(owner, n, span),
             "local" => return self.local(owner, n, span),
             "assign" | "nba" => {
@@ -327,6 +369,14 @@ impl Import {
             }
             "if" => {
                 self.check_if(n)?;
+                // Slang folds the guard separately for each iteration. Resolve
+                // it before constructing any selects in the inactive branch.
+                if self.unrolling && n.text == "None" && a[0].tag == "bits" {
+                    return match a.get(if a[0].text.contains('1') { 1 } else { 2 }) {
+                        Some(branch) => self.statement(owner, branch),
+                        None => self.d.add_stmt(owner, S::Empty, span),
+                    };
+                }
                 let test = self.truth(&a[0])?;
                 S::If {
                     test,
@@ -356,11 +406,19 @@ impl Import {
                         default = Some(self.statement(owner, group)?);
                     }
                 }
-                self.check_case(n, selector, &arms, default.is_some())?;
-                S::Case {
-                    selector,
-                    default,
-                    arms,
+                if let Some(check) = self.check_case(n, selector, &arms, default.is_some())? {
+                    S::CheckedCase {
+                        check,
+                        selector,
+                        arms,
+                        default,
+                    }
+                } else {
+                    S::Case {
+                        selector,
+                        default,
+                        arms,
+                    }
                 }
             }
             _ => return Err(self.unsupported(n)),

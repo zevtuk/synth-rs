@@ -1,0 +1,7 @@
+# Illustrative values only. Contract, cell, area, delay/setup/hold (ps), ordered pin roles
+latch_high LATP 3 40 20 5 G D Q
+latch_low LATN 3 40 20 5 GN D Q
+icg_low_and ICGQ 5 60 25 5 CK EN EQ GCK
+sync_bitmask_256x22 SRAM256X22 800 320 80 20 CK CS WR A D WM q
+sync_bitmask_256x64 SRAM256X64 2100 400 90 20 CK CS WR A D WM q
+sync_bitmask_512x16 SRAM512X16 1100 360 90 20 CK CS WR A D WM q

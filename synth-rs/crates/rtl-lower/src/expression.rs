@@ -135,6 +135,47 @@ impl Lower<'_> {
             }
         }
     }
+    fn read_window(
+        &mut self,
+        sig: SignalId,
+        offset: u32,
+        ty: Ty,
+        env: &Updates,
+        s: &SourceSpan,
+    ) -> Result<Value> {
+        let update = env.get(&sig).and_then(Option::as_ref);
+        let range = offset..offset + ty.width;
+        let local =
+            |i: u32| update.is_some_and(|u| u.defined.as_ref().is_none_or(|mask| mask[i as usize]));
+        if let Some(u) = update {
+            if range.clone().all(local) {
+                return self.part(u.data, offset, ty, s);
+            }
+        }
+        // Reads may straddle earlier blocking writes and lanes driven
+        // elsewhere. Never use an external wire for an unassigned local bit.
+        if let Some(owned) = self.owned.get(&sig) {
+            if range.clone().any(|i| owned.contains(&i) && !local(i)) {
+                return Err(error("E_LATCH", s, "read of unassigned packed bits"));
+            }
+            if let Some(u) = update {
+                let mut parts = Vec::new();
+                for i in range.rev() {
+                    parts.push(if local(i) {
+                        self.slice(u.data, i, 1, s)?.id
+                    } else {
+                        self.external = true;
+                        self.lane(sig, i)?
+                    });
+                }
+                let data = self.emit(unsigned(ty.width), s, |y| C::Concat { parts, y })?;
+                return self.sign(data, ty.signed, s);
+            }
+        } else if update.is_some() {
+            return Err(error("E_LATCH", s, "read of unassigned packed bits"));
+        }
+        self.read_bits(sig, offset, ty, s)
+    }
     // Cache within a single evaluation only. A blocking write can invalidate
     // every read in a shared expression DAG before the next evaluation.
     pub(super) fn expr(&mut self, root: ExprId, env: &Updates) -> Result<Value> {
@@ -158,18 +199,7 @@ impl Lower<'_> {
             let ty = self.ty(e.ty)?;
             if !ready {
                 if let Some((sig, offset)) = self.window(id, env)? {
-                    let value = if let Some(Some(update)) = env.get(&sig) {
-                        let mask = update.defined.as_ref().unwrap();
-                        if !mask[offset as usize..(offset + ty.width) as usize]
-                            .iter()
-                            .all(|b| *b)
-                        {
-                            return Err(error("E_LATCH", s, "read of unassigned packed bits"));
-                        }
-                        self.part(update.data, offset, ty, s)?
-                    } else {
-                        self.read_bits(sig, offset, ty, s)?
-                    };
+                    let value = self.read_window(sig, offset, ty, env, s)?;
                     cache.insert(id, value);
                     continue;
                 }

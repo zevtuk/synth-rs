@@ -5,8 +5,11 @@ use passes::BitLowerStats;
 
 pub(super) struct ResultNet {
     pub net: WordNetlist,
+    pub latches: Vec<rtl_lower::Latch>,
+    pub srams: Vec<rtl_lower::Sram>,
     pub settled: bool,
     pub proof: Option<String>,
+    pub case_reset: bool,
     pub memory_proof: Option<BitLowerStats>,
 }
 
@@ -32,7 +35,7 @@ impl Frontend {
     }
 }
 
-const USAGE: &str = "E_CLI: usage: synth [-reduction balanced|csa31|csa63] [-frontend direct|native|slang] [-top <name> [-assume-reset <port> high|low | -assume-domain <clock> <reset> high|low ...]] [-I DIR] [-D NAME[=VALUE]] [-P NAME=INTEGER] [-unit file|single] [-std 2017|2023] [-settled]";
+const USAGE: &str = "E_CLI: usage: synth [-reduction balanced|csa31|csa63] [-frontend direct|native|slang] [-top <name> [-assume-reset <port> high|low | -case-reset <port> high|low | -assume-domain <clock> <reset> high|low ...]] [-I DIR] [-D NAME[=VALUE]] [-P NAME=INTEGER] [-unit file|single] [-std 2017|2023] [-settled]";
 
 struct Options<'a> {
     choice: Frontend,
@@ -41,6 +44,7 @@ struct Options<'a> {
     project: slang_frontend::Options<'a>,
     top: Option<&'a str>,
     reset: Option<(&'a str, Polarity)>,
+    case_reset: bool,
     domains: Vec<(&'a str, &'a str, Polarity)>,
 }
 
@@ -51,6 +55,7 @@ fn options<'a>(mut args: &[&'a str]) -> Result<Options<'a>, String> {
     let (mut project, mut unit, mut standard) = (slang_frontend::Options::default(), None, None);
     let mut top = None;
     let mut reset = None;
+    let mut case_reset = false;
     let mut domains = Vec::new();
     while !args.is_empty() {
         args = match args {
@@ -88,12 +93,13 @@ fn options<'a>(mut args: &[&'a str]) -> Result<Options<'a>, String> {
                 ));
                 rest
             }
-            ["-assume-reset", port, level @ ("high" | "low"), rest @ ..]
+            [flag @ ("-assume-reset" | "-case-reset"), port, level @ ("high" | "low"), rest @ ..]
                 if domains.is_empty()
                     && reset.is_none()
                     && top.is_some()
                     && !port.starts_with('-') =>
             {
+                case_reset = *flag == "-case-reset";
                 reset = Some((
                     *port,
                     if *level == "high" {
@@ -174,6 +180,9 @@ fn options<'a>(mut args: &[&'a str]) -> Result<Options<'a>, String> {
     {
         return Err("E_CLI: -reduction requires direct synthesis without -assume-reset".into());
     }
+    if case_reset && matches!(frontend, None | Some(Frontend::Direct)) {
+        return Err("E_CLI: -case-reset requires native or slang".into());
+    }
     Ok(Options {
         reduction: reduction.unwrap_or_default(),
         #[cfg(feature = "slang")]
@@ -181,6 +190,7 @@ fn options<'a>(mut args: &[&'a str]) -> Result<Options<'a>, String> {
         choice: frontend.unwrap_or(Frontend::Direct),
         top,
         reset,
+        case_reset,
         domains,
     })
 }
@@ -191,6 +201,7 @@ pub(super) fn synthesize(args: &[&str], design: &Design) -> Result<ResultNet, St
         reduction,
         top,
         reset,
+        case_reset,
         domains,
         #[cfg(feature = "slang")]
         project,
@@ -238,19 +249,53 @@ pub(super) fn synthesize(args: &[&str], design: &Design) -> Result<ResultNet, St
     let (hw, proof) = match reset {
         None if !domains.is_empty() => rtl_lower::lower_with_domains(&rtl, &domains, design.limits)
             .map(|(hw, proofs)| (hw, Some(domain_summary(&proofs)))),
+        Some((port, level)) if case_reset => {
+            rtl_lower::lower_with_case_reset(&rtl, port, level, design.limits).map(|hw| {
+                let level = if level == Polarity::Low { "low" } else { "high" };
+                let count = hw.case_invariants.len();
+                let summary = format!(
+                    "assume asynchronous reset {port} {level} before execution. Case invariants proved by induction: {count}"
+                );
+                (hw, Some(summary))
+            })
+        }
         Some((port, level)) => rtl_lower::lower_with_reset(&rtl, port, level, design.limits)
             .map(|(hw, p)| (hw, Some(super::reset_summary(&p)))),
         None => rtl_lower::lower_with_limits(&rtl, design.limits).map(|hw| (hw, None)),
     }
     .map_err(|e| e.to_string())?;
     println!("frontend: {producer} (Typed RTL)");
+    for inv in &hw.case_invariants {
+        let name = |id| {
+            hw.net
+                .module
+                .signals
+                .iter()
+                .find(|s| s.id == id)
+                .unwrap()
+                .name
+                .as_str()
+        };
+        println!(
+            "case invariant: {}:{}:{} {} => {} == {} (induction)",
+            inv.span.file,
+            inv.span.line,
+            inv.span.column,
+            name(inv.valid),
+            name(inv.left),
+            name(inv.right)
+        );
+    }
     Ok(ResultNet {
         net: hw.net,
+        latches: hw.latches,
+        srams: hw.srams,
         #[cfg(feature = "slang")]
         settled: project.settled,
         #[cfg(not(feature = "slang"))]
         settled: false,
         proof,
+        case_reset,
         memory_proof: hw.memory_proof,
     })
 }
@@ -279,9 +324,12 @@ fn direct(
         None
     };
     Ok(ResultNet {
+        latches: vec![],
+        srams: vec![],
         net,
         settled: false,
         proof,
+        case_reset: false,
         memory_proof,
     })
 }
@@ -308,6 +356,28 @@ fn domain_summary(proofs: &[rtl_lower::DomainProof]) -> String {
 #[cfg(test)]
 mod tests {
     use super::options;
+
+    #[test]
+    fn case_reset_is_explicit_and_exclusive() {
+        let args = [
+            "-frontend",
+            "native",
+            "-top",
+            "m",
+            "-case-reset",
+            "rst_n",
+            "low",
+        ];
+        assert!(options(&args).unwrap().case_reset);
+        assert!(options(&args[2..]).is_err());
+        for extra in [
+            &["-assume-reset", "rst_n", "low"][..],
+            &["-assume-domain", "clk", "rst_n", "low"],
+            &["-case-reset", "rst_n", "low"],
+        ] {
+            assert!(options(&[&args[..], extra].concat()).is_err());
+        }
+    }
 
     #[test]
     fn reduction_options_are_direct_only() {

@@ -4,7 +4,22 @@ use ir::{
 };
 use std::collections::BTreeMap;
 
-pub(super) fn build(net: &BitNetlist) -> Result<Aig, AigError> {
+pub(super) struct Trace {
+    pub reduced: bool,
+    pub wires: BTreeMap<ir::BitId, Literal>,
+    pub nodes: Vec<ir::AndNode>,
+    pub mapping: Vec<Option<ir::NodeId>>,
+}
+
+pub(super) fn build(net: &BitNetlist, capture: bool) -> Result<(Aig, Option<Trace>), AigError> {
+    construct(net, capture, false)
+}
+
+pub(super) fn construct(
+    net: &BitNetlist,
+    capture: bool,
+    reduce: bool,
+) -> Result<(Aig, Option<Trace>), AigError> {
     let m = &net.module;
     let mut g = AigBuilder::new(&m.name);
     let clocks = net.clock_only_inputs();
@@ -29,6 +44,7 @@ pub(super) fn build(net: &BitNetlist) -> Result<Aig, AigError> {
     for (&id, &(q, _)) in &regs {
         wires.insert(q, g.add_input(format!("q{}", id.0), AigSource::Q(id))?);
     }
+    let first = wires.len() + 1;
     for c in &m.cells {
         let v = |i| wires[&i];
         let y = match c.kind {
@@ -36,6 +52,7 @@ pub(super) fn build(net: &BitNetlist) -> Result<Aig, AigError> {
             Const1 { .. } => Literal::ONE,
             Buf { a, .. } => v(a),
             Not { a, .. } => !v(a),
+            And2 { a, b, .. } if reduce => super::reduce::and(&mut g, first, v(a), v(b))?,
             And2 { a, b, .. } => g.and(v(a), v(b))?,
             Nand2 { a, b, .. } => !g.and(v(a), v(b))?,
             Or2 { a, b, .. } => !g.and(!v(a), !v(b))?,
@@ -91,5 +108,18 @@ pub(super) fn build(net: &BitNetlist) -> Result<Aig, AigError> {
             }),
         })?;
     }
-    g.finish()
+    if !capture {
+        return Ok((g.finish()?, None));
+    }
+    let nodes = g.and_nodes().to_vec();
+    let (graph, mapping) = g.finish_with_mapping()?;
+    Ok((
+        graph,
+        Some(Trace {
+            reduced: reduce,
+            wires,
+            nodes,
+            mapping,
+        }),
+    ))
 }

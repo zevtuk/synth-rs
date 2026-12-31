@@ -206,6 +206,10 @@ impl<'a> Boundary<'a> {
         })
     }
 
+    pub(crate) fn large(&self) -> bool {
+        self.reference.module.bits.len() + self.implementation.module.bits.len() >= 65_536
+    }
+
     /// Input ports in declaration order, LSB first, then Qs by DFF cell ID.
     pub fn sources(&self) -> &[Pair<Source<'a>>] {
         &self.sources

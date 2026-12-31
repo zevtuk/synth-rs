@@ -1,4 +1,5 @@
 use crate::{word::*, WordError};
+mod prune;
 
 /// Append-only construction. Declare signals first, then attach ports and cells
 /// in any order. Only a complete, validated design can leave the builder.
@@ -115,12 +116,16 @@ impl WordBuilder {
     }
 
     pub fn finish(self) -> Result<WordNetlist, WordError> {
-        let netlist = WordNetlist {
+        let netlist = self.into_netlist();
+        netlist.validate()?;
+        Ok(netlist)
+    }
+
+    fn into_netlist(self) -> WordNetlist {
+        WordNetlist {
             ir_version: IR_VERSION.into(),
             kind: WORD_KIND.into(),
             module: self.module,
-        };
-        netlist.validate()?;
-        Ok(netlist)
+        }
     }
 }

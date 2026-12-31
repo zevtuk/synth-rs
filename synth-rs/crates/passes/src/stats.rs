@@ -16,6 +16,9 @@ pub enum ProofStatus {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct ProofStats {
+    /// Local proof obligations and exact UNSAT cache hits (zero for a single miter).
+    pub partitions: usize,
+    pub reused: usize,
     pub sources: usize,
     pub observables: usize,
     pub variables: usize,
@@ -112,10 +115,11 @@ pub(crate) fn verify(
     boundary: Result<Boundary<'_>, BitError>,
     limits: Limits,
 ) -> Result<ProofStats, BitError> {
-    verify_with_replay(pass, boundary, limits, |_, _| Ok(()))
+    verify_with_replay(false, pass, boundary, limits, |_, _| Ok(()))
 }
 
 pub(crate) fn verify_with_replay(
+    reduce: bool,
     pass: &str,
     boundary: Result<Boundary<'_>, BitError>,
     limits: Limits,
@@ -126,16 +130,26 @@ pub(crate) fn verify_with_replay(
         e
     };
     let pair = boundary.map_err(context)?;
-    let check = pair.check(limits).map_err(context)?;
+    let (check, prior) = if reduce && pair.large() {
+        let (check, proof) = pair.check_reduced(limits).map_err(context)?;
+        (check, Some(proof))
+    } else {
+        (pair.check(limits).map_err(context)?, None)
+    };
     match check.verdict {
-        Verdict::Equivalent => Ok(ProofStats {
-            sources: pair.sources().len(),
-            observables: pair.observables().len(),
-            variables: check.variables,
-            clauses: check.clauses,
-            search: check.stats,
-            limits,
-        }),
+        Verdict::Equivalent => {
+            let stats = ProofStats {
+                partitions: 0,
+                reused: 0,
+                sources: pair.sources().len(),
+                observables: pair.observables().len(),
+                variables: check.variables,
+                clauses: check.clauses,
+                search: check.stats,
+                limits,
+            };
+            Ok(prior.map_or(stats, |p| p.then(stats)))
+        }
         Verdict::Different {
             assignment,
             differences,

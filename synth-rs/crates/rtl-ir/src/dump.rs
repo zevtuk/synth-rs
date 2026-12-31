@@ -105,11 +105,20 @@ impl Display for StmtKind {
                 }
                 Ok(())
             }
-            Self::Case {
+            Self::CheckedCase {
+                selector,
+                arms,
+                default,
+                ..
+            }
+            | Self::Case {
                 selector,
                 arms,
                 default,
             } => {
+                if let Self::CheckedCase { check, .. } = self {
+                    write!(f, "{check:?} ")?;
+                }
                 write!(f, "case {selector}")?;
                 for arm in arms {
                     write!(f, " [{}] -> {}", list(&arm.patterns), arm.body)?;

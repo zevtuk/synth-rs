@@ -284,13 +284,20 @@ Qs correspond by word signal and position. The ordinary port and DFF
 checks also apply. The reference shares bit primitives and the checker
 with production, so independent simulation remains valuable.
 
+For candidates of at least 65,536 bits, [R41](src/equiv/word/partition.rs)
+checks word cells in dependency order and reuses exact UNSAT formulas.
+Each local query assumes equality only at matched inputs, Qs and earlier
+proved bits. A local witness triggers the complete miter with the remaining
+budget. Memory and split-selector proofs retain the whole-design path.
+See the [Ibex regression](../../benchmarks/r31/README.md#r41-partitioned-bitblast-proof).
+
 For word designs containing multiplication, bitblast also uses the
 existing deterministic simulation signatures to suggest SAT decisions
 after structural probes. The reference sums full-width rows while
 the lowerer commits low bits early. These different structures can
 obscure corresponding internal gates. No signature match is assumed
-equal. The full disagreement CNF, per-query limits and counterexample
-replay still apply. See the [M12 comparison](../../../docs/synth-rs/M12.md#m128--native-mapping).
+equal. Each proof keeps its search budget and requires full-boundary
+replay for counterexamples. See the [M12 comparison](../../../docs/synth-rs/M12.md#m128--native-mapping).
 
 [M13](../../../docs/synth-rs/M13.md) extends the equivalence probes
 with 256 growing source prefixes and their complements alongside
@@ -345,6 +352,13 @@ clock connections and supplies the original port grouping. M4 checks the
 metadata and solves the miter. On SAT the adapter also replays the model
 through the direct AIG simulator. Any disagreement between the simulator
 and adapter is an error. Only UNSAT releases the lifted graph.
+
+At 65,536 bit wires the [partition checker](src/aig/partition.rs) starts
+using local SAT queries over the original AND definitions. It checks the
+compaction map against the active graph and matches all boundary pins.
+It shares the [budget and exact CNF cache implementation](src/equiv/partitions.rs)
+with word lowering. Each pass starts with a fresh budget and cache.
+A failed correspondence or local SAT result triggers the full comparison.
 
 `stats.after.ands` counts live AND nodes. Literal counts include two
 fanins per AND and each output and DFF sink occurrence. Depth counts
@@ -535,6 +549,14 @@ and still produce a counterexample. `cover_aig_with_limits` accepts SAT
 budgets. Both SAT and UNKNOWN fail without returning a cover. This check
 preserves the existing FF boundary. The full mapping pass independently verifies the
 completed design including the selected register models against the bit IR.
+
+At 65,536 combined bit wires, graph and mapped comparisons first lift the
+whole disagreement circuit into a shared AIG. A second verified lift
+[normalizes two-input functions](src/aig/reduce.rs), including alternate
+XOR decompositions. Both lifts and the final SAT query share the original
+search limits. Any witness must still replay on the original operands.
+The [Ibex regression](../../benchmarks/r31/README.md#r43-mapped-core-proof)
+exercises both the cover proof and an explicit mapped recheck.
 
 ```sh
 cargo test --release --locked -p passes --test cover -- --nocapture

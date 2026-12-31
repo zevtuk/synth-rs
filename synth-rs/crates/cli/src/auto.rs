@@ -124,7 +124,10 @@ fn evaluate(
     let mut trial = Design {
         sources: base.sources.clone(),
         net: base.net.clone(),
+        latches: base.latches.clone(),
+        srams: base.srams.clone(),
         reset: base.reset.clone(),
+        case_reset: base.case_reset,
         settled: base.settled,
         library: base.library.clone(),
         limits: base.limits,

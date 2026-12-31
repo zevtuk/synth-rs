@@ -30,7 +30,22 @@
     "rtl/ibex_wb_stage.sv",
     "rtl/ibex_dummy_instr.sv",
     "rtl/ibex_core.sv",
-    "vendor/lowrisc_ip/ip/prim/rtl/prim_lfsr.sv"
+    "vendor/lowrisc_ip/ip/prim/rtl/prim_lfsr.sv",
+    "rtl/ibex_icache.sv",
+    "vendor/lowrisc_ip/ip/prim_generic/rtl/prim_buf.sv",
+    "vendor/lowrisc_ip/ip/prim/rtl/prim_secded_inv_28_22_enc.sv",
+    "vendor/lowrisc_ip/ip/prim/rtl/prim_secded_inv_28_22_dec.sv",
+    "vendor/lowrisc_ip/ip/prim/rtl/prim_secded_inv_39_32_enc.sv",
+    "vendor/lowrisc_ip/ip/prim/rtl/prim_secded_inv_39_32_dec.sv",
+    "vendor/lowrisc_ip/ip/prim/rtl/prim_secded_inv_64_57_enc.sv",
+    "vendor/lowrisc_ip/ip/prim/rtl/prim_secded_inv_64_57_dec.sv"
+  ],
+  "top_sources": [
+    "vendor/lowrisc_ip/ip/prim_generic/rtl/prim_ram_1p_pkg.sv",
+    "vendor/lowrisc_ip/ip/prim_generic/rtl/prim_ram_1p.sv",
+    "vendor/lowrisc_ip/ip/prim_generic/rtl/prim_clock_gating.sv",
+    "rtl/ibex_register_file_ff.sv",
+    "rtl/ibex_top.sv"
   ],
   "sha256": {
     "vendor/lowrisc_ip/ip/prim/rtl/prim_cipher_pkg.sv": "9cd66bdbc64020e3fe1f14a5baee30a93609b7887a9d21df7991929087b0973f",
@@ -61,6 +76,19 @@
     "rtl/ibex_dummy_instr.sv": "25808602342cc1b2b0560280d0dde76bf545a9e6565cfba3fd953369139ace0f",
     "rtl/ibex_core.sv": "bf553c82f00a3a4900e6ce2b9d9c24d639d80219d173dee2a5b95a1d984deb62",
     "vendor/lowrisc_ip/ip/prim/rtl/prim_lfsr.sv": "387709e3381861bc9bb989de0b2dd39c6575d73a7629f5405f7bd8bf97db35ee",
+    "rtl/ibex_icache.sv": "b80debbb332ee277b1170efad7b7895edbe2121e6fee193f12afa0f41e4d71b7",
+    "vendor/lowrisc_ip/ip/prim_generic/rtl/prim_buf.sv": "4eab11951a0016aa912b65f74c37334ad106a72b768cd6df37374c2fd5c83e9e",
+    "vendor/lowrisc_ip/ip/prim/rtl/prim_secded_inv_28_22_enc.sv": "9aab2e87e07c62171fe468e0b8e1e8596631645b20d7e212aa925a34a4efdff2",
+    "vendor/lowrisc_ip/ip/prim/rtl/prim_secded_inv_28_22_dec.sv": "586cad0182d2a1d64a0ed6a1e3199281ea341beb5cd5236ce856b082400690cb",
+    "vendor/lowrisc_ip/ip/prim/rtl/prim_secded_inv_39_32_enc.sv": "e509c07a2bff0940e9472c9d81662e5bb5d2bd38e1f1eb085333669cc6fce88c",
+    "vendor/lowrisc_ip/ip/prim/rtl/prim_secded_inv_39_32_dec.sv": "04359a3170300c16bd8da489025f8bf9e9a47057097154bad4a58b0c3dc95ce3",
+    "vendor/lowrisc_ip/ip/prim/rtl/prim_secded_inv_64_57_enc.sv": "161e803ff13c84ce5ceedfe020491481f7f37dd4c65e5de98f68c78d1f1d59bf",
+    "vendor/lowrisc_ip/ip/prim/rtl/prim_secded_inv_64_57_dec.sv": "620150185cf885b5b9fe990e07d8ec963d604b8fef13144514ef97d88811d44a",
+    "vendor/lowrisc_ip/ip/prim_generic/rtl/prim_ram_1p_pkg.sv": "2dddf0db09a8514c043600a8f1f26971a3004524b6ee3b043bc16dab24ee9756",
+    "vendor/lowrisc_ip/ip/prim_generic/rtl/prim_ram_1p.sv": "929616b4857236e6337a53adea525793b78ca642e2a7240461c6bf5078f9be63",
+    "vendor/lowrisc_ip/ip/prim_generic/rtl/prim_clock_gating.sv": "b2474320674e645d423f32ba1ce60b25509042d40c2de8fe28dcb7760a8fa882",
+    "rtl/ibex_register_file_ff.sv": "df2ea582afcee4ba3443f629b186303a1e2b742c045520b2672af1bcf84e1641",
+    "rtl/ibex_top.sv": "79f8237f0927ce28bc7fde83004c5eca041426c516a62a4f8de8a018d65465e5",
     "vendor/lowrisc_ip/ip/prim/rtl/prim_assert.sv": "d717d5dbcba3b5aa8a731ef9f8af18b036b49edef282f0a43a51f5ad2dd9bb40",
     "vendor/lowrisc_ip/ip/prim/rtl/prim_assert_dummy_macros.svh": "cac4a930105da662547de873f0b80246074fb22df9a398663e1c8ac3e7998218",
     "vendor/lowrisc_ip/ip/prim/rtl/prim_assert_sec_cm.svh": "25db89fe5f250c1bcbd808d0b4808206b9e85ac337b26e4ebb23f2ad569e1a13",
@@ -69,6 +97,9 @@
     "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "NOTICE": "21b2cb02046e122bfb3671adb532f1a237110864ac060ae434b8228fd3f13d9d",
     "CREDITS.md": "8f5ab656756a26f2996a7eb6322a021c4a9546ed25ab0096e58222cb3a7e74a1",
-    "ibex_core.core": "1b46ffc2072de98c88fba0f9ada4279cee59decb886bc6a111a4c77cc22d1069"
+    "ibex_core.core": "1b46ffc2072de98c88fba0f9ada4279cee59decb886bc6a111a4c77cc22d1069",
+    "ibex_icache.core": "c60a35586b874743fb17ea8d8a14e74ec5405cd312aa867d2a74f4873693400e",
+    "vendor/lowrisc_ip/ip/prim/rtl/prim_util_memload.svh": "9484798c23f4f441e9e454677429af14bcefcad2d10f74d099acbe4b39475da3",
+    "ibex_top.core": "e4649dc4bf44b7d6d9f06fdba99a2541aaee850df9b5daadbb9b6df838742d6d"
   }
 }

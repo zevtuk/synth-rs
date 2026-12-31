@@ -36,7 +36,7 @@ impl Not for Lit {
 }
 
 /// A conjunction of clauses. Each clause is a disjunction of literals.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Cnf {
     variables: usize,
     clauses: Vec<Vec<Lit>>,

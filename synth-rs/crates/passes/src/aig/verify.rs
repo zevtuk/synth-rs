@@ -20,6 +20,21 @@ pub fn require_aig_equivalent(
 ) -> Result<ProofStats, AigError> {
     net.validate()?;
     g.validate()?;
+    let trace = if net.module.bits.len() >= super::partition::THRESHOLD {
+        super::lift::build(net, true)?.1
+    } else {
+        None
+    };
+    check_lift(net, g, trace.as_ref(), limits)
+}
+
+// Both operands have already passed validation.
+pub(super) fn check_lift(
+    net: &BitNetlist,
+    g: &Aig,
+    trace: Option<&super::lift::Trace>,
+    limits: Limits,
+) -> Result<ProofStats, AigError> {
     // When checking against the original lowering, DCE may have removed
     // the last data use of a clock. Its port still appears in both miter
     // views and the DFF metadata must still match. SAT checks any data use.
@@ -43,6 +58,44 @@ pub fn require_aig_equivalent(
         return Err(error("AIG port or register sources differ"));
     }
     let view = View::new(&net.module.ports, g)?;
+    if let Some(trace) = trace {
+        let pair = Boundary::new(net, &view.net)?;
+        let mut queries =
+            crate::equiv::Partitions::new(pair.sources().len(), pair.observables().len(), limits);
+        let clocks = net.clock_only_inputs();
+        let matches = |p: BitId, q: BitId| {
+            let Some(&lit) = trace.wires.get(&p) else {
+                return false;
+            };
+            let Some(l) = trace.project(lit) else {
+                return false;
+            };
+            let Some(&id) = view.nodes.get(l.node.0 as usize) else {
+                return false;
+            };
+            if l.neg {
+                view.inverted.get(&id) == Some(&q)
+            } else {
+                id == q
+            }
+        };
+        if pair.sources().iter().all(|p| {
+            if clocks.contains(&p.reference) {
+                !trace.wires.contains_key(&p.reference)
+            } else {
+                matches(p.reference, p.implementation)
+            }
+        }) && pair
+            .observables()
+            .iter()
+            .all(|p| matches(p.reference, p.implementation))
+            && super::partition::check(net, g, trace, &mut queries)?
+        {
+            return Ok(queries.stats);
+        }
+        let full = verify("aig", net, None, g, &view, queries.stats.remaining())?;
+        return Ok(queries.stats.then(full));
+    }
     verify("aig", net, None, g, &view, limits)
 }
 
@@ -112,6 +165,7 @@ fn verify(
     limits: Limits,
 ) -> Result<ProofStats, AigError> {
     stats::verify_with_replay(
+        reference.is_some(),
         pass,
         Boundary::new(net, &view.net).map(|mut pair| {
             pair.simulation_probes = true;
@@ -145,6 +199,8 @@ struct View {
     net: BitNetlist,
     inputs: Vec<BitId>,
     roots: Vec<BitId>,
+    nodes: Vec<BitId>,
+    inverted: BTreeMap<BitId, BitId>,
 }
 
 impl View {
@@ -270,6 +326,8 @@ impl View {
             net: view,
             inputs,
             roots,
+            nodes,
+            inverted,
         })
     }
 }
@@ -317,6 +375,8 @@ pub(super) fn compare_cones(
         e
     })?;
     let stats = ProofStats {
+        partitions: 0,
+        reused: 0,
         sources: pair.sources().len(),
         observables: pair.observables().len(),
         variables: check.variables,
@@ -335,4 +395,22 @@ pub(super) fn compare_cones(
         }
     };
     Ok((stats, witness))
+}
+
+/// Prove a shared AIG for the complete disagreement circuit, then
+/// normalize two-input cones on both sides in the same node namespace.
+/// Each lift checks its own trace and spends only the remaining budget.
+pub(crate) fn reduce(
+    miter: &BitNetlist,
+    limits: Limits,
+) -> Result<(BitNetlist, ProofStats), AigError> {
+    let stage = |net: &BitNetlist, normalize, limits| {
+        let (graph, trace) = super::lift::construct(net, true, normalize)?;
+        let proof = check_lift(net, &graph, trace.as_ref(), limits)?;
+        let view = verification_view(&net.module.ports, &graph)?;
+        Ok::<_, AigError>((view, proof))
+    };
+    let (simple, first) = stage(miter, false, limits)?;
+    let (net, second) = stage(&simple, true, first.remaining())?;
+    Ok((net, first.then(second)))
 }

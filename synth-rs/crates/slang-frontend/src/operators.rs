@@ -18,6 +18,53 @@ impl Import {
         Ok(())
     }
 
+    pub(super) fn inside(&mut self, n: &Node, ty: TypeId, s: SpanId) -> Result<ExprId> {
+        let (value, items) = n
+            .children
+            .split_first()
+            .ok_or_else(|| self.unsupported(n))?;
+        self.charge(n, items.len())?;
+        let value = self.expr(value)?;
+        let mut matches = Vec::with_capacity(items.len());
+        for item in items {
+            let span = self.span(item)?;
+            let test = if item.tag == "inside_range" {
+                let [low, high] = item.children.as_slice() else {
+                    return Err(self.unsupported(item));
+                };
+                match (low.tag.as_str(), high.tag.as_str()) {
+                    ("unbounded", "unbounded") => return Err(self.unsupported(item)),
+                    ("unbounded", _) => X::Compare(C::Le, value, self.expr(high)?),
+                    (_, "unbounded") => X::Compare(C::Ge, value, self.expr(low)?),
+                    _ => {
+                        let low = self.expr(low)?;
+                        let high = self.expr(high)?;
+                        let ge = self.d.add_expr(ty, X::Compare(C::Ge, value, low), span)?;
+                        let le = self.d.add_expr(ty, X::Compare(C::Le, value, high), span)?;
+                        X::Binary(B::And, ge, le)
+                    }
+                }
+            } else {
+                self.pattern_compare(value, item, C::Eq, span)?
+            };
+            matches.push(self.d.add_expr(ty, test, span)?);
+        }
+        // Balance long sets to keep downstream expression depth logarithmic.
+        while matches.len() > 1 {
+            for i in 0..matches.len() / 2 {
+                matches[i] =
+                    self.d
+                        .add_expr(ty, X::Binary(B::Or, matches[2 * i], matches[2 * i + 1]), s)?;
+            }
+            let len = matches.len();
+            if len % 2 == 1 {
+                matches[len / 2] = matches[len - 1];
+            }
+            matches.truncate(matches.len().div_ceil(2));
+        }
+        matches.pop().ok_or_else(|| self.unsupported(n))
+    }
+
     pub(super) fn stream(&mut self, n: &Node, ty: TypeId, s: SpanId) -> Result<ExprId> {
         let parts = n
             .children

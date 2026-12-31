@@ -459,3 +459,54 @@ fn optional_cut_proof_exhaustion_retains_verified_baseline() {
     assert_eq!((s.area, s.depth), (40.25, 7));
     require_mapped_equivalent(&bits, &net, &lib, limits).unwrap();
 }
+
+#[test]
+fn reduced_mapped_query_replays_a_wrong_register_pin() {
+    let lib = library();
+    let (mut bits, g) = build(CONTROLS);
+    let (mut net, _) = techmap(&bits, &g, &lib).unwrap();
+    // Reach the production reduction threshold without requiring a
+    // large library fixture. The extra buffers leave every root intact.
+    let input = bits
+        .module
+        .ports
+        .iter()
+        .find(|p| p.direction == Direction::Input)
+        .unwrap()
+        .bits[0];
+    let mut next = bits.module.cells.iter().map(|c| c.id.0).max().unwrap() + 1;
+    while bits.module.bits.len() < 65_536 {
+        let y = ir::BitId(bits.module.bits.len() as u32);
+        bits.module.bits.push(ir::Bit {
+            id: y,
+            name: "unused".into(),
+            span: None,
+            origin: None,
+        });
+        bits.module.cells.push(ir::BitCell {
+            id: CellId(next),
+            kind: BitCellKind::Buf { a: input, y },
+            span: None,
+            origin: None,
+        });
+        next += 1;
+    }
+    let proof = require_mapped_equivalent(&bits, &net, &lib, Limits::default()).unwrap();
+    assert!(proof.partitions > 65_536 && proof.reused > 0);
+    assert_eq!((proof.sources, proof.observables), (12, 23));
+    let other = net
+        .module
+        .ports
+        .iter()
+        .find(|p| p.name == "d")
+        .unwrap()
+        .bits[0];
+    let ff = net
+        .module
+        .instances
+        .iter_mut()
+        .find(|i| i.cell == "DFFEH_CLR")
+        .unwrap();
+    ff.pins.insert("H".into(), other);
+    reject(&bits, &net, &lib, "SAT counterexample");
+}

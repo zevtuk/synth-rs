@@ -7,6 +7,7 @@ pub(super) struct Active {
     pub net: ir::MappedNetlist,
     pub stats: TechMapStats,
     pub constraints: Option<techlib::TimingConstraints>,
+    pub storage: Option<super::storage::Binding>,
 }
 
 pub(super) fn load(args: &[&str], d: &mut Design) -> Result<(), String> {
@@ -42,7 +43,7 @@ pub(super) fn load(args: &[&str], d: &mut Design) -> Result<(), String> {
 
 pub(super) fn map(args: &[&str], d: &mut Design) -> Result<(), String> {
     let usage =
-        "E_CLI: usage: techmap [k] [-infer-enables | -sdc FILE [-max-area A] [-recover-area]]";
+        "E_CLI: usage: techmap [k] [-storage FILE | -infer-enables | -sdc FILE [-max-area A] [-recover-area]]";
     let (pass, mut rest) = match args {
         [k, rest @ ..] if !k.starts_with('-') => (
             TechMapPass {
@@ -52,6 +53,25 @@ pub(super) fn map(args: &[&str], d: &mut Design) -> Result<(), String> {
         ),
         _ => (TechMapPass::default(), args),
     };
+    if let ["-storage", path] = rest {
+        if path.starts_with('-') {
+            return Err(usage.into());
+        }
+        let lib = d
+            .library
+            .as_ref()
+            .ok_or("E_CLI: techmap requires read_liberty")?;
+        let net = d.net.as_ref().ok_or("E_CLI: techmap requires synth")?;
+        let text =
+            std::fs::read_to_string(path).map_err(|e| format!("E_IO: techmap: {path}: {e}"))?;
+        let cells = techlib::storage::parse_storage(&text, lib, &net.module.name)
+            .map_err(|e| format!("{path}: {e}"))?;
+        let binding = super::storage::Binding::new(cells, &d.latches, &d.srams)?;
+        execute(d, pass, None, false)?;
+        let mapped = d.bits.as_mut().unwrap().mapped.as_mut().unwrap();
+        mapped.storage = Some(binding);
+        return Ok(());
+    }
     if rest == ["-infer-enables"] {
         if d.bits
             .as_ref()
@@ -149,6 +169,7 @@ pub(super) fn execute(
         net,
         stats,
         constraints,
+        storage: None,
     };
     if let Some(sdc) = &next.constraints {
         let after = super::timing::analyze(&next, lib)?;
@@ -215,6 +236,9 @@ impl Active {
             self.net.library, s.instances, s.bits, s.registers, s.area, s.proof
         );
         print_proof(s.proof_stats);
+        if let Some(binding) = &self.storage {
+            binding.report(s.area);
+        }
     }
 }
 
@@ -222,6 +246,40 @@ impl Active {
 mod tests {
     use super::*;
     use crate::execute_command;
+
+    #[test]
+    fn storage_bindings_follow_the_verified_map() {
+        let mut d = Design {
+            sources: vec![(
+                "m.sv".into(),
+                "module m(input logic en,d,x,output logic q);always_latch if(en) q<=d&x;endmodule"
+                    .into(),
+            )],
+            ..Design::default()
+        };
+        let lib = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/techlib");
+        for cmd in [
+            &format!("read_liberty {lib}/educational.lib"),
+            "synth -frontend native",
+            "bitblast",
+            "aig",
+            &format!("techmap 2 -storage {lib}/storage.cells"),
+        ] {
+            execute_command(cmd, &mut d).unwrap();
+        }
+        let active = |d: &Design| d.bits.as_ref().unwrap().mapped.clone().unwrap();
+        let old = active(&d);
+        assert!(old.storage.is_some());
+        for cmd in [
+            format!("techmap 2 -storage {lib}/educational.lib"),
+            format!("techmap 1 -storage {lib}/storage.cells"),
+        ] {
+            assert!(execute_command(&cmd, &mut d).is_err());
+            assert_eq!(active(&d), old);
+        }
+        execute_command("techmap 2", &mut d).unwrap();
+        assert!(active(&d).storage.is_none());
+    }
 
     #[test]
     fn failed_remap_and_restarts_retain_verified_state() {

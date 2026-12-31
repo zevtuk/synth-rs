@@ -104,3 +104,81 @@ fn runtime_row_column_and_bit_writes() {
         "m",
     );
 }
+
+#[test]
+fn unpacked_patterns_preserve_bounds_and_repetition_order() {
+    compare(
+        "module m(input [1:0] a,b,output [19:0] y);
+         logic [1:0] up [-1:1], down [5:3], pairs [0:3];
+         always_comb begin
+             up = '{1:b, -1:a, default:'1};
+             down = '{3:a, 5:b, default:'0};
+             pairs = '{2{a,b}};
+         end
+         assign y={up[-1],up[0],up[1],down[5],down[4],down[3],
+                   pairs[0],pairs[1],pairs[2],pairs[3]}; endmodule",
+        "module m(input [1:0] a,b,output [19:0] y);
+         assign y={a,2'b11,b,b,2'b00,a,a,b,a,b}; endmodule",
+        "m",
+    );
+}
+
+#[test]
+fn nested_unpacked_patterns_and_ordered_overrides() {
+    compare(
+        "module m(input [1:0] a,b,input en,output [7:0] y);
+         logic [1:0] rows [3:2][0:1];
+         always_comb begin
+             rows = '{'{a,b},'{default:'0}};
+             if (en) rows[2][1] = rows[3][0] ^ rows[3][1];
+             rows[2][0] = ~rows[2][1];
+         end
+         assign y={rows[3][0],rows[3][1],rows[2][0],rows[2][1]}; endmodule",
+        "module m(input [1:0] a,b,input en,output [7:0] y);
+         wire [1:0] v=en?(a^b):2'b00; assign y={a,b,~v,v}; endmodule",
+        "m",
+    );
+}
+
+#[test]
+fn invalid_unpacked_patterns_fail_at_the_source() {
+    for (bounds, pattern, code) in [
+        ("[0:1]", "'{a}", "E_SLANG"),
+        ("[0:1]", "'{0:a}", "E_SLANG"),
+        ("[0:1]", "'{0:a,1:a,2:a}", "E_SLANG"),
+        ("[0:1]", "'{3{a}}", "E_SLANG"),
+        ("[0:1]", "'{default:'x}", "E_UNSUPPORTED"),
+        ("[]", "'{a,a}", "E_UNSUPPORTED"),
+    ] {
+        let src = format!(
+            "module m(input [1:0] a,output logic [1:0] y {bounds});
+                           always_comb y={pattern}; endmodule"
+        );
+        let err = import(&src, "m").unwrap_err();
+        assert_eq!(err.code, code, "{pattern}: {err}");
+        assert_eq!(err.span.unwrap().file.as_ref(), "arrays.sv");
+    }
+}
+
+#[test]
+fn unpacked_pattern_sign_extension_and_clocked_copy() {
+    compare(
+        "module m(input signed [1:0] a,output signed [4:0] y);
+         logic signed [2:0] t [1:0];
+         always_comb t = '{default:a};
+         assign y = t[0]; endmodule",
+        "module m(input signed [1:0] a,output signed [4:0] y);
+         assign y = {{3{a[1]}},a}; endmodule",
+        "m",
+    );
+    compare(
+        "module m(input clk,input [1:0] d,output [3:0] y);
+         logic [1:0] t [2:3];
+         always_ff @(posedge clk) t <= '{d,t[2]};
+         assign y={t[2],t[3]}; endmodule",
+        "module m(input clk,input [1:0] d,output [3:0] y);
+         logic [3:0] t; always_ff @(posedge clk) t <= {d,t[3:2]};
+         assign y=t; endmodule",
+        "m",
+    );
+}

@@ -5,7 +5,7 @@ permissions:
 jobs:
   coverage:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: ${{ matrix.frontend == 'slang' && 120 || 45 }}
     strategy:
       fail-fast: false
       matrix:
@@ -15,7 +15,7 @@ jobs:
         working-directory: synth-rs
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y iverilog verilator ninja-build
+      - run: sudo apt-get update && sudo apt-get install -y iverilog verilator ninja-build yosys opensta
       - if: matrix.frontend == 'slang'
         run: JOBS=2 crates/slang-sys/build-slang.sh
       - if: matrix.frontend == 'native'
@@ -35,4 +35,12 @@ jobs:
       - if: matrix.frontend == 'slang'
         run: python3 -B benchmarks/r30/run.py
       - if: matrix.frontend == 'slang'
-        run: python3 -B benchmarks/r31/run.py
+        run: python3 -B benchmarks/r31/run.py --core-matrix
+      - if: matrix.frontend == 'slang'
+        run: python3 -B benchmarks/r31/run.py --top-config default --top-config icache
+      - run: python3 -B benchmarks/r64/check.py --frontend ${{ matrix.frontend }}
+      - if: matrix.frontend == 'slang'
+        run: |
+          python3 -B benchmarks/r64/qualify.py --out build/r64
+          python3 -B benchmarks/r65/test_timing.py
+          python3 -B benchmarks/r65/run.py

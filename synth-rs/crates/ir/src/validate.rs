@@ -15,6 +15,15 @@ type Signals<'a> = BTreeMap<SignalId, &'a Signal>;
 
 /// Validate a netlist independently of its construction history.
 pub fn validate(net: &WordNetlist) -> Result<Vec<CellId>, WordError> {
+    check(net, None)
+}
+
+// Only the builder may defer missing drivers while eliminating dead data.
+// Reference, type, ownership and cycle checks still cover the entire graph.
+pub(crate) fn check(
+    net: &WordNetlist,
+    mut missing: Option<&mut Vec<SignalId>>,
+) -> Result<Vec<CellId>, WordError> {
     let m = &net.module;
     let span = m.span.as_ref();
     check_span("word", span)?;
@@ -132,6 +141,10 @@ pub fn validate(net: &WordNetlist) -> Result<Vec<CellId>, WordError> {
     }
     for s in &m.signals {
         if !inputs.contains(&s.id) && !drivers.contains_key(&s.id) {
+            if let Some(ids) = &mut missing {
+                ids.push(s.id);
+                continue;
+            }
             let at = s
                 .span
                 .as_ref()

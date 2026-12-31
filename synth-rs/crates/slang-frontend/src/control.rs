@@ -206,29 +206,40 @@ impl Import {
         selector: ExprId,
         arms: &[Arm],
         default: bool,
-    ) -> Result<()> {
+    ) -> Result<Option<CaseCheck>> {
         if n.text == "None" {
-            return Ok(());
+            return Ok(None);
         }
+        let mut needs_proof = false;
         let mut seen = HashMap::new();
         for (index, arm) in arms.iter().enumerate() {
             for &pattern in &arm.patterns {
                 let ExprKind::Bits(c) = self.d.expr(pattern)?.kind else {
-                    return Err(self.unsupported(n));
+                    needs_proof = true;
+                    continue;
                 };
                 if seen
                     .insert(self.d.constant(c)?.bits(), index)
                     .is_some_and(|i| i != index)
                     && n.text != "Priority"
                 {
-                    return Err(self.decision_error(n, "has overlapping arms"));
+                    needs_proof = true;
                 }
             }
         }
-        if n.text != "Unique0" && !default && !self.d.case_covers(selector, arms)? {
-            return Err(self.decision_error(n, "requires full coverage or default"));
+        // Constant labels can also need a path proof. A guard can rule
+        // out duplicate values or restrict the reachable selector domain.
+        if needs_proof
+            || (n.text != "Unique0" && !default && !self.d.case_covers(selector, arms)?)
+        {
+            return Ok(Some(match n.text.as_str() {
+                "Unique" => CaseCheck::Unique,
+                "Unique0" => CaseCheck::Unique0,
+                "Priority" => CaseCheck::Priority,
+                _ => return Err(self.unsupported(n)),
+            }));
         }
-        Ok(())
+        Ok(None)
     }
 
     pub(super) fn check_if(&mut self, n: &Node) -> Result<()> {

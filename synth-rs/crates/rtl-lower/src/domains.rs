@@ -17,7 +17,7 @@ pub fn lower_with_domains(
     limits: Limits,
 ) -> Result<(Hardware, Vec<DomainProof>)> {
     let resets: Vec<_> = domains.iter().map(|&(_, r, p)| (r, p)).collect();
-    let (hw, span) = build(design, &resets, limits)?;
+    let (hw, span) = build(design, &resets, None, limits)?;
     let fail = |msg| error("E_RESET", &span, msg);
     let m = &hw.net.module;
     let pin = |name: &str| {

@@ -41,7 +41,7 @@ The [coverage matrix](../r12/report.md) also checks a standalone `break`.
   wildcard masks remain outside this milestone.
 * `unique` requires disjoint arms and coverage, `unique0` requires
   disjointness, and `priority` requires coverage. Unproved obligations
-  fail at import. A default or final else supplies coverage. See the
+  fail at import or during [path-sensitive case checks](../r31/README.md#r39-path-sensitive-case-checks). A default or final else supplies coverage. See the
   [IR contract](../../../docs/synth-rs/IR_SPEC.md#r18-procedural-control-flow)
   for the conservative checks and resource limits.
 

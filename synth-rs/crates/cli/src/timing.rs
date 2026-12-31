@@ -140,7 +140,12 @@ pub(super) fn command(verb: &str, args: &[&str], d: &mut Design) -> Result<(), S
             );
             active.constraints = Some(constraints);
         }
-        ("report_area", []) => area(active, lib),
+        ("report_area", []) => {
+            area(active, lib);
+            if let Some(binding) = &active.storage {
+                binding.report(active.stats.area);
+            }
+        }
         ("report_timing", [] | [_]) => {
             let n = args
                 .first()
@@ -170,6 +175,7 @@ pub(super) fn command(verb: &str, args: &[&str], d: &mut Design) -> Result<(), S
                     net,
                     stats,
                     constraints: active.constraints.clone(),
+                    storage: active.storage.clone(),
                 };
                 next.print_search();
                 let report = analyze(&next, lib)?;

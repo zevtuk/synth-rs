@@ -569,3 +569,63 @@ fn deep_combinational_chains_are_iterative() {
     net.module.cells[0].kind = copy(prev, SignalId(1));
     invalid(&net, "E_LOOP");
 }
+
+#[test]
+fn pruning_checks_observations_and_preserves_strict_public_validation() {
+    let build = || {
+        let mut b = WordBuilder::new("prune");
+        for name in ["a", "floating", "sel", "y"] {
+            b.add_signal(name, 1, false, None).unwrap();
+        }
+        b.add_port("a", Direction::Input, A, None);
+        b.add_port("y", Direction::Output, Y, None);
+        b.add_cell(
+            Const {
+                bits: "1".into(),
+                y: S,
+            },
+            None,
+        )
+        .unwrap();
+        b.add_cell(
+            Mux {
+                sel: S,
+                t: A,
+                f: B,
+                y: Y,
+            },
+            None,
+        )
+        .unwrap();
+        b
+    };
+    assert_eq!(build().finish().unwrap_err().code, "E_UNDRIVEN");
+    assert_eq!(
+        build().finish_pruning_dead_inputs([B]).unwrap_err().code,
+        "E_UNDRIVEN"
+    );
+    let (mut net, removed) = build().finish_pruning_dead_inputs([Y]).unwrap();
+    assert_eq!(removed.into_iter().collect::<Vec<_>>(), [B]);
+    net.validate().unwrap();
+    net.module.cells.pop();
+    invalid(&net, "E_UNDRIVEN");
+    let mut cycle = build();
+    cycle.add_cell(copy(B, B), None).unwrap();
+    assert_eq!(
+        cycle.finish_pruning_dead_inputs([]).unwrap_err().code,
+        "E_LOOP"
+    );
+    let mut conflict = build();
+    conflict.add_cell(copy(A, S), None).unwrap();
+    assert_eq!(
+        conflict.finish_pruning_dead_inputs([]).unwrap_err().code,
+        "E_MULTIDRIVER"
+    );
+    assert_eq!(
+        WordBuilder::new("empty")
+            .finish_pruning_dead_inputs([A])
+            .unwrap_err()
+            .code,
+        "E_REF"
+    );
+}

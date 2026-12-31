@@ -1575,6 +1575,430 @@ to pass through mapping with `SYNTHESIS` defined and reject the active
 marker without that definition. Rerun the pinned core and match the next
 failure at `ibex_compressed_decoder.sv:654`.
 
+#### R34 — Integral membership expressions and ranges
+
+**Goal.** Synthesize the Ibex fetch-stage `inside` expression and bounded
+or one-sided integral ranges through the [slang path](IR_SPEC.md#r34-integral-membership-expressions).
+
+**Acceptance tests and evidence.** Prove equivalence to explicit comparisons,
+including signed, open, reversed and large intervals. Check wildcard masks,
+reject nonbinary bounds and enforce the member budget. Exercise all 512
+inputs of the [range fixture](../../synth-rs/benchmarks/r31/README.md#r34-membership-expressions)
+through mapped simulation. The core then reached `ibex_controller.sv:865`.
+
+#### R36 — Runtime labels in qualified cases
+
+**Goal.** Support expression labels in slang `unique`, `unique0` and
+`priority` cases under the [R36 proof rules](IR_SPEC.md#r36-runtime-case-labels).
+
+**Acceptance tests and evidence.** Compare grouped labels, blocking updates,
+clocked feedback and first-match priority against independent circuits.
+Reject overlap, missing coverage and exhausted proof budgets. Map the
+[pinned Ibex branch predictor](../../synth-rs/benchmarks/r31/README.md#r36-runtime-case-labels)
+and compare all outputs over 512 samples. Preserve the standalone ALU
+overlap diagnostic and reduce the next core failure at `ibex_cs_registers.sv:1747`.
+
+#### R37 — Guarded indices during loop unrolling
+
+**Goal.** Resolve [constant iteration guards](IR_SPEC.md#r37-guarded-loop-indices)
+before constructing typed reads and writes in the slang frontend.
+
+**Acceptance tests and evidence.** Prove guarded reads, writes, nested
+loops and else branches against independent circuits. Preserve bounds
+errors on live and runtime-guarded invalid indices. Exercise all 256
+inputs of the [guarded write](../../synth-rs/benchmarks/r31/README.md#r37-guarded-loop-indices)
+through mapped simulation. Reproduce the next Ibex core failure with
+a generated asynchronous reset at `ibex_id_stage.sv:453`.
+
+#### R38 — Independent register lanes and per-lane resets
+
+**Goal.** Infer [disjoint clocked lanes](IR_SPEC.md#r38-independent-register-lanes)
+from static packed slices and flattened array elements.
+
+**Acceptance tests and evidence.** Check independent enables, clock edges,
+simultaneous reads of old Q, both reset polarities and distinct reset values.
+Reject conflicting drivers, gaps and incomplete asynchronous resets.
+Qualify the [Ibex fetch FIFO](../../synth-rs/benchmarks/r31/README.md#r38-independent-register-lanes)
+with both values of `ResetAll` through mapping and simulation. Track the
+next core failure at `ibex_id_stage.sv:907`.
+
+#### R39 — Path-sensitive case verification
+
+**Goal.** Prove qualified case exclusion and coverage under the
+[conditions that execute the case](IR_SPEC.md#r39-path-sensitive-case-checks).
+
+**Acceptance tests and evidence.** Verify then, else, nested arm and default
+paths, blocking updates, early returns and extracted resets. Replay reachable
+violations with arm locations. Check all 16 inputs of the
+[guarded fixture](../../synth-rs/benchmarks/r31/README.md#r39-path-sensitive-case-checks)
+through mapped simulation. Preserve the Ibex overlap diagnostic under
+arbitrary register states and reduce it to replicated decode registers.
+
+#### R40 — Sequential invariants for replicated registers
+
+**Goal.** Prove [validity-guarded equality](IR_SPEC.md#r40-sequential-case-invariants)
+after an explicit asynchronous startup reset. Retain arbitrary-state
+checking by default.
+
+**Acceptance tests and evidence.** Synthesize the [pinned Ibex core](../../synth-rs/benchmarks/r31/README.md#r40-sequential-case-invariants)
+unchanged through word export with `-case-reset rst_ni low`. Require the
+induction report and Icarus elaboration. Keep the unqualified overlap
+diagnostic. Map and simulate the reduction. Reject broken reset, load,
+edge, guard and label variants and enforce the proof budget.
+
+#### R41 — Partitioned bitblast equivalence
+
+**Goal.** Prove large word-to-bit lowerings using [compositional SAT checks](IR_SPEC.md#r41-partitioned-word-to-bit-equivalence)
+with a single cumulative search budget.
+
+**Acceptance tests and evidence.** Check every signal bit and the full
+register boundary against independent word semantics. Inject faults into
+internal logic, outputs and register pins. Test correlated inputs that
+produce a spurious local counterexample. Enforce shared limits and keep
+failed candidates private. Require the [pinned Ibex core](../../synth-rs/benchmarks/r31/README.md#r41-partitioned-bitblast-proof)
+to pass bitblast with default limits and elaborate its bit export in Icarus.
+
+#### R42 — Scalable AIG construction and equivalence
+
+**Goal.** Prove [bit-to-AIG equivalence](IR_SPEC.md#r42-partitioned-bit-to-aig-equivalence)
+through constant folding, structural sharing and removal of dead logic.
+
+**Acceptance tests and evidence.** Check the compacted graph against every
+live definition and the complete port and register boundary. Inject logic
+and pin faults, replay counterexamples and enforce cumulative SAT limits.
+Require both `aig` and an explicit `equiv` to prove the [pinned Ibex core](../../synth-rs/benchmarks/r31/README.md#r42-partitioned-aig-proof)
+under default limits. Preserve the startup contract in the AIG export and
+elaborate it with Icarus.
+
+#### R43 — Full-core technology mapping and equivalence
+
+**Goal.** Map the reset-qualified Ibex core to the R30 extended library.
+Use [verified miter reduction](IR_SPEC.md#r43-verified-miter-reduction) to
+scale the cover proof and the independent bit-to-mapped comparison.
+
+**Acceptance tests and evidence.** Require `techmap 2` and a fresh `equiv`
+to prove the [pinned core](../../synth-rs/benchmarks/r31/README.md#r43-mapped-core-proof)
+under default limits. Check every register pin and output. Preserve the
+reset contract in mapped Verilog and elaborate it with the library models.
+Exercise binary truth tables, replay an incorrect register connection and
+test cumulative limits across reduction and final SAT search.
+
+#### R44 — Full-core differential simulation
+
+**Goal.** Run the pinned default Ibex source and compare its complete
+output interface with the word, bit, AIG and mapped Verilog exports.
+
+**Acceptance tests and evidence.** Record [512 cycles of source execution](../../synth-rs/benchmarks/r31/README.md#r44-full-core-differential-simulation)
+with an external register file and memory responses. Require boot,
+instruction and data stalls, arithmetic results, stores, loads, timer
+handler execution, debug entry and reset recovery. Replay identical
+input samples in Icarus. Check all 467 output bits at every sample,
+including idle values. Reject unknowns, missing samples and mismatches.
+Document the initial values chosen for unreset state separately from
+the R40 startup reset assumption.
+
+#### R45 — Seeded full-core differential simulation
+
+**Goal.** Vary programs, instruction and data response timing, grant
+stalls and interrupt schedules in the [pinned Ibex regression](../../synth-rs/benchmarks/r31/README.md#r45-seeded-full-core-simulation).
+
+**Acceptance tests and evidence.** Keep the R44 directed test and run
+four reproducible 512-cycle programs. Check the source trace against
+calculated register writes, memory transactions, bus schedules and
+two timer handler executions per seed. Replay each trace against all
+four exports with fresh simulator state. Require every output bit to
+match on every cycle. Report the seed and support reproducing individual
+cases with `--core-seed`.
+
+#### R46 — Ibex configuration matrix
+
+**Goal.** Qualify parameterized instances of the pinned Ibex core with
+the same [comparison boundary](IR_SPEC.md#r40-sequential-case-invariants)
+and startup assumptions as the default. Support instruction copies with
+matching asynchronous resets in the validity proof.
+
+**Acceptance tests and evidence.** Run the [configuration matrix](../../synth-rs/benchmarks/r31/README.md#r46-ibex-configuration-matrix)
+through synthesis, bitblast, AIG construction, mapping and fresh equivalence
+checks. For each row compare all four exports with a parameter-matched
+source run. Exercise the RV32E illegal-register trap. Check state counts,
+initialization and reset contracts by configuration. Reject mismatched
+reset values in the induction tests. Record unsupported configurations with precise
+diagnostics.
+
+#### R47 — Disjoint combinational drivers and Ibex PMP
+
+**Goal.** Support packed words whose fields have different combinational
+writers. Include continuous assignments and generated processes using
+the [lane ownership rules](IR_SPEC.md#r47-combinational-lane-ownership).
+
+**Acceptance tests and evidence.** Prove small mixed and procedural
+examples equivalent to flat expressions. Reject overlapping ownership,
+missing assignments, read-before-write, undriven reads and combinational
+loops. Run the [PMP configuration](../../synth-rs/benchmarks/r31/README.md#r47-physical-memory-protection)
+through the R46 proof and simulation checks. Require configuration readback,
+an exception vector fetch and no data bus request for the denied load.
+R48 addresses the disabled multiply/divide configuration.
+
+#### R48 — Unused undriven data and Ibex without multiply/divide
+
+**Goal.** Remove undriven data from the typed lowering only when its
+dependencies cannot reach a port, state input or case proof. Follow
+[constant selectors](IR_SPEC.md#r48-undriven-data) across instance
+boundaries without assigning a value to an undriven signal.
+
+**Acceptance tests and evidence.** Compare native and slang examples
+against a fully driven reference. Reject live and dynamically selected
+undriven data, including register controls and runtime case obligations.
+Keep cycle, multiple-driver and public netlist validation checks.
+Run the [no-M configuration](../../synth-rs/benchmarks/r31/README.md#r48-ibex-without-multiply-or-divide)
+through mapping and both equivalence rechecks without `-case-reset`.
+Compare all four exports with the source and require an illegal multiply
+to trap without a destination write.
+
+#### R49 — Compound assignments in the slang frontend
+
+**Goal.** Generalize compound subtraction to the twelve integral
+[compound assignments](IR_SPEC.md#r49-compound-assignments) on named
+variables. Preserve the conversions and blocking order of each update.
+
+**Acceptance tests and evidence.** Compare each operator with an explicit
+read, operation and write. Reject uninitialized reads, unproven divisors,
+selected targets and timed assignments. Run the [compound and Ibex mask
+fixtures](../../synth-rs/benchmarks/r31/README.md#r49-compound-assignments)
+through all four stage proofs and source differential simulation. R50
+covers the array initializer after the mask updates in both RV32B variants.
+
+#### R50 — Fixed unpacked array assignment patterns
+
+**Goal.** Import [fixed unpacked array patterns](IR_SPEC.md#r50-fixed-unpacked-array-patterns)
+in the slang frontend using the existing R16 layout. Preserve element
+conversions and declaration order for both index directions.
+
+**Acceptance tests and evidence.** Compare positional, keyed, defaulted,
+nested and replicated values with explicit packed references. Check
+signed widening, blocking overrides, clocked copies and invalid shapes.
+Run the [array fixture and RV32B cores](../../synth-rs/benchmarks/r31/README.md#r50-fixed-unpacked-array-patterns)
+through mapping and differential simulation. Check leading and trailing
+zero counts and population count in both cores, plus carry-less
+multiplication in Full.
+
+#### R51 — Ibex multiplier, counters and debug triggers
+
+**Goal.** Qualify the [single-cycle multiplier, hardware performance counters
+and execution breakpoint](../../synth-rs/benchmarks/r31/README.md#r51-multiplier-counters-and-debug-triggers)
+individually on the pinned core. Preserve shared AND definitions in
+[local mux proofs](IR_SPEC.md#r42-partitioned-bit-to-aig-equivalence).
+
+**Acceptance tests and evidence.** Run all three rows through the R46
+stage proofs and differential replays with the existing SAT budgets.
+Check adjacent operand and multiply-result writes and all four multiply
+opcodes. Verify a counter carry, inhibition and high-word width. Program
+an execution trigger from debug mode, resume and check the trigger cause,
+saved PC and suppression of the target write. Prove the shared mux
+example locally and detect swapped data inputs.
+
+#### R52 — Ibex dummy instructions, SecureIbex and instruction cache
+
+**Goal.** Extend the pinned sources at the same revision and qualify
+[three more core configurations](../../synth-rs/benchmarks/r31/README.md#r52-dummy-instructions-secureibex-and-instruction-cache)
+under the R40 startup reset contract.
+
+**Acceptance tests and evidence.** Run each configuration through the R46
+proofs and four export replays. Observe dummy instructions with no writes
+to nonzero registers. Enable data-independent timing and check CSR readback
+and alert outputs during normal execution. Supply synchronous tag and data
+RAMs, check invalidation in both ways and require repeated hits on a loop
+with known instruction words and register results.
+
+#### R53 — Ibex register-file and instruction-cache ECC
+
+**Goal.** Qualify [register-file and instruction-cache ECC](../../synth-rs/benchmarks/r31/README.md#r53-register-file-and-instruction-cache-ecc)
+separately on the pinned RV32I core. Preserve complete codewords through
+the external storage models and all four export replays.
+
+**Acceptance tests and evidence.** Run both rows through the R46 proofs
+under the R40 startup contract. Independently verify inverted SECDED
+write codes and require quiet alerts in clean traces. Flip a register
+check bit and require one major internal alert on that read. Exercise
+a cache check-bit error in each bank on separate seeds. Require one
+minor alert, invalidation of the affected way, refill, subsequent hits
+and correct program completion.
+
+#### R54 — Ibex memory-bus ECC
+
+**Goal.** Qualify [memory-bus ECC](../../synth-rs/benchmarks/r31/README.md#r54-memory-bus-ecc)
+with the pinned core's default 39-bit memory interface under `MemECC=1`.
+
+**Acceptance tests and evidence.** Run the R46 stage proofs and replay all
+474 output bits on four exports. Verify store codewords and clean responses
+with fixed and variable bus delays. Flip a check bit separately on a fetch,
+a load and a store acknowledgement. Require one major bus alert per fault,
+the instruction access exception or internal NMI as appropriate, and the
+expected CSR cause and address. Reject writes to the destination of a
+faulting instruction fetch or load.
+
+#### R55 — SecureIbex with combined ECC
+
+**Goal.** Qualify [SecureIbex with all three ECC interfaces](../../synth-rs/benchmarks/r31/README.md#r55-secureibex-with-combined-ecc)
+on the pinned RV32I core under the R40 startup reset contract.
+
+**Acceptance tests and evidence.** Run the R46 proofs and replay all
+508 output bits on four exports. Check every enabled interface on clean
+and fault traces. Verify that data-independent timing stays enabled when
+the cache turns on. Inject one fault per trace into the register file,
+each cache bank and each of the three memory response paths. Require
+the expected alert on the affected cycle and reject all extra alerts.
+Retain the R53 cache recovery and R54 trap checks.
+
+#### R56 — Secure pipeline with PMP, dummy instructions and prediction
+
+**Goal.** Combine R55 with physical memory protection, dummy instruction
+insertion, branch prediction and the writeback stage on the
+[pinned core](../../synth-rs/benchmarks/r31/README.md#r56-secure-pipeline).
+
+**Acceptance tests and evidence.** Run the R46 proofs and ten 768-cycle
+traces on four exports. Check the dummy marker across writeback stalls,
+branch recovery at loop exit, a denied PMP load and all six R55 fault
+scenarios. Keep the security controls enabled across CSR changes.
+Reproduce the upstream PC mismatch on a predicted direct jump separately
+from the clean and fault traces. This alert remains a production blocker.
+
+#### R57 — Secure pipeline with a branch-target ALU
+
+**Goal.** Qualify the [secure-target configuration](../../synth-rs/benchmarks/r31/README.md#r57-secure-pipeline-with-a-branch-target-alu)
+with prediction disabled and a dedicated branch-target ALU. Keep the
+remaining R56 parameters and the R40 startup contract.
+
+**Acceptance tests and evidence.** Run the R46 proofs and replay nine
+768-cycle traces across four exports. Require 11 executions of the original
+direct jump from `0xb8` to `0x90` without a PC alert on the clean trace.
+Check seven backward targets and the final fall-through during each
+countdown. Retain dummy writeback checks, PMP denial and all six R55
+fault scenarios. Rerun R56 to confirm its predicted-jump regression.
+
+#### R58 — Ibex top-level integration
+
+**Goal.** Extend the [pinned Ibex checks](../../synth-rs/benchmarks/r31/README.md#r58-ibex_top-with-clock-gate-and-ram-models)
+to the default and cache-enabled `ibex_top`. Map the core and integrated
+flip-flop register file together. Keep the upstream clock gate and
+single-port RAMs at explicit boundaries.
+
+**Acceptance tests and evidence.** Require the R40 startup contract,
+the R46 proofs and both equivalence rechecks on the logic partition.
+Attach the upstream models to each of the four exports and compare all
+464 output bits against the unmodified top on three 768-cycle traces per
+configuration. Check both register read ports, clock stop, test override,
+timer wakeup, debug entry and cache invalidation and hits. Pin the direct
+synthesis diagnostic for the latch-based clock gate. Report the scope of
+the partition proofs separately from the assembled simulation results.
+
+#### R59 — Explicit latch inference and integrated clock gating
+
+**Goal.** Recognize guarded `always_latch` assignments in both Typed RTL
+frontends. Infer the low-phase latch and AND gate used by the pinned
+Ibex design. Preserve transparency, hold and test override behavior
+through word, bit, AIG and mapped Verilog export.
+
+**Acceptance tests and evidence.** [CLI tests](../../synth-rs/crates/cli/tests/pipeline.rs)
+exercise both assignment forms, data changes during transparency and
+enable changes during the high clock phase. Reject transparent feedback,
+unrelated clock gates and accidental combinational latches. Require the
+[R58 top-level checks](../../synth-rs/benchmarks/r31/README.md#r59-inferred-clock-gate)
+with the clock gate inferred in both configurations. Synthesize the
+unmodified default top directly. Keep the RAM boundary for the cache
+row and pin its remaining direct-synthesis diagnostic. Distinguish
+logic partition proofs from waveform tests of the complete assembly.
+
+#### R60 — Native SRAM inference and direct cache synthesis
+
+**Goal.** Infer [synchronous single-port banks](IR_SPEC.md#r60-single-port-sram-boundaries)
+in shared Typed RTL lowering. Synthesize the unmodified pinned
+`ibex_top` with `ICache=1`. Remove the benchmark's manual RAM extraction
+and reconnect the inferred banks at every export stage.
+
+**Acceptance tests and evidence.** Require two 256 × 22 tag banks and
+two 256 × 64 data banks. Retain the R59 clock gate and startup checks.
+[Both top configurations](../../synth-rs/benchmarks/r31/README.md#r60-direct-cache-synthesis)
+must pass the logic proofs and three 768-cycle differential traces per
+export. Use [independent per-bit checks](../../synth-rs/crates/cli/tests/fixtures/sram_tb.sv)
+on both typed frontends for full and masked writes, addressing and
+registered read hold. Reject mismatched indices and masks. Keep the
+4,096-bit packed-register limit and M7 proof intact. Report inferred
+storage separately from mapped logic.
+
+#### R61 — Formal SRAM equivalence
+
+**Goal.** Prove the [single-port transition contract](IR_SPEC.md#r61-sram-transition-equivalence)
+for every inferred R60 bank. Retain the separate logic proofs and
+simulation checks for the assembled top.
+
+**Acceptance tests and evidence.** Require UNSAT for the next value of
+an arbitrary stored bit and registered read bit under arbitrary inputs
+and matching prior state. Include idle, read, masked and full writes,
+address misses and read-output hold. Check the actual word boundary
+connections. Detect faulty transition expressions and swapped signals.
+Refuse publication on SAT or an incomplete proof. Require a bank-specific
+proof report for each of the [four Ibex banks](../../synth-rs/benchmarks/r31/README.md#r61-sram-equivalence)
+and no bank reports on the default top. Run the two-frontend RAM fixture
+and both top-level replay suites.
+
+#### R62 — Formal latch and integrated clock-gating equivalence
+
+**Goal.** Prove [settled latch transitions](IR_SPEC.md#r62-settled-latch-and-clock-gate-equivalence)
+for both polarities and preserve the rising and falling edges of each
+recognized clock gate. Keep the logic partition and R61 SRAM proofs.
+
+**Acceptance tests and evidence.** Check two arbitrary consecutive
+samples with a common arbitrary prior state. Require UNSAT for both Q
+values and, for a gate, both output levels and both edge events.
+Check final pin connections and gated register clocks. Detect wrong
+polarity, bypassed storage, crossed pins and changed edge sensitivity.
+Require budget exhaustion to prevent export. Retain both frontend
+waveform tests and [the two Ibex configurations](../../synth-rs/benchmarks/r31/README.md#r62-latch-and-clock-gate-equivalence)
+with a separate latch and gate proof in each run. Document the limits
+of settled two-state observations.
+
+#### R63 — Technology-specific storage mapping
+
+**Goal.** Bind inferred latches, integrated gates and single-port SRAMs
+to [storage cells](IR_SPEC.md#r63-storage-cell-binding) alongside a logic
+Liberty library. Preserve the R61 and R62 proofs.
+
+**Acceptance tests and evidence.** Require exact polarity, geometry and
+pin contracts. Reject incomplete and ambiguous libraries. Count each
+integrated gate once and include storage in total area. Replay both
+frontend fixtures with external models, including masked and full writes.
+Qualify [both Ibex tops](../../synth-rs/benchmarks/r31/README.md#r63-storage-mapping)
+with the mapped assemblies and retain reproducible file lists. Distinguish
+illustrative costs from process characterization.
+
+#### R64 — Open PDK mapping and macro verification
+
+**Goal.** Map both pinned Ibex tops with a reproducible
+[IHP SG13G2 target](../../synth-rs/benchmarks/r64/README.md). Preserve the
+R61–R63 contracts across structural cell bindings.
+
+**Acceptance tests and evidence.** Pin source Liberty and simulation
+models. Exercise both frontend paths with register and SRAM checks.
+Flatten the bindings, require every leaf to exist in the original PDK
+and reconcile the area sum including padded macros. Compare the mapped
+and flattened assemblies against upstream RTL over three programs per
+configuration. Retain the logic, latch and SRAM proofs and document
+zero-delay simulation and physical timing limits.
+
+#### R65 — OpenSTA with generated clocks and SRAM timing
+
+**Goal.** Establish a reproducible [SG13G2 timing baseline](../../synth-rs/benchmarks/r65/README.md)
+from both R64 flattened exports. Keep the full Liberty tables separate
+from the area projection and exercise generated-clock propagation.
+
+**Acceptance tests and evidence.** Verify the register clock partition,
+latch, SRAM clock pins and static masks. Report setup, hold, recovery,
+removal, gate loading and per-bank input and clock-to-output paths.
+Reject missing reports and unexplained unconstrained endpoints. Retain
+violations and document the I/O assumptions and limits of extrapolated
+pre-layout delays.
+
 ## 6. Rust architecture and crate responsibilities
 
 Only the workspace location (`synth-rs/Cargo.toml`), crate names, and binary

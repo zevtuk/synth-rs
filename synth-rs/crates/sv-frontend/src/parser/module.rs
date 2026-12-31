@@ -155,7 +155,7 @@ impl<'a> Parser<'a> {
                     kind: ModuleItemKind::Assign(assign),
                 });
             }
-            "always" | "always_ff" | "always_comb" => {
+            "always" | "always_ff" | "always_comb" | "always_latch" => {
                 let process = self.process()?;
                 items.push(Spanned {
                     span: process.span.clone(),
@@ -193,6 +193,8 @@ impl<'a> Parser<'a> {
         let token = self.bump();
         let kind = if token.text == "always_comb" {
             AlwaysKind::Comb
+        } else if token.text == "always_latch" {
+            AlwaysKind::Latch
         } else {
             self.event_control(token.text == "always")?
         };

@@ -149,6 +149,7 @@ pub enum Edge {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AlwaysKind<'a> {
     Comb,
+    Latch,
     /// Legacy always @* or @(*), with no implicit time-zero event.
     Wildcard,
     Ff {

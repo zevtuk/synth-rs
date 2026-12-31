@@ -134,8 +134,9 @@ d.check_bindings()?;
   whether the port or driver was recorded first.
 - Build statements from leaves to root. Each statement attaches once.
   Preserve first-match case order and distinguish `None` from an explicit
-  empty branch. Provide folded constant patterns with the selector's value
-  type. Clocked bodies use nonblocking writes and one or two distinct edge
+  empty branch. Use folded constant patterns for `Case` and
+  [`CheckedCase`](../../../docs/synth-rs/IR_SPEC.md#r36-runtime-case-labels)
+  for qualified runtime patterns. Both require the selector's value type. Clocked bodies use nonblocking writes and one or two distinct edge
   signals. Combinational bodies use blocking writes and no edge list.
 - These checks cover local construction. R4 validates the entire
   design before publication. Clock and reset recognition, wildcard

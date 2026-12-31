@@ -2,7 +2,9 @@
 mod balance;
 mod cuts;
 mod lift;
+mod partition;
 mod rebuild;
+mod reduce;
 mod rewrite;
 mod sweep;
 mod verify;
@@ -12,7 +14,7 @@ pub use cuts::{enumerate_cuts, Cut, MAX_CUT_SIZE};
 use ir::{Aig, AigError, BitNetlist, Literal};
 pub use rewrite::{rewrite, rewrite_with_limits, Rewrite, RewriteStats};
 pub use sweep::{sweep, sweep_with_limits, SweepCheck, SweepStats, SweepVerdict};
-pub(crate) use verify::verification_view;
+pub(crate) use verify::{reduce, verification_view};
 pub use verify::{require_aig_equivalent, require_graph_equivalent};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -74,8 +76,8 @@ impl AigPass {
         limits: Limits,
     ) -> Result<(Aig, AigPassStats), AigError> {
         net.validate()?;
-        let graph = lift::build(net)?;
-        let proof_stats = require_aig_equivalent(net, &graph, limits)?;
+        let (graph, trace) = lift::build(net, net.module.bits.len() >= partition::THRESHOLD)?;
+        let proof_stats = verify::check_lift(net, &graph, trace.as_ref(), limits)?;
         let stats = AigPassStats {
             before: NetlistStats::measure(net),
             after: AigStats::measure(&graph),

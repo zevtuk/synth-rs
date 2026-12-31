@@ -246,9 +246,11 @@ do not have a separate sequential-equivalence obligation:
   regardless of enable/data. When no reset is active at an active clock edge:
   if enable is present and low, `q` holds its value; if enable is present and
   high (or absent), `q` loads `d`.
-- **No latches, no generated clocks, no implicit initial state.** Latches are
-  rejected (`E_LATCH`); clock gating/division/generation is rejected (`E_CLOCK`);
-  power-up register contents are unspecified unless the register is reset.
+- **Edge-only logic partitions.** R59 represents explicit transparent state
+  and recognized clock gates outside the word through mapped partitions
+  (§3.6). Reject inferred storage in combinational processes (`E_LATCH`)
+  and arbitrary derived clocks (`E_CLOCK`). Power-up state is unspecified
+  unless reset.
   Formal checks MUST state whether reset is assumed to have been applied.
 - **One register per `dff` cell in the bit layer; one multi-bit register in the
   word layer.** A word `dff` has common clock/reset/enable for all its bits and
@@ -675,7 +677,7 @@ existing Typed RTL expressions and preserve the serialized format.
 Lvalue     { ty: TypeId, kind: Target }
 Target     = Signal(SignalId) | Slice(LvalueId, offset, width)
            | Concat([LvalueId]) | Element(array: SignalId, index: ExprId)
-Process    { owner: InstanceId, kind: always_comb | wildcard | always_ff | edge_always,
+Process    { owner: InstanceId, kind: always_comb | wildcard | always_ff | edge_always | always_latch,
              events: [Event], body: StmtId }
 Event      { edge: rising | falling, signal: SignalId }
 Stmt       = Empty | Block([StmtId]) | Call(body: StmtId) | Return
@@ -690,8 +692,8 @@ Arm        { patterns: [ExprId], body: StmtId }
   Check each write for legal ownership, overlap and supported granularity.
   R15 lowers static field targets to checked unsigned slices after sizing
   the RHS for the declared field. Split partial continuous drivers into
-  bit lanes. Reject overlapping drivers and mixed continuous and procedural
-  ownership. A blocking field write replaces only its selected bits.
+  bit lanes. Reject overlapping drivers. R47 permits disjoint continuous
+  and combinational writers. A blocking field write replaces only its selected bits.
   Track assigned bits through each branch and intersect coverage at joins.
   Reject reads of unassigned bits and incomplete final assignments.
   For clocked fields, merge each write into the pending word, using old Q
@@ -707,6 +709,24 @@ Arm        { patterns: [ExprId], body: StmtId }
   incoming environment and merge their final values. Check read-before-write
   and path coverage per section 4.3. Wildcard forms require an external
   runtime read. Continuous drivers operate independently of statement order.
+- R59 `always_latch` has no event list. Accept a single guarded
+  whole packed variable assignment without an else. The enable MUST
+  resolve to an unsigned scalar input with known polarity. Preserve
+  blocking or nonblocking scheduling. A transparent latch follows D
+  while enabled and holds Q otherwise. Reject transparent feedback and
+  cascades, partial writes, first-edge startup contracts and combinations
+  with the M7 memory wrapper. In slang import a private runtime initializer
+  may be discarded only for a pure expression on an unreferenced symbol.
+- Represent each latch in `Hardware.latches` by its control, polarity,
+  scheduling, width, D output, Q input, optional gated clock input and
+  source span. For a scalar low-transparent latch the continuous AND of
+  Q and its control in either operand order may supply a clock through
+  direct port bindings. Restore this gate and the latch together around
+  each Verilog export. The logic partition MUST see Q and the gated clock
+  as independent inputs and retain D as an observable output. Equivalence
+  results and mapped area apply to that partition. Require the separate
+  R62 transition proof and waveform checks for the shell. No physical
+  latch or clock gate timing model is implied.
 - Edge processes retain all events in source order. Evaluate guards, RHS
   values and write indices from the pre-edge environment. Schedule updates
   simultaneously. The last executed nonblocking write to a register wins.
@@ -833,7 +853,7 @@ ordinary expressions. Reject delays and drive strengths outside R29.
 #### R22 storage and images
 
 Retain M7 inference and proof for its registered read and enabled write
-template. Other supported one-dimensional stores expand to at most 4,096
+template. Outside R60, other supported one-dimensional stores expand to at most 4,096
 packed register bits per store with R16 selectors. A single writer process
 orders nonblocking updates. The last update to each selected bit wins.
 Reject competing processes and cross-clock writes. Continuous reads observe
@@ -854,6 +874,194 @@ order. Resolve a sibling regular file of at most 65,536 bytes with an
 ASCII alphanumeric, underscore, dot or hyphen basename ending in `.hex`.
 Reject links, missing or excess words, X/Z, address directives and other
 drivers. Writable startup state still requires M14 qualification.
+
+#### R60 single-port SRAM boundaries
+
+Keep R22's 4,096-bit register expansion limit. For larger indexed arrays
+through 65,536 bits per bank, the native and slang Typed RTL paths support
+one uninitialized unsigned array per leaf. Require zero-based power-of-two
+depth of at least two, a direct scalar rising clock and one process.
+
+```systemverilog
+always @(posedge clk)
+  if (req) begin
+    if (we) mem[addr] <= (data & mask) | (mem[addr] & ~mask);
+    else q <= mem[addr];
+  end
+```
+
+The write value may also be direct input data or a private whole-wire
+assignment of the same expression. Require the same address input on
+every access, full-width data and mask inputs, direct scalar controls
+and a whole registered output. Full writes use an all-ones mask. On a
+requested write, each enabled bit takes the new input and every other
+bit holds. On a requested read, Q samples the addressed word. Q holds
+on writes and idle edges. There is no implied reset or power-up value.
+Reject other access patterns on this path. In slang, a lone initial
+conditional with no else and a provably false equality or inequality of
+parameters or literals may be omitted. Active loaders still require a
+supported form.
+
+`Hardware.srams` records the source array, origin, dimensions, clock and
+partition pins. Each bank adds five outputs (request, write, address,
+data and mask) and one independent read-data input to the logic proof.
+Verilog exports restore each bank as an instance of a synchronous model,
+sharing the definition for equal shapes. The original public ports remain
+unchanged. The SRAM models and R59 transparent storage are outside the
+logic proofs, cell area and timing model. First-edge contracts and M7
+wrappers cannot be combined with this path. Case reset qualification
+remains available with the same R40 preconditions.
+
+#### R61 SRAM transition equivalence
+
+Before publishing a design with R60 banks, require a separate one-step
+UNSAT result for each bank and check its connections in the completed
+word netlist. Use the caller's SAT limits per bank. Report SAT with a
+replayed counterexample as `E_EQUIV` and budget exhaustion as `E_LIMIT`.
+Neither result authorizes export. Keep the successful query statistics
+in `Hardware.srams[i].proof`.
+
+The proof assumes two-state inputs, equal arbitrary prior arrays and
+equal arbitrary prior registered outputs. At a rising edge, choose any
+row and any bit position. Let `hit` indicate that the shared address
+selects this row. Let `row` be its old bit and `other` the old bit of
+the addressed row on a miss. For the selected lane, require
+
+```text
+word     = hit ? row : other
+row_next = (request & write & hit & mask) ? data : row
+q_next   = (request & !write) ? word : q
+```
+
+The [reference](../../synth-rs/crates/rtl-lower/src/sram/proof.rs)
+uses nested conditional updates. Compare both next-state bits with the
+store enable, load enable, write merge and read value expressions shared
+with Verilog export. For an unmasked store, the reference replaces the
+bit unconditionally on a write hit. Check that the implementation drives
+all mask bits high. For masked stores, quantify the mask bit freely even
+if the parent instance always writes full words.
+
+This reduction requires R60's same-address accesses and lane-independent
+operations. Check the direct clock, pin directions and widths, whole-wire
+input copies and registered output connection. The two choices of `hit`
+cover the selected row and every untouched row without enumerating the
+array. Equality of all rows and Q is preserved by each edge, hence by
+induction over any common input sequence from matching state. This result
+does not establish startup independence, four-state behavior, clock gate
+correctness, physical macro timing or equivalence of arbitrary SRAM RTL.
+
+#### R62 settled latch and clock gate equivalence
+
+Require a separate SAT query per R59 latch before publishing hardware.
+Evaluate the original Typed RTL guard at both levels of its direct scalar
+control. Compare this truth table with the enable expression used for
+export. For one arbitrary lane, let `prior` be the common initial Q, and
+let `c0, d0` and `c1, d1` be independent two-state control and data
+samples. Each sample is observed after the latch has settled.
+
+```text
+q0 = guard(c0) ? d0 : prior
+q1 = guard(c1) ? d1 : q0
+```
+
+Compare Q at both samples. Scalar control, whole-word assignment and
+independent lanes extend this check to every bit. For the scalar
+low-transparent latch followed by AND with the same clock, additionally
+require the following four observations.
+
+```text
+g0   = c0 & prior
+g1   = c1 & q0
+rise = !c0 & c1 & d0
+fall = c0 & !c1 & prior
+```
+
+The implementation computes each gated level from the settled Q and
+detects edges by comparing levels. Thus the last low-phase D qualifies a
+rise. Both high samples must have the same gated level even if D changes.
+Check the completed partition's D, Q, control and gated-clock pins and
+the original blocking or nonblocking assignment form. Trace source clock
+connections through whole-wire copies and verify each gated DFF's clock
+and edge. Continue to reject transparent feedback and cascades.
+
+Require UNSAT under the caller's per-query limits and retain statistics
+in `Hardware.latches[i].proof`. A replayed mismatch or incorrect binding
+fails with `E_EQUIV`. Exhaustion fails with `E_LIMIT`. Equality at each
+settled sample extends by induction from arbitrary matching prior Q.
+No startup independence, four-state or delta-cycle equivalence, physical
+glitch filtering, setup/hold margin or minimum pulse width is implied.
+
+#### R63 storage cell binding
+
+After `read_liberty`, synthesis, bitblast and AIG construction, use
+`techmap [k] -storage FILE` to bind every R59 and R60 boundary. A plain
+`techmap` retains the behavioral wrapper. The binding belongs to the
+active mapped implementation. Remapping without the option clears it.
+Word, bit and AIG exports retain their portable models.
+
+The [storage library](../../synth-rs/examples/techlib/storage.cells) is a
+whitespace-delimited companion to the logic library. Strip comments
+starting at `#` and ignore blank lines. Each record supplies the contract,
+cell name, unit area in logic library units, propagation delay, setup,
+hold (all times in ps), then pin names in the order below. Require finite
+nonnegative numbers, positive area and delay, distinct pins, unique cell
+names and one definition per contract including dimensions. Cell and pin
+names match `[A-Za-z_][A-Za-z0-9_$]*`. Reserve the top, logic wrapper and
+loaded Liberty cell names.
+
+| Contract | Pin roles in order | Binding |
+| --- | --- | --- |
+| `latch_high` | enable, D, Q | One cell per bit, transparent high |
+| `latch_low` | enable, D, Q | One cell per bit, transparent low |
+| `icg_low_and` | clock, enable data, held Q, gated clock | One low-transparent latch with integrated AND, both outputs required |
+| `sync_bitmask_256x22` | clock, request, write, address, data, mask, Q | One R60 bank, exact depth × width encoded in decimal |
+
+For a bank of depth D and width W, the address has log2(D) bits and
+data, mask and Q each have W bits. Request, write and per-bit mask are
+active high. Sample at the rising edge. Update Q on a requested read and
+hold it on idle or write. No reset or initialization is implied.
+Fail before replacing the previous map if any required contract is absent
+or the library is invalid. Emit named connections and link the vendor's
+modules externally. `stat` and `report_area` retain the logic breakdown and
+add storage counts, unit costs, timing metadata and combined area.
+
+The R61 and R62 proofs cover the declared contracts. The correspondence
+of external modules and pin roles to those contracts is trusted. Check
+the assembled simulation against RTL. Scalar timing metadata does not
+establish storage timing closure or change the logic SAT queries.
+
+#### R64 SG13G2 technology target
+
+The [SG13G2 projection](../../synth-rs/benchmarks/r64/README.md) supplies
+R63 contracts and structural bindings outside the generic mapper. The
+logic projection uses combinational functions and cell areas from the
+pinned 1.20 V, 25 °C corner. Rising-edge flops may use a feedback mux
+for enable. Tie unused asynchronous and scan controls inactive. Preserve
+both held Q and gated clock with a low latch and AND.
+
+A storage contract still matches the exact logical shape. An explicitly
+bound wider macro must preserve the address width, disable unused write
+lanes, discard unused read lanes and charge the full physical area.
+Disable write-through and BIST. For the 256×22 contract the 256×32
+macro uses bits 21 through 0. The other qualified banks are 256×64
+and 512×16. Require the flattened leaf inventory to reconcile with
+the projected mapping area. The SAT boundary remains the declared
+contract. Qualify both exports with the external functional models.
+
+#### R65 external timing checks
+
+The [OpenSTA runner](../../synth-rs/benchmarks/r65/README.md) consumes the
+R64 flattened assembly and original PDK timing tables. Preserve root clock
+connections to the low latch and each SRAM. Generate the gated clock from
+the AND's clock input through its output. Propagate both clocks. Check the
+gate's electrical load and report the latch's min and max data paths.
+Require each cache bank's functional controls, address, write data and
+read output to have timed paths. Verify static masks structurally.
+
+A timing report cannot substitute for a functional equivalence proof.
+The external scenario does not alter the CLI's edge-only STA subset.
+Retain negative slack as a measured result and reject incomplete timing
+coverage. Record the assumptions and netlist digest with each run.
 
 #### R23 discrete clock events
 
@@ -995,6 +1203,214 @@ comment-only branches, or the interval cannot be established. Included files
 can define macros but do not become direct buffers. Active hardware guards,
 mispaired markers and synthesis assumptions remain unsupported. This changes
 frontend acceptance only and leaves IR 0.3 unchanged.
+
+#### R34 integral membership expressions
+
+Import the slang-resolved integral subject once. Use its common comparison
+width and signedness after implicit conversions. Compare each scalar member
+for equality, applying R24 wildcard masks only to literal set members.
+Lower `[lo:hi]` to `(value >= lo) && (value <= hi)`. Runtime bounds are
+permitted. A reversed interval is empty. A single `$` endpoint omits the
+corresponding comparison. Combine the one-bit tests with a balanced OR tree.
+
+Charge one unit per member or interval against the shared 16,384 expansion
+limit regardless of interval cardinality. Reject unpacked set operands,
+tolerance ranges and observable unknowns in bounds. This expression form
+preserves the existing IR and the separate R18 rules for `case inside`.
+
+#### R36 runtime case labels
+
+For qualified cases with runtime integral labels, slang emits
+`StmtKind::CheckedCase` with a `CaseCheck` qualifier. Ordinary `Case` keeps
+its constant-label contract. Type-check every label against the selector.
+Evaluate selector and labels in the incoming environment after preceding
+blocking writes. OR the equality tests within each arm and preserve
+first-match order across arms.
+
+| Qualifier | Reject simultaneous matches in distinct arms | Require a match without default |
+| --- | --- | --- |
+| `unique` | yes | yes |
+| `unique0` | yes | no |
+| `priority` | no | yes |
+
+An explicit empty default counts as a default. An unmatched `unique0`
+without a default preserves the incoming environment and normal latch
+checks. A final arm may supply the fallback when coverage is required.
+
+Before publishing the word design, extract each required predicate cone
+from the completed drivers and bitblast it with equivalence checking.
+Query SAT for any required exclusion or coverage violation over binary
+inputs and arbitrary register outputs, subject to the R39 execution path.
+No protocol or reachable-state assumptions constrain this query. Only UNSAT discharges
+the obligation. Replay a SAT witness on the predicates and report
+`E_UNSUPPORTED` at the case. Propagate proof limits as `E_LIMIT`.
+The checking circuit stays outside the emitted hardware.
+
+#### R37 guarded loop indices
+
+While importing expanded loops, resolve an unqualified procedural `if`
+whose guard slang folded to binary bits for this iteration. Any set bit
+selects the true branch. All zeros select the else branch or an empty
+statement. Import only the selected branch into typed RTL, before resolving
+read or write indices. Restore the enclosing loop context after nested loops.
+
+Keep ordinary bounds checks on selected paths. Runtime guards retain both
+branches and their existing range checks. Qualified decisions retain their
+proof requirements. This rule does not suppress slang elaboration errors.
+
+#### R38 independent register lanes
+
+For a packed signal written by multiple edge processes, collect the static
+write intervals of each process, including both reset and normal paths.
+Use normalized offsets after flattening fixed arrays. Merge touching or
+overlapping intervals of the same process. Require a complete partition.
+Reject overlap across processes with `E_MULTIDRIVER` and uncovered bits
+with `E_UNDRIVEN`. A single writer retains its whole register. Dynamic
+memory addressing retains its existing checks. Continuous and clocked
+writers cannot share a word.
+
+Emit one DFF per contiguous owned interval with its process clock, edge,
+enable and reset. All processes read the same pre-edge word. Apply writes
+in source order to each process's pending value, then extract its owned
+intervals. Concatenate Q intervals from highest to lowest offset and
+restore declared signedness. The assembled word keeps the signal's bit
+correspondence. Only lane DFFs contribute state.
+
+Collect constant reset writes in source order. Every asynchronously
+reset lane must have a constant for every owned bit. Otherwise reject
+with `E_RESET`. Partial synchronous assignments can use ordinary next-state
+logic. A reset in one process never changes another process's lanes.
+
+#### R39 path-sensitive case checks
+
+Keep the static fast path for qualified cases whose obligations are
+already established. Emit `CheckedCase` for unresolved constant labels
+as well as runtime labels. Check the conjunction of the execution path
+and the R36 violation predicate. A case cannot use its own matches as
+path assumptions.
+
+- Capture each enclosing test before executing its branches. Require the
+  test for the then branch and its negation for the else branch.
+- Enter a case arm only on a hit and a miss for every earlier arm.
+  Enter the default only if all arms miss. Apply these constraints to
+  nested checks even when the last arm supplies the mux fallback.
+- Exclude paths that returned earlier in a block. A return inside a
+  subroutine does not constrain the caller after that call.
+- When reset inference extracts an outer reset branch, require inactive
+  reset for the else body. Statements before the reset test remain
+  unconditional with respect to that test.
+
+Include all match and path wires in the proof cone. Verify bit lowering
+and replay SAT witnesses against the path and arm predicates. Report the
+case location and two matching arm locations for overlap. Preserve the
+caller’s proof limits. The emitted datapath and latch rules are unchanged.
+
+#### R40 sequential case invariants
+
+Ordinary lowering retains R39 arbitrary-state semantics. The typed API
+`lower_with_case_reset` and the CLI option `-case-reset PORT high|low`
+allow case proofs after the named asynchronous reset is asserted and
+settled before execution. Validate the scalar input and active polarity.
+This contract is separate from the whole-design startup independence
+proof. It cannot be combined with `-assume-reset` or `-assume-domain`.
+
+After a replayed violation, a case may use one inductive relation
+`valid => left == right` only under the following conditions.
+
+1. The valid register resets asynchronously to zero under the stated
+   contract. The two distinct copies share data, enable, clock and
+   edge. Both lack resets or both have identical asynchronous resets
+   on the startup pin with the specified polarity and the same exact
+   reset value. A mixed or independent reset disqualifies the pair.
+   The valid register is distinct and uses that clock and edge too.
+2. SAT proves that the case path implies validity for arbitrary state.
+   For enabled copies, SAT also proves that an invalid register loading
+   a true valid bit implies the common enable. Include the valid register's
+   own enable in the transition premise. Unconditionally loaded copies
+   agree after every edge.
+3. Equality persists on a hold and follows from common data on a load.
+   Reset reestablishes the base case. Recheck the original case with the
+   two inputs tied in its proof cone and require UNSAT.
+
+The implication checks may replace logic ten levels upstream with
+independent inputs, retaining shared wire identities. This overapproximation
+can reject a proof. The case query itself retains its full cone. Propagate
+proof limits and retain the original violation if no candidate succeeds.
+Record reset, polarity, valid, both Q wires and case span in
+`Hardware.case_invariants`. Keep the emitted registers and datapath
+unchanged and carry the reset contract into Verilog exports.
+
+#### R47 combinational lane ownership
+
+When a continuous assignment or child output drives a static part of a
+packed variable, or multiple combinational processes target that variable,
+lower it using normalized bit offsets. A process owns the union of its
+static write windows across all branches. Repeated writes in that process
+follow blocking order. Distinct drivers must have disjoint ownership,
+even when their conditions are mutually exclusive.
+
+Every owned bit must have a definite value on every exit. A read of an
+owned bit must follow a definite assignment on every path to the read.
+Both violations produce `E_LATCH`. A read spanning multiple owners uses
+the latest local values and the external wires in source bit order.
+Only owned bits drive the final lanes. The ordinary netlist checks reject
+multiple drivers, undriven consumed bits and combinational cycles.
+A single combinational process with no other drivers retains the whole
+word assignment requirement. R38 clocked partitions remain separate.
+
+#### R48 undriven data
+
+During typed lowering the word builder may defer the missing-driver
+diagnostic until it checks observability. Validate references, widths,
+driver conflicts and cycles on the entire graph first. In topological
+order, track dependencies on undriven wires. A mux can discard such an
+arm when its selector is a proven constant choosing the other arm.
+Preserve the result width and signedness. One-bit literals, copies,
+inversion, reduction OR, equality, AND, OR and muxes with known selectors
+can establish constants. Inputs and register outputs remain unknown.
+
+Reject any remaining undriven dependency at a top port, a register pin
+(including enable, clock and reset), a runtime case match or its path
+guard with `E_UNDRIVEN`. Remove unobservable floating wires and dependent
+cells from the graph and their entries from source bit correspondence.
+Retain surviving IDs and validate the resulting netlist normally.
+Ordinary word construction and standalone validation still require a
+driver for every non-input signal. No undriven bit receives a tie-off.
+
+#### R49 compound assignments
+
+For an untimed blocking update on a named integral variable, the slang
+adapter exports an ordinary assignment with a binary expression. Supported
+operators are `+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `|=`, `^=`, `<<=`, `>>=`,
+`<<<=` and `>>>=`. The elaborated binary operator must match the compound
+operator. Preserve the implicit conversions around the captured lvalue
+read, the other operand and the result. Resolve the read against the
+blocking environment immediately before this statement. Repeated updates
+therefore see each preceding write, including on the right-hand side.
+
+The normal operand, divisor, width and resource checks still apply.
+Reject a read without a definite value. Reject selected and concatenated
+targets because the adapter does not capture their addresses for reuse.
+This feature adds no IR variant and does not change nonblocking updates.
+
+#### R50 fixed unpacked array patterns
+
+For fixed unpacked arrays with packed integral leaves, the slang frontend
+accepts positional, keyed, defaulted, replicated and nested assignment
+patterns as values. Slang resolves the keys and converts values to the
+element type. Its structured array elements arrive in increasing index
+order. Reverse those elements for descending bounds. Positional and
+replicated lists already follow declaration order. Normalize each nested
+dimension separately using the R16 layout.
+
+Require one converted element per position, or a nonempty repeated group
+that divides the declared element count exactly. Each element width must
+equal the flattened width of one position. Concatenate elements with the
+leftmost position most significant. A replication repeats the entire
+group in order. Restore element signedness on reads. The ordinary blocking
+and nonblocking rules, 65,536-bit flattened width limit, two-state checks
+and M7 memory proof requirements still apply. Dynamic and associative
+arrays remain unsupported.
 
 ### 3.7 Validation and publication
 
@@ -2113,6 +2529,95 @@ Additional rules:
 - From M4 onward every pass and lowering that changes logic or state MUST be
   gated by its applicable equivalence check. Technology mapping additionally
   uses the validated library cell models.
+
+#### R41 partitioned word-to-bit equivalence
+
+For large bitblast candidates the checker may discharge the full set of
+§8.1 observable equalities by induction over the validated combinational
+word order. Match the entire port, signal and DFF boundary before the
+first query. Only matched input and arbitrary Q pairs start as equal.
+
+1. Compare the independent symbolic result and actual candidate cone for
+   every bit of the current word cell. Stop at matched sources and earlier
+   proved pairs. Each distinct reference cut bit is a free variable shared
+   with all its proven aliases. Keep known reference constants fixed.
+2. Within the query, a buffer denotes its input. Identical gate kinds and
+   ordered translated operands denote the same Boolean term and may share
+   one Tseitin definition. Compare every result with XOR and assert the OR
+   of the differences. Require UNSAT before adding any result to the cut.
+   A per-run cache may reuse UNSAT only on equality of the complete CNF,
+   including variable count, clauses and asserted disagreement.
+3. Check all original observable pairs against the final correspondence.
+   A local SAT assignment can violate correlations among cut inputs.
+   On local SAT or an unresolved final pair, use the complete original
+   miter with the remaining budget. Only a replayed full-boundary witness
+   establishes a difference. Unknown or checker error blocks publication.
+
+Charge every solver call to the original decision, conflict and learned
+literal limits. Report the original source and observable counts, local
+partitions and reuse, and summed CNF sizes and work over actual searches.
+The default implementation partitions candidates with at least 65,536
+bit wires. Memory contracts and explicit selector cofactors retain their
+specialized whole-design checks.
+
+#### R42 partitioned bit-to-AIG equivalence
+
+At 65,536 bit wires or more, the lift may retain a temporary literal for
+each data bit, the original AND definitions and the compaction map.
+An explicit equivalence check may reconstruct this record. Both checks
+must verify the graph supplied for comparison.
+
+1. Validate the ordinary one-step boundary, including clock identity and
+   register metadata. Match each data input and arbitrary Q to its positive
+   source. Clock-only ports require no data literal. Match all output
+   positions and D, enable and reset pins with their projected literals.
+2. Require an acyclic construction graph. Constant zero and the inputs
+   retain their IDs. The surviving ANDs must reproduce the entire compacted
+   graph in order, with both mapped fanins and their phases intact.
+3. For each combinational bit cell in order, compare its Boolean operation
+   on matched operands with its recorded literal. Expand up to two AND
+   levels, normally stopping at operands. R51 preserves a shared child
+   AND definition when that child is also an operand and both its fanins
+   are operands. For example, a mux can share its true product `s & t`
+   with its false input. Reuse the actual AND and its edge phases on
+   both sides of the comparison. Acyclicity and the preceding cell proofs
+   establish this relation without constraining any independent input.
+   Each free node has one independent value shared across both expressions. Preserve constant zero and apply each
+   edge complement. UNSAT proves the result for every possible cut value,
+   including all assignments realizable in the construction graph.
+4. Use the R41 cache and cumulative budget rules. If correspondence fails
+   or a local query returns SAT, require the full boundary check with the
+   remaining budget. Replay any full witness on the supplied AIG. A limit
+   or error leaves the candidate unpublished.
+
+#### R43 verified miter reduction
+
+For graph-to-graph and bit-to-mapped comparisons with at least 65,536
+combined bit wires, the checker may reduce the complete disagreement
+circuit before solving it. Match the original one-step boundary first.
+For mapped designs reconstruct logic from the finished instance pins
+and Liberty models independently of cut selections.
+
+1. Build the ordinary XOR/OR miter over the matched primary inputs and
+   arbitrary register outputs. Apply R42 to prove a shared AIG for this
+   single-output circuit. Reconstruct its explicit AND and NOT operations.
+2. Lift this circuit again. Where both operands of an AND are functions
+   of the same two nodes, propose a canonical representation from their
+   four-row truth tables. The proposed result may be a constant, a literal,
+   a minterm, parity or a complement. Prove each result using the R42
+   local miter, expanding up to two levels on the operand side as well.
+   Keep all remaining cut values independent. The truth tables alone
+   cannot discharge a proof obligation.
+3. Assert disagreement on the reduced circuit, even for a constant output.
+   Only UNSAT establishes equivalence. Replay SAT assignments in original
+   source order on both original operands and through the direct graph or
+   mapped simulator. A failed replay is a checker error.
+
+Within each comparison, both lifts, fallback queries and the residual
+search share one cumulative SAT budget. Report the original boundary
+counts and sum all partition counts, cache hits and solver work. Resource
+exhaustion blocks publication. The cover and assembled design continue
+to require separate proofs.
 
 ### 8.4 Serialization guidance
 

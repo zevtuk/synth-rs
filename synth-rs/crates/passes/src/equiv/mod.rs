@@ -7,8 +7,10 @@ mod encode;
 pub(crate) mod evaluate;
 mod migration;
 mod miter;
+mod partitions;
 pub use migration::compare_lowerings;
-pub(crate) use miter::copy_logic;
+pub(crate) use miter::{copy_logic, remap};
+pub(crate) use partitions::Partitions;
 mod probe;
 pub mod sat;
 pub(crate) mod word;
@@ -18,7 +20,7 @@ pub use check::{Check, Verdict};
 pub use cnf::{Cnf, Lit, Var};
 pub use encode::Encoding;
 pub use evaluate::{Difference, Sample};
-pub use miter::Miter;
+pub use miter::{case_violation, CaseViolation, Miter};
 
 use ir::BitError;
 

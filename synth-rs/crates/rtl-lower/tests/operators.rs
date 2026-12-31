@@ -69,3 +69,42 @@ fn reject_unproven_or_excessive_operations() {
         assert_eq!(err.span.unwrap().file.as_ref(), "operators.sv");
     }
 }
+
+#[test]
+fn compound_updates_match_explicit_blocking_reads() {
+    for op in [
+        "+", "-", "*", "/", "%", "&", "|", "^", "<<", ">>", "<<<", ">>>",
+    ] {
+        let rhs = match op {
+            "/" | "%" => "4'sd3",
+            "<<" | ">>" | "<<<" | ">>>" => "b[1:0]",
+            _ => "b",
+        };
+        let src = format!(
+            "module m(input signed [3:0] a,input signed [2:0] b,output logic signed [3:0] y);
+             always_comb begin y=a; y {op}= {rhs}; end endmodule"
+        );
+        let expanded = src.replace(&format!("{op}="), &format!("= y {op}"));
+        let expected = import(&expanded, "m").unwrap();
+        let actual = import(&src, "m").unwrap();
+        compare_lowerings(&expected.net, &actual.net, Limits::default()).unwrap();
+    }
+}
+
+#[test]
+fn compound_updates_require_defined_operands() {
+    for (body, code) in [
+        ("y |= a;", "E_LATCH"),
+        ("if (a[0]) y=a; y ^= b;", "E_LATCH"),
+        ("y=a; y /= b;", "E_UNSUPPORTED"),
+        ("y=a; y %= 4'd0;", "E_UNSUPPORTED"),
+    ] {
+        let src = format!(
+            "module m(input [3:0] a,b,output logic [3:0] y);
+             always_comb begin {body} end endmodule"
+        );
+        let err = import(&src, "m").unwrap_err();
+        assert_eq!(err.code, code, "{body}: {err}");
+        assert_eq!(err.span.unwrap().line, 2);
+    }
+}

@@ -88,6 +88,13 @@ impl Lower {
                 Item::Always(p) if matches!(p.kind, AlwaysKind::Comb | AlwaysKind::Wildcard) => {
                     self.process(p)?
                 }
+                Item::Always(p) if matches!(p.kind, AlwaysKind::Latch) => {
+                    return Err(Error::at(
+                        "E_LATCH",
+                        &p.span,
+                        "always_latch requires a typed frontend",
+                    ))
+                }
                 Item::Always(p) => self.sequential(p)?,
                 Item::Instance(i) => self.instance(file, i)?,
                 Item::Generate(g) => self.generate(file, g, ordinal)?,

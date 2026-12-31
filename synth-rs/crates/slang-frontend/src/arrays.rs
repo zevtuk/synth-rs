@@ -1,6 +1,37 @@
-//! Normalize fixed data arrays, retaining indexed clocked storage for M7.
+//! Normalize fixed data arrays, retaining M7 and large SRAM candidates.
 use super::*;
 use std::collections::HashSet;
+
+// Retain large, request-gated single-port candidates as unpacked storage.
+// The shared lowerer validates clock, addressing and mask semantics.
+fn sram_candidates(n: &Node, names: &mut HashSet<String>) {
+    fn single(mut n: &Node) -> &Node {
+        while n.tag == "block" && n.children.len() == 1 {
+            n = &n.children[0];
+        }
+        n
+    }
+    if n.tag == "if" && n.children.len() == 2 {
+        let write = single(&n.children[1]);
+        if write.tag == "if" && write.children.len() == 3 {
+            let store = single(&write.children[1]);
+            if store.tag == "nba" && store.children[0].tag == "index" {
+                let array = &store.children[0].children[0];
+                if array.tag == "ref" && array.unpacked == 1 {
+                    let (l, r) = array.ranges[0];
+                    if (u64::from(l.abs_diff(r)) + 1) * u64::from(array.width)
+                        > u64::from(MAX_REGISTER_MEMORY_BITS)
+                    {
+                        names.insert(array.text.clone());
+                    }
+                }
+            }
+        }
+    }
+    for child in &n.children {
+        sram_candidates(child, names);
+    }
+}
 
 fn memory_targets(n: &Node, names: &mut HashSet<String>) {
     if n.tag == "nba" {
@@ -63,7 +94,9 @@ impl Import {
             fn check(import: &mut Import, n: &Node, names: &HashSet<String>) -> Result<()> {
                 if n.tag == "var" && names.contains(&n.text) {
                     let (l, r) = n.ranges[0];
-                    if (u64::from(l.abs_diff(r)) + 1) * u64::from(n.width) > 4096 {
+                    if (u64::from(l.abs_diff(r)) + 1) * u64::from(n.width)
+                        > u64::from(MAX_REGISTER_MEMORY_BITS)
+                    {
                         let mut err = import.unsupported(n);
                         err.code = "E_LIMIT";
                         err.message = "register memory exceeds 4096 bits".into();
@@ -75,8 +108,11 @@ impl Import {
                 }
                 Ok(())
             }
+            let mut srams = HashSet::new();
+            sram_candidates(root, &mut srams);
+            memories.retain(|name| !srams.contains(name));
             check(self, root, &memories)?;
-            memories.clear();
+            memories = srams;
         }
         self.flatten(root, &memories)
     }
@@ -108,6 +144,23 @@ impl Import {
                 return Err(e);
             }
             n.width = width as u32;
+        }
+        if matches!(n.tag.as_str(), "pattern" | "array_repeat") {
+            // Slang binds each item to the element type. Check the shape
+            // before dropping the outer dimension, even for nested lists.
+            let (l, r) = n.ranges[0];
+            let count = l.abs_diff(r) + 1;
+            let items = n.children.len() as u32;
+            if items == 0
+                || !count.is_multiple_of(items)
+                || (n.tag == "pattern" && items != count)
+                || n.children.iter().any(|item| item.width != n.width / count)
+            {
+                let mut e = self.unsupported(n);
+                e.code = "E_WIDTH";
+                e.message = "assignment pattern does not match fixed array shape".into();
+                return Err(e);
+            }
         }
         n.unpacked = 0;
         n.signed = false;

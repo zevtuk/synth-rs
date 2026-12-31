@@ -181,6 +181,7 @@ impl Import {
                     "writable function arguments require a direct blocking assignment".into();
                 return Err(err);
             }
+            "inside" => return self.inside(n, ty, s),
             "wild" => self.wildcard(n, s)?,
             "bits" => X::Bits(self.d.add_constant(ty, &n.text, s)?),
             "cast" => {
@@ -213,6 +214,13 @@ impl Import {
                 offset: n.field_offset,
                 width: n.width,
             },
+            "array_repeat" => {
+                // The validated target count includes every repetition.
+                // Repeat expression IDs, avoiding copies of nested ASTs.
+                let parts = a.iter().map(|p| self.expr(p)).collect::<Result<Vec<_>>>()?;
+                let (l, r) = n.ranges[0];
+                X::Concat(parts.repeat((l.abs_diff(r) as usize + 1) / parts.len()))
+            }
             "pattern" | "concat" => {
                 X::Concat(a.iter().map(|p| self.expr(p)).collect::<Result<_>>()?)
             }

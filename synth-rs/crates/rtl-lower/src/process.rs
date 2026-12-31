@@ -11,7 +11,16 @@ pub(super) struct Update {
 }
 // Missing key = external signal. None = local without a definite value.
 pub(super) type Updates = Map<SignalId, Option<Update>>;
+type Targets = Map<SignalId, Vec<std::ops::Range<u32>>>;
+// Each entry pairs a normalized LSB offset with the lane Q wire.
+type Registers = Map<SignalId, Vec<(u32, Value)>>;
 type Resets = Map<SignalId, String>;
+
+struct Plan<'a> {
+    process: &'a Process,
+    targets: Targets,
+    regs: Registers,
+}
 
 /// Returned paths stop executing. The ordinary environment holds only
 /// paths still inside the body. No predicate means every path returned.
@@ -35,8 +44,28 @@ impl Lower<'_> {
         }
         Ok(id)
     }
-    fn targets(&self, root: StmtId) -> Result<Updates> {
-        let mut targets = Map::new();
+    // Discover shared words before allocating wires. A lone combinational
+    // writer still has to define the entire word.
+    pub(super) fn split_combinational(
+        &self,
+        inst: &Instance,
+        split: &mut Set<SignalId>,
+    ) -> Result<()> {
+        let mut seen = Set::new();
+        for &id in &inst.processes {
+            let p = self.d.process(id)?;
+            if p.events.is_empty() {
+                for sig in self.targets(p.body)?.into_keys() {
+                    if !seen.insert(sig) {
+                        split.insert(sig);
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+    fn targets(&self, root: StmtId) -> Result<Targets> {
+        let mut targets = Targets::new();
         let mut todo = vec![root];
         while let Some(id) = todo.pop() {
             let stmt = self.d.stmt(id)?;
@@ -47,13 +76,6 @@ impl Lower<'_> {
                 S::Assign { target, .. } => {
                     for p in self.d.write_parts(*target)? {
                         let sig = self.d.signal(p.signal)?;
-                        if self.lanes.contains_key(&p.signal) {
-                            return Err(error(
-                                "E_MULTIDRIVER",
-                                s,
-                                "mixed continuous and procedural drivers",
-                            ));
-                        }
                         if sig.kind == SignalKind::Net || p.index.is_some() {
                             return Err(error(
                                 "E_UNSUPPORTED",
@@ -62,7 +84,10 @@ impl Lower<'_> {
                             ));
                         }
                         if sig.kind != SignalKind::Temporary {
-                            targets.insert(p.signal, None);
+                            targets
+                                .entry(p.signal)
+                                .or_default()
+                                .push(p.target_offset..p.target_offset + p.width);
                         }
                     }
                 }
@@ -75,7 +100,7 @@ impl Lower<'_> {
                     todo.push(*then_stmt);
                     todo.extend(otherwise);
                 }
-                S::Case { arms, default, .. } => {
+                S::CheckedCase { arms, default, .. } | S::Case { arms, default, .. } => {
                     todo.extend(arms.iter().map(|a| a.body));
                     todo.extend(default);
                 }
@@ -83,11 +108,116 @@ impl Lower<'_> {
         }
         Ok(targets)
     }
-    pub(super) fn process(&mut self, p: &Process) -> Result<()> {
-        let s = self.d.span(p.span)?;
-        let mut env = self.targets(p.body)?;
-        if !p.events.is_empty() {
-            return self.sequential(p, s);
+    pub(super) fn processes(&mut self, inst: &Instance) -> Result<()> {
+        let mut plans = Vec::new();
+        let mut owners = Map::<SignalId, Vec<usize>>::new();
+        for (i, &id) in inst.processes.iter().enumerate() {
+            let p = self.d.process(id)?;
+            let targets = self.targets(p.body)?;
+            if !p.events.is_empty() {
+                for &sig in targets.keys() {
+                    if self.lanes.contains_key(&sig) {
+                        return Err(error(
+                            "E_MULTIDRIVER",
+                            self.d.span(p.span)?,
+                            "mixed continuous and clocked drivers",
+                        ));
+                    }
+                    owners.entry(sig).or_default().push(i);
+                }
+            }
+            plans.push(Plan {
+                process: p,
+                targets,
+                regs: Registers::new(),
+            });
+        }
+        for (sig, writers) in owners {
+            let whole = self.signals[&sig];
+            if let [i] = writers[..] {
+                plans[i].regs.insert(sig, vec![(0, whole)]);
+                continue;
+            }
+            // Merge repeated and adjacent writes within one process. Across
+            // processes require a disjoint partition of the declared word.
+            let mut ranges = vec![];
+            for i in writers {
+                for r in &plans[i].targets[&sig] {
+                    ranges.push((r.start, r.end, i));
+                }
+            }
+            ranges.sort_unstable();
+            let mut merged = Vec::<(u32, u32, usize)>::new();
+            let mut gap = false;
+            for (lo, hi, i) in ranges {
+                if let Some((_, end, owner)) = merged.last_mut() {
+                    if *owner == i && lo <= *end {
+                        *end = hi.max(*end);
+                        continue;
+                    }
+                    if lo < *end {
+                        return Err(error(
+                            "E_MULTIDRIVER",
+                            self.d.span(plans[i].process.span)?,
+                            "overlapping clocked register lanes",
+                        ));
+                    }
+                    gap |= lo != *end;
+                } else {
+                    gap = lo != 0;
+                }
+                merged.push((lo, hi, i));
+            }
+            let span = self.d.span(self.d.signal(sig)?.span)?;
+            if gap || merged.last().unwrap().1 != whole.ty.width {
+                return Err(error(
+                    "E_UNDRIVEN",
+                    span,
+                    "incomplete clocked register lanes",
+                ));
+            }
+            let mut parts = vec![];
+            for (lo, hi, i) in merged.into_iter().rev() {
+                let q = self.wire(format!("$reg{}", self.next), unsigned(hi - lo), span)?;
+                self.next += 1;
+                plans[i].regs.entry(sig).or_default().push((lo, q));
+                parts.push(q.id);
+            }
+            if whole.ty.signed {
+                let joined =
+                    self.emit(unsigned(whole.ty.width), span, |y| C::Concat { parts, y })?;
+                let signed = self.part(joined, 0, whole.ty, span)?;
+                self.drive(whole.id, signed, span)?;
+            } else {
+                self.cell(C::Concat { parts, y: whole.id }, span)?;
+            }
+        }
+        for Plan {
+            process: p,
+            targets,
+            regs,
+        } in plans
+        {
+            let s = self.d.span(p.span)?;
+            if p.kind == ProcessKind::AlwaysLatch {
+                continue;
+            }
+            if p.events.is_empty() {
+                self.combinational(p, s, targets)?;
+            } else {
+                self.sequential(p, s, &regs)?;
+            }
+        }
+        Ok(())
+    }
+    fn combinational(&mut self, p: &Process, s: &SourceSpan, targets: Targets) -> Result<()> {
+        let mut env = Updates::new();
+        for (id, ranges) in targets {
+            env.insert(id, None);
+            if self.lanes.contains_key(&id) {
+                self.owned
+                    .insert(id, ranges.into_iter().flatten().collect());
+            }
         }
         self.external = false;
         self.execute(p.body, &mut env, false, 0)?;
@@ -102,20 +232,41 @@ impl Lower<'_> {
             if self.d.signal(id)?.kind == SignalKind::Temporary {
                 continue;
             }
-            let value = u
-                .filter(|u| u.defined.is_none())
-                .ok_or_else(|| error("E_LATCH", s, "incomplete combinational assignment"))?;
-            self.drive(self.signals[&id].id, value.data, s)?;
+            let latch = || error("E_LATCH", s, "incomplete combinational assignment");
+            let value = u.ok_or_else(latch)?;
+            if let Some(bits) = self.owned.remove(&id) {
+                for i in bits {
+                    if value.defined.as_ref().is_some_and(|mask| !mask[i as usize]) {
+                        return Err(latch());
+                    }
+                    let bit = self.slice(value.data, i, 1, s)?;
+                    let lane = self.lane(id, i)?;
+                    self.drive(lane, bit, s)?;
+                }
+            } else {
+                if value.defined.is_some() {
+                    return Err(latch());
+                }
+                self.drive(self.signals[&id].id, value.data, s)?;
+            }
         }
         Ok(())
     }
+    // Attach a condition only to obligations created inside this branch.
+    // Keep the actual wire selected before any blocking writes in its body.
+    fn guard_cases(&mut self, start: usize, wire: Wire, taken: bool) {
+        for case in &mut self.cases[start..] {
+            case.path.push((wire, taken));
+        }
+    }
+
     fn execute(&mut self, id: StmtId, env: &mut Updates, edge: bool, depth: usize) -> Result<Flow> {
         let stmt = self.d.stmt(id)?;
         let s = self.d.span(stmt.span)?;
         if depth > 128 {
             return Err(error("E_LIMIT", s, "process nesting limit"));
         }
-        let mut exits = None;
+        let mut exits: Flow = None;
         match &stmt.kind {
             S::Return => {
                 return Ok(Some(Exit {
@@ -142,7 +293,12 @@ impl Lower<'_> {
             S::Empty => {}
             S::Block(body) => {
                 for &sub in body {
-                    if let Some(mut later) = self.execute(sub, env, edge, depth + 1)? {
+                    let start = self.cases.len();
+                    let flow = self.execute(sub, env, edge, depth + 1)?;
+                    if let Some(earlier) = exits.as_ref().and_then(|e| e.when) {
+                        self.guard_cases(start, earlier.id, false);
+                    }
+                    if let Some(mut later) = flow {
                         if let Some(Exit {
                             when: Some(earlier),
                             values,
@@ -175,13 +331,23 @@ impl Lower<'_> {
             } => {
                 let sel = self.process_expr(*test, env, edge)?;
                 let mut yes = env.clone();
+                let start = self.cases.len();
                 let taken = self.execute(*then_stmt, &mut yes, edge, depth + 1)?;
+                self.guard_cases(start, sel.id, true);
                 if let Some(no) = otherwise {
+                    let start = self.cases.len();
                     exits = self.execute(*no, env, edge, depth + 1)?;
+                    self.guard_cases(start, sel.id, false);
                 }
                 exits = self.join(sel, (yes, taken), (env, exits), edge, s)?;
             }
-            S::Case {
+            S::CheckedCase {
+                selector,
+                arms,
+                default,
+                ..
+            }
+            | S::Case {
                 selector,
                 arms,
                 default,
@@ -205,17 +371,45 @@ impl Lower<'_> {
                     }
                     choices.push((test.unwrap(), arm.body));
                 }
+                // Matches use the incoming procedural environment, including
+                // preceding blocking writes. Check distinct arms, not labels.
+                let mut require_coverage = false;
+                if let S::CheckedCase { check, .. } = stmt.kind {
+                    require_coverage = check != CaseCheck::Unique0 && default.is_none();
+                    let exclusive = check != CaseCheck::Priority && choices.len() > 1;
+                    if exclusive || require_coverage {
+                        self.cases.push(cases::Obligation {
+                            span: s.clone(),
+                            exclusive,
+                            coverage: require_coverage,
+                            path: vec![],
+                            arms: arms
+                                .iter()
+                                .map(|a| self.d.span(a.span).cloned())
+                                .collect::<Result<_>>()?,
+                            matches: choices.iter().map(|(value, _)| value.id).collect(),
+                        });
+                    }
+                }
+                // Lower in reverse mux order. Each earlier match excludes
+                // every later arm and the default, never the parent check.
+                let nested = self.cases.len();
                 let incoming = env.clone();
                 if let Some(no) = default {
                     exits = self.execute(*no, env, edge, depth + 1)?;
-                } else if self.d.case_covers(*selector, arms)? {
+                } else if require_coverage || self.d.case_covers(*selector, arms)? {
                     // With full coverage the final arm supplies the fallback.
                     // Otherwise keep the incoming environment for no match.
-                    exits = self.execute(choices.pop().unwrap().1, env, edge, depth + 1)?;
+                    let (test, body) = choices.pop().unwrap();
+                    exits = self.execute(body, env, edge, depth + 1)?;
+                    self.guard_cases(nested, test.id, true);
                 }
                 for (test, body) in choices.into_iter().rev() {
                     let mut yes = incoming.clone();
+                    self.guard_cases(nested, test.id, false);
+                    let start = self.cases.len();
                     let taken = self.execute(body, &mut yes, edge, depth + 1)?;
+                    self.guard_cases(start, test.id, true);
                     exits = self.join(test, (yes, taken), (env, exits), edge, s)?;
                 }
             }
@@ -397,7 +591,7 @@ impl Lower<'_> {
         }
         Ok(())
     }
-    fn guard(&self, id: ExprId) -> Result<(ExprId, Polarity)> {
+    pub(super) fn guard(&self, id: ExprId) -> Result<(ExprId, Polarity)> {
         let high = Polarity::High;
         let low = Polarity::Low;
         match self.d.expr(id)?.kind {
@@ -441,15 +635,15 @@ impl Lower<'_> {
         }
         Ok((id, high))
     }
-    fn control(&self, id: ExprId) -> Result<Option<Wire>> {
+    pub(super) fn control(&self, id: ExprId) -> Result<Option<Wire>> {
         Ok(match self.d.expr(id)?.kind {
             X::Read(sig) => self.controls.get(&sig).copied(),
             _ => None,
         })
     }
-    fn constants(&self, id: StmtId) -> Result<Option<Resets>> {
+    fn constants(&self, id: StmtId, regs: &Registers) -> Result<Option<Resets>> {
         let mut todo = vec![id];
-        let mut out = Map::new();
+        let mut out = Resets::new();
         while let Some(id) = todo.pop() {
             match &self.d.stmt(id)?.kind {
                 S::Block(body) => todo.extend(body.iter().rev()),
@@ -459,21 +653,35 @@ impl Lower<'_> {
                     };
                     let bits = self.d.constant(c)?.bits();
                     for p in self.d.write_parts(*target)? {
-                        if self.d.signal(p.signal)?.kind == SignalKind::Temporary
-                            || p.width != self.signals[&p.signal].ty.width
-                        {
+                        if !regs.contains_key(&p.signal) {
                             return Ok(None);
                         }
+                        let width = self.signals[&p.signal].ty.width as usize;
+                        let word = out.entry(p.signal).or_insert_with(|| "?".repeat(width));
                         let end = bits.len() - p.rhs_offset as usize;
-                        out.insert(p.signal, bits[end - p.width as usize..end].into());
+                        let dst = width - p.target_offset as usize;
+                        word.replace_range(
+                            dst - p.width as usize..dst,
+                            &bits[end - p.width as usize..end],
+                        );
                     }
                 }
                 _ => return Ok(None),
             }
         }
+        // A reset must define every bit owned by this process. Unowned
+        // positions never reach a DFF. Partial sync resets use normal logic.
+        for (sig, bits) in &out {
+            for &(lo, q) in &regs[sig] {
+                let end = bits.len() - lo as usize;
+                if bits[end - q.ty.width as usize..end].contains('?') {
+                    return Ok(None);
+                }
+            }
+        }
         Ok((!out.is_empty()).then_some(out))
     }
-    fn sequential(&mut self, p: &Process, s: &SourceSpan) -> Result<()> {
+    fn sequential(&mut self, p: &Process, s: &SourceSpan, regs: &Registers) -> Result<()> {
         let body = self.single(p.body)?;
         let asynchronous = p.events.len() == 2;
         let mut candidate = body;
@@ -511,7 +719,7 @@ impl Lower<'_> {
         } = self.d.stmt(candidate)?.kind
         {
             if let Some(values) = self
-                .constants(then_stmt)?
+                .constants(then_stmt, regs)?
                 .filter(|_| asynchronous || otherwise.is_some() || !prefix.is_empty())
             {
                 let (guard, active) = self.guard(test)?;
@@ -565,6 +773,7 @@ impl Lower<'_> {
         let clk = *self
             .controls
             .get(&clock.signal)
+            .or_else(|| self.gated.get(&clock.signal))
             .ok_or_else(|| error("E_CLOCK", s, "expected direct unsigned one-bit top input"))?;
         let mut updates = Map::new();
         if !resets.is_empty() {
@@ -573,7 +782,12 @@ impl Lower<'_> {
             }
         }
         if let Some(id) = normal {
+            let start = self.cases.len();
             self.execute(id, &mut updates, true, 0)?;
+            // Reset inference removes the outer if from the normal body.
+            if let Some(r) = resets.values().next() {
+                self.guard_cases(start, r.rst, r.active == Polarity::Low);
+            }
         }
         for id in resets.keys() {
             updates.entry(*id).or_insert(Some(Update {
@@ -587,7 +801,7 @@ impl Lower<'_> {
                 continue;
             }
             let mut u = u.unwrap();
-            let reset = resets.get(&id).cloned();
+            let reset = resets.get(&id);
             if reset.is_none() && prefix.is_empty() {
                 if asynchronous {
                     return Err(error("E_RESET", s, "missing asynchronous reset value"));
@@ -600,17 +814,31 @@ impl Lower<'_> {
                     u.enable = Some(self.gate(permit, u.enable, s)?);
                 }
             }
-            self.cell(
-                C::Dff {
-                    q: self.signals[&id].id,
-                    d: u.data.id,
-                    en: u.enable.map(|e| e.id),
-                    reset,
-                    clk,
-                    clk_edge: clock.edge,
-                },
-                s,
-            )?;
+            for &(lo, q) in &regs[&id] {
+                let d = self.part(u.data, lo, q.ty, s)?;
+                let reset = reset.map(|r| {
+                    let end = r.value.len() - lo as usize;
+                    Reset {
+                        value: r.value[end - q.ty.width as usize..end].into(),
+                        ..*r
+                    }
+                });
+                if self.gated.contains_key(&clock.signal) {
+                    self.gated_consumers
+                        .insert(q.id, (self.signals[&clock.signal].id, clock.edge));
+                }
+                self.cell(
+                    C::Dff {
+                        q: q.id,
+                        d: d.id,
+                        en: u.enable.map(|e| e.id),
+                        reset,
+                        clk,
+                        clk_edge: clock.edge,
+                    },
+                    s,
+                )?;
+            }
         }
         Ok(())
     }

@@ -11,6 +11,8 @@ use ir::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
+mod partition;
+
 type Bus = Vec<BitId>;
 type Values = BTreeMap<SignalId, Bus>;
 type Result<T> = std::result::Result<T, BitError>;
@@ -68,11 +70,27 @@ pub(crate) fn verify_adder(
     // Full-width reference rows and shrinking production rows can obscure
     // multiplier matches. Try signature-guided decisions after structural
     // ones. Both use the same complete miter and the same CDCL budget.
-    boundary.simulation_probes = word
-        .module
-        .cells
-        .iter()
-        .any(|c| matches!(c.kind, C::Binary { op: B::Mul, .. }));
+    // Decoded control feeding an adder can also obscure carry matches.
+    boundary.simulation_probes = (boundary.match_complements
+        && word
+            .module
+            .cells
+            .iter()
+            .any(|c| matches!(c.kind, C::Binary { op: B::Add, .. })))
+        || word
+            .module
+            .cells
+            .iter()
+            .any(|c| matches!(c.kind, C::Binary { op: B::Mul, .. }));
+    // Keep small queries and the specialized memory and cofactor
+    // obligations on the original whole-design checker.
+    const PARTITION_BITS: usize = 65_536;
+    if candidate.module.bits.len() >= PARTITION_BITS
+        && split.is_none()
+        && word.module.memory.is_none()
+    {
+        return partition::verify(word, order, boundary, limits);
+    }
     stats::verify("bitblast", Ok(boundary), limits)
 }
 

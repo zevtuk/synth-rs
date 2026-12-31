@@ -14,6 +14,7 @@ pub enum AssignmentKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ProcessKind {
     AlwaysComb,
+    AlwaysLatch,
     Wildcard,
     AlwaysFF,
     EdgeAlways,
@@ -42,6 +43,13 @@ pub struct Arm {
     pub span: SpanId,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CaseCheck {
+    Unique,
+    Unique0,
+    Priority,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StmtKind {
     Empty,
@@ -58,6 +66,13 @@ pub enum StmtKind {
         test: ExprId,
         then_stmt: StmtId,
         otherwise: Option<StmtId>,
+    },
+    /// Runtime labels require a proof before publishing word hardware.
+    CheckedCase {
+        check: CaseCheck,
+        selector: ExprId,
+        arms: Vec<Arm>,
+        default: Option<StmtId>,
     },
     Case {
         selector: ExprId,
@@ -183,11 +198,20 @@ impl Design {
                 children.push(*then_stmt);
                 children.extend(otherwise);
             }
-            StmtKind::Case {
+            StmtKind::CheckedCase {
+                selector,
+                arms,
+                default,
+                ..
+            }
+            | StmtKind::Case {
                 selector,
                 arms,
                 default,
             } => {
+                if matches!(kind, StmtKind::CheckedCase { .. }) && arms.is_empty() {
+                    return Err(error("E_STATE", "checked case requires an arm", Some(s)));
+                }
                 self.local_expr(owner, *selector, s)?;
                 let ty = self.value_type(*selector)?;
                 for arm in arms {
@@ -197,7 +221,9 @@ impl Design {
                     }
                     for &pattern in &arm.patterns {
                         let p = self.expr(pattern)?;
-                        if !matches!(p.kind, ExprKind::Bits(_)) {
+                        if matches!(kind, StmtKind::CheckedCase { .. }) {
+                            self.local_expr(owner, pattern, origin)?;
+                        } else if !matches!(p.kind, ExprKind::Bits(_)) {
                             return Err(error(
                                 "E_UNSUPPORTED",
                                 "case pattern must be a folded constant",
@@ -301,6 +327,9 @@ impl Design {
         }
         let incompatible = if clocked {
             root.blocking
+        } else if kind == ProcessKind::AlwaysLatch {
+            // Single guarded updates preserve either scheduling form.
+            None
         } else {
             root.nonblocking
         };

@@ -898,3 +898,298 @@ fn mixed_library_import_is_explicit_and_reports_exclusions() {
     assert!(log.contains("read_liberty: nldm cells 1"));
     fs::remove_dir_all(dir).unwrap();
 }
+
+const LATCH_DESIGN: &str = r#"
+module demo(input logic clk, en, te, input logic [3:0] d,
+            output logic [3:0] q, held, output logic g);
+  logic e;
+  always_latch if (!clk) e = en | te;
+  assign g = e & clk;
+  always_latch if (en) held <= d;
+  always_ff @(posedge g) q <= d;
+endmodule
+"#;
+
+fn typed_frontends() -> impl Iterator<Item = &'static str> {
+    std::iter::once("native").chain(cfg!(feature = "slang").then_some("slang"))
+}
+
+#[test]
+fn explicit_latches_require_a_safe_transparent_boundary() {
+    let dir = std::env::temp_dir().join(format!("latch-check-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(dir.join("in.sv"), LATCH_DESIGN).unwrap();
+    reject(
+        &dir,
+        "read_verilog in.sv; synth -frontend direct",
+        "E_LATCH",
+    );
+    for frontend in typed_frontends() {
+        let cmd = format!("read_verilog in.sv; synth -frontend {frontend} -top demo");
+        fs::write(dir.join("in.sv"), LATCH_DESIGN).unwrap();
+        let result = script(&dir, &format!("{cmd}; bitblast; aig; equiv"));
+        assert!(result.status.success(), "{result:?}");
+        let log = String::from_utf8(result.stdout).unwrap();
+        assert!(log.contains("storage: 2 transparent latches, 1 integrated clock gates."));
+        assert!(log.contains("width 1 control clk low integrated gate. Step proof Equivalent (UNSAT)\n  SAT: sources 5 observables 6"));
+        assert!(log.contains("width 4 control en high. Step proof Equivalent (UNSAT)\n  SAT: sources 5 observables 2"));
+        assert!(log.contains("equiv: bitblast -> active AIG proof Equivalent (UNSAT)"));
+        let err = reject(
+            &dir,
+            &format!("sat_limits 0 0 0; {cmd}; write_verilog unproved.v"),
+            "E_LIMIT",
+        );
+        assert!(
+            err.contains("latch __synth_latch0_q step") && err.contains("SAT unknown"),
+            "{err}"
+        );
+        assert!(!dir.join("unproved.v").exists());
+        for guard in ["~clk", "clk == 1'b0", "1'b1 != clk", "clk == 0"] {
+            let src = LATCH_DESIGN
+                .replace("!clk", guard)
+                .replace("e & clk", "clk & e");
+            fs::write(dir.join("in.sv"), src).unwrap();
+            let run = script(&dir, &cmd);
+            assert!(run.status.success(), "{guard}: {run:?}");
+            assert!(String::from_utf8(run.stdout)
+                .unwrap()
+                .contains("low integrated gate. Step proof Equivalent (UNSAT)"));
+        }
+        fs::write(dir.join("in.sv"), LATCH_DESIGN).unwrap();
+        reject(&dir, &format!("{cmd}; seqcheck"), "E_LATCH");
+        for (from, to, code) in [
+            ("if (en) held <= d;", "if (en) held = ~held;", "E_LATCH"),
+            ("if (en) held <= d;", "if (en & te) held = d;", "E_LATCH"),
+            (
+                "if (en) held <= d;",
+                "if (en) held <= d; else held <= 4'b0;",
+                "E_LATCH",
+            ),
+            ("if (!clk)", "if (clk)", "E_CLOCK"),
+            ("e & clk", "e & te", "E_CLOCK"),
+            ("always_latch if (!clk)", "always_comb if (!clk)", "E_LATCH"),
+        ] {
+            fs::write(dir.join("in.sv"), LATCH_DESIGN.replace(from, to)).unwrap();
+            reject(&dir, &cmd, code);
+        }
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+#[ignore = "requires iverilog and vvp"]
+fn latch_and_gate_waveforms_across_exports() {
+    let dir = std::env::temp_dir().join(format!("latch-sim-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(dir.join("in.sv"), LATCH_DESIGN).unwrap();
+    fs::write(dir.join("storage.cells"), STORAGE_CELLS).unwrap();
+    fs::write(
+        dir.join("cells.lib"),
+        include_str!("../../../examples/techlib/educational.lib"),
+    )
+    .unwrap();
+    fs::write(
+        dir.join("cells.v"),
+        concat!(
+            include_str!("../../../examples/techlib/educational.v"),
+            "\n",
+            include_str!("../../../examples/techlib/storage.v")
+        ),
+    )
+    .unwrap();
+    fs::write(
+        dir.join("tb.sv"),
+        r#"
+module tb;
+  logic clk,en,te;
+  logic [3:0] d;
+  wire [3:0] q,held;
+  wire g;
+  integer edges=0;
+  demo dut(.*);
+  always @(posedge g) edges++;
+  initial begin
+    clk=0; en=1; te=0; d=1; #2;
+    d=2; #2; if (held!==2 || g!==0) $fatal;
+    clk=1; #2; if (q!==2 || g!==1) $fatal;
+    en=0; #2; d=3; #2; if (held!==2 || g!==1) $fatal;
+    clk=0; #2; clk=1; #2;
+    te=1; #2; if (g!==0 || q!==2 || edges!=1) $fatal;
+    clk=0; #2; clk=1; #2;
+    te=0; #2; if (q!==3 || g!==1 || edges!=2) $fatal;
+    $finish;
+  end
+endmodule
+"#,
+    )
+    .unwrap();
+    for frontend in typed_frontends() {
+        let result=script(&dir,&format!("read_verilog in.sv; read_liberty cells.lib; synth -frontend {frontend}; write_verilog word.v; bitblast; write_verilog bit.v; aig; write_verilog aig.v; techmap 2; equiv; write_verilog mapped.v; techmap 2 -storage storage.cells; equiv; write_verilog bound.v"));
+        assert!(result.status.success(), "{result:?}");
+        for file in ["in.sv", "word.v", "bit.v", "aig.v", "mapped.v", "bound.v"] {
+            let compile = Command::new("iverilog")
+                .current_dir(&dir)
+                .args(["-g2012", "-s", "tb", "-o", "sim", file, "tb.sv", "cells.v"])
+                .output()
+                .unwrap();
+            assert!(compile.status.success(), "{file}: {compile:?}");
+            let sim = Command::new("vvp")
+                .current_dir(&dir)
+                .args(["-N", "sim"])
+                .output()
+                .unwrap();
+            assert!(sim.status.success(), "{frontend} {file}: {sim:?}");
+        }
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+const SRAM: &str = include_str!("fixtures/sram.sv");
+
+#[test]
+fn sram_requires_a_single_address_and_exact_mask_merge() {
+    let dir = std::env::temp_dir().join(format!("sram-check-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    for frontend in typed_frontends() {
+        let cmd = format!("read_verilog in.sv; synth -frontend {frontend} -top bank");
+        for (from, to) in [
+            ("q <= mem[addr]", "q <= mem[alt]"),
+            ("mem[addr] & ~mask", "mem[alt] & ~mask"),
+            ("~mask", "~data"),
+            ("posedge", "negedge"),
+            ("if(we)", "if(!we)"),
+            ("q <= mem[addr]", "q <= data"),
+        ] {
+            fs::write(dir.join("in.sv"), SRAM.replace(from, to)).unwrap();
+            reject(&dir, &cmd, "E_MEMORY");
+        }
+        fs::write(dir.join("in.sv"), SRAM).unwrap();
+        let result = script(
+            &dir,
+            &format!("{cmd}; bitblast; aig; equiv; write_verilog out.v"),
+        );
+        assert!(result.status.success(), "{result:?}");
+        let log = String::from_utf8(result.stdout).unwrap();
+        assert!(log.contains("sram: __synth_sram0 512x16 clock clk registered read, bit mask. Step proof Equivalent (UNSAT)\n  SAT: sources 8 observables 2"));
+        assert!(log.contains("equiv: bitblast -> active AIG proof Equivalent (UNSAT)"));
+        let err = reject(
+            &dir,
+            &format!("sat_limits 0 0 0; {cmd}; write_verilog unproved.v"),
+            "E_LIMIT",
+        );
+        assert!(
+            err.contains("SRAM __synth_sram0 step") && err.contains("SAT unknown"),
+            "{err}"
+        );
+        assert!(!dir.join("unproved.v").exists());
+        let net = fs::read_to_string(dir.join("out.v")).unwrap();
+        assert!(!net.split_once(");").unwrap().0.contains("__synth_sram"));
+        assert_eq!(net.matches("mem [0:511]").count(), 1);
+        reject(&dir, &format!("{cmd}; seqcheck"), "E_MEMORY");
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+#[ignore = "requires iverilog and vvp"]
+fn sram_mask_hold_and_addressing_across_exports() {
+    let dir = std::env::temp_dir().join(format!("sram-sim-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(dir.join("storage.cells"), STORAGE_CELLS).unwrap();
+    fs::write(
+        dir.join("cells.lib"),
+        include_str!("../../../examples/techlib/educational.lib"),
+    )
+    .unwrap();
+    fs::write(
+        dir.join("cells.v"),
+        concat!(
+            include_str!("../../../examples/techlib/educational.v"),
+            "\n",
+            include_str!("../../../examples/techlib/storage.v")
+        ),
+    )
+    .unwrap();
+    fs::write(dir.join("tb.sv"), include_str!("fixtures/sram_tb.sv")).unwrap();
+    let unmasked = SRAM
+        .replace(
+            "  logic [15:0] merged;\n  assign merged = (data & mask) | (mem[addr] & ~mask);",
+            "",
+        )
+        .replace("<= merged", "<= data");
+    for frontend in typed_frontends() {
+        for (src, mode) in [(SRAM, "-DMASKED"), (unmasked.as_str(), "-DFULL")] {
+            fs::write(dir.join("in.sv"), src).unwrap();
+            let result=script(&dir,&format!("read_verilog in.sv; read_liberty cells.lib; synth -frontend {frontend}; write_verilog word.v; bitblast; write_verilog bit.v; aig; write_verilog aig.v; techmap 2; equiv; write_verilog mapped.v; techmap 2 -storage storage.cells; equiv; write_verilog bound.v"));
+            assert!(result.status.success(), "{result:?}");
+            for file in ["in.sv", "word.v", "bit.v", "aig.v", "mapped.v", "bound.v"] {
+                let compile = Command::new("iverilog")
+                    .current_dir(&dir)
+                    .args([
+                        "-g2012", mode, "-s", "tb", "-o", "sim", file, "tb.sv", "cells.v",
+                    ])
+                    .output()
+                    .unwrap();
+                assert!(compile.status.success(), "{file}: {compile:?}");
+                let sim = Command::new("vvp")
+                    .current_dir(&dir)
+                    .args(["-N", "sim"])
+                    .output()
+                    .unwrap();
+                assert!(sim.status.success(), "{frontend} {file}: {sim:?}");
+            }
+        }
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+const STORAGE_CELLS: &str = include_str!("../../../examples/techlib/storage.cells");
+
+#[test]
+fn storage_mapping_requires_exact_contracts_and_counts_each_cell_once() {
+    let dir = std::env::temp_dir().join(format!("storage-map-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(
+        dir.join("cells.lib"),
+        include_str!("../../../examples/techlib/educational.lib"),
+    )
+    .unwrap();
+    let cmd="read_verilog in.sv; read_liberty cells.lib; synth -frontend native; bitblast; aig; techmap 2 -storage storage.cells; report_area; write_verilog mapped.v";
+    for (src, bad) in [
+        (
+            LATCH_DESIGN,
+            STORAGE_CELLS.replace("icg_low_and ICGQ 5 60 25 5 CK EN EQ GCK", ""),
+        ),
+        (SRAM, STORAGE_CELLS.replace("512x16", "512x15")),
+    ] {
+        fs::write(dir.join("in.sv"), src).unwrap();
+        fs::write(dir.join("storage.cells"), bad).unwrap();
+        reject(&dir, cmd, "E_STORAGE: missing cell");
+        assert!(!dir.join("mapped.v").exists());
+    }
+    fs::write(dir.join("storage.cells"), STORAGE_CELLS).unwrap();
+    for (src, cell, area) in [
+        (LATCH_DESIGN.to_owned(), "LATP", 17),
+        (
+            LATCH_DESIGN.replace("if (en) held", "if (!en) held"),
+            "LATN",
+            17,
+        ),
+        (SRAM.to_owned(), "SRAM512X16", 1100),
+    ] {
+        fs::write(dir.join("in.sv"), src).unwrap();
+        let result = script(&dir, cmd);
+        assert!(result.status.success(), "{result:?}");
+        let mapped = fs::read_to_string(dir.join("mapped.v")).unwrap();
+        let log = String::from_utf8(result.stdout).unwrap();
+        assert!(log.contains(&format!(" area {area} total area ")), "{log}");
+        assert!(!mapped.contains("always") && !mapped.contains("$sram"));
+        let latch = cell.starts_with("LAT");
+        assert_eq!(
+            mapped.matches(&format!("\\{cell} ")).count(),
+            if latch { 4 } else { 1 }
+        );
+        assert_eq!(mapped.matches("\\ICGQ ").count(), usize::from(latch));
+    }
+    fs::remove_dir_all(dir).unwrap();
+}

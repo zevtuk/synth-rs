@@ -34,6 +34,26 @@ impl<'a> Boundary<'a> {
     ) -> Result<Check<'a>, BitError> {
         let miter = self.miter()?;
         timer.mark("miter");
+        self.check_miter(&miter, limits, timer)
+    }
+
+    // The reduced query must belong to this boundary. Retain the original
+    // replay path even if a mismatch survives all simplifications.
+    pub(crate) fn check_reduced(
+        &self,
+        limits: sat::Limits,
+    ) -> Result<(Check<'a>, crate::ProofStats), BitError> {
+        let (miter, proof) = self.miter()?.reduce(limits)?;
+        let check = self.check_miter(&miter, proof.remaining(), &mut Default::default())?;
+        Ok((check, proof))
+    }
+
+    fn check_miter(
+        &self,
+        miter: &super::Miter,
+        limits: sat::Limits,
+        timer: &mut sat::profile::SweepTimer,
+    ) -> Result<Check<'a>, BitError> {
         let query = miter.disagreement_cnf()?;
         timer.mark("cnf");
         let cnf = query.cnf();
@@ -44,7 +64,7 @@ impl<'a> Boundary<'a> {
             .flatten();
         timer.mark("probe_setup");
         let result = if let Some(index) = self.split_source {
-            solve_both(&miter, &query, index, self.match_complements, limits)?
+            solve_both(miter, &query, index, self.match_complements, limits)?
         } else {
             sat::solve_with_probes(
                 cnf,
@@ -118,18 +138,23 @@ fn solve_both(
         },
     )?;
     second.limits = limits;
-    let b = &mut second.stats;
-    b.decisions += a.decisions;
-    b.implications += a.implications;
-    b.watch_visits += a.watch_visits;
-    b.watch_moves += a.watch_moves;
-    b.conflicts += a.conflicts;
-    b.learned_clauses += a.learned_clauses;
-    b.learned_literals += a.learned_literals;
-    b.nonchronological_jumps += a.nonchronological_jumps;
+    second.stats.accumulate(a);
     Ok(second)
 }
 
+impl sat::Stats {
+    pub(crate) fn accumulate(&mut self, a: Self) {
+        let b = self;
+        b.decisions += a.decisions;
+        b.implications += a.implications;
+        b.watch_visits += a.watch_visits;
+        b.watch_moves += a.watch_moves;
+        b.conflicts += a.conflicts;
+        b.learned_clauses += a.learned_clauses;
+        b.learned_literals += a.learned_literals;
+        b.nonchronological_jumps += a.nonchronological_jumps;
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -143,9 +143,105 @@ register cases on both frontends.
 [R31](benchmarks/r31/README.md) pins an offline Ibex baseline.
 The default CSR, writeback, decoder and compressed decoder pass through mapping.
 [R32](benchmarks/r31/README.md#r32-controller-guard) handles
-the inactive controller guard. The slang frontend supports blocking
-`-=` on named integral variables. Full-core synthesis now stops at an
-`inside` expression in the fetch stage.
+the inactive controller guard. [R34](benchmarks/r31/README.md#r34-membership-expressions)
+adds integral `inside` expressions and ranges. [R36](benchmarks/r31/README.md#r36-runtime-case-labels)
+adds SAT checks for runtime case labels. The Ibex branch predictor now
+maps. [R37](benchmarks/r31/README.md#r37-guarded-loop-indices)
+handles constant guards during loop unrolling.
+[R38](benchmarks/r31/README.md#r38-independent-register-lanes)
+supports independently clocked register lanes and per-lane resets.
+The fetch FIFO maps with either reset configuration.
+[R39](benchmarks/r31/README.md#r39-path-sensitive-case-checks)
+checks case qualifiers under enclosing branch conditions.
+[R40](benchmarks/r31/README.md#r40-sequential-case-invariants)
+proves instruction-register equality when valid. The pinned Ibex core
+passes word synthesis with `-case-reset rst_ni low`. Assert that reset
+before execution. Without it, the arbitrary-state check still finds an
+overlap at `ibex_id_stage.sv:907`.
+[R41](benchmarks/r31/README.md#r41-partitioned-bitblast-proof)
+proves the full core's word-to-bit lowering under the default SAT limits
+and exports a bit netlist with 1,162 register bits.
+[R42](benchmarks/r31/README.md#r42-partitioned-aig-proof)
+proves the bit-to-AIG conversion and rechecks the active graph with
+`equiv`. The exported core has 36,366 live AND nodes at depth 249.
+[R43](benchmarks/r31/README.md#r43-mapped-core-proof)
+maps the same core to 34,868 instances in the synthetic extended library
+and proves the cover and complete mapped netlist under default SAT limits.
+[R44](benchmarks/r31/README.md#r44-full-core-differential-simulation)
+compares all 467 output bits against the original core for 512 cycles
+at the word, bit, AIG and mapped stages. The trace starts unreset state
+at zero and exercises the startup reset, timer handler and debug entry.
+[R45](benchmarks/r31/README.md#r45-seeded-full-core-simulation)
+adds four reproducible programs with variable memory delays and timer
+interrupts. Use `python3 -B benchmarks/r31/run.py --core-seed 45` from the
+Cargo workspace to replay one case.
+[R46](benchmarks/r31/README.md#r46-ibex-configuration-matrix)
+checks 24 Ibex configurations through mapping and differential
+simulation. Run `python3 -B benchmarks/r31/run.py --core-matrix` for the
+full suite or `--core-config pmp` for the R47 physical memory protection
+test. It locks a region and checks that an attempted load traps before
+reaching the data bus. R48 adds `--core-config no-m` for `RV32M=0`.
+The no-M core passes the case checks without a startup reset assumption.
+Its seeded program checks that a multiply traps without writing its
+destination register.
+[R49](benchmarks/r31/README.md#r49-compound-assignments)
+supports blocking arithmetic, bitwise and shift compound assignments
+on named integral variables in the slang frontend.
+[R50](benchmarks/r31/README.md#r50-fixed-unpacked-array-patterns)
+adds fixed unpacked array assignment patterns. Run `--core-config balanced-b`
+or `--core-config full-b` to exercise the Ibex RV32B bit-count logic.
+[R51](benchmarks/r31/README.md#r51-multiplier-counters-and-debug-triggers)
+adds `single-m`, `hpm` and `trigger` for single-cycle multiplication,
+hardware performance counters and execution breakpoints.
+[R52](benchmarks/r31/README.md#r52-dummy-instructions-secureibex-and-instruction-cache)
+adds `dummy`, `secure` and `icache` for dummy instruction insertion,
+data-independent timing and instruction cache fills and hits.
+[R53](benchmarks/r31/README.md#r53-register-file-and-instruction-cache-ecc)
+adds `rf-ecc` and `icache-ecc` with check-bit injection, alert checks
+and cache recovery tests.
+[R54](benchmarks/r31/README.md#r54-memory-bus-ecc)
+adds `mem-ecc` for instruction, load and store response integrity.
+The regression checks bus alerts and reads back the trap cause and address.
+[R55](benchmarks/r31/README.md#r55-secureibex-with-combined-ecc)
+adds `secure-ecc` to exercise SecureIbex with register-file, memory-bus
+and instruction-cache ECC enabled together.
+[R56](benchmarks/r31/README.md#r56-secure-pipeline)
+adds `secure-pipeline` with PMP, dummy instructions, branch prediction
+and writeback. The pinned source raises a major internal alert on a
+correctly predicted `jal`. The regression reproduces this limitation.
+[R57](benchmarks/r31/README.md#r57-secure-pipeline-with-a-branch-target-alu)
+adds `secure-target` with prediction disabled and a dedicated branch-target
+ALU. The original direct jump runs without a PC alert in this configuration.
+
+[R59](benchmarks/r31/README.md#r59-inferred-clock-gate)
+adds explicit `always_latch` inference to the native and slang Typed RTL
+paths. [R60](benchmarks/r31/README.md#r60-direct-cache-synthesis)
+infers synchronous single-port SRAMs. Both default and cache-enabled
+`ibex_top` synthesize directly from the pinned upstream RTL using slang.
+The four cache banks preserve 44,032 bits of storage.
+[R61](benchmarks/r31/README.md#r61-sram-equivalence)
+requires a separate SAT proof of each bank's next contents and registered
+read output, alongside the existing logic proofs.
+[R62](benchmarks/r31/README.md#r62-latch-and-clock-gate-equivalence)
+checks transparent storage and both edges of the gated clock across
+consecutive settled samples. Simulation checks the assembled exports
+against upstream RTL.
+[R63](benchmarks/r31/README.md#r63-storage-mapping) adds
+`techmap 2 -storage examples/techlib/storage.cells` for explicit latch,
+clock gate and SRAM bindings. Link `examples/techlib/storage.v` alongside
+the logic cell models for simulation. Both Ibex tops use this option.
+Run `python3 -B benchmarks/r31/run.py --top-config default --top-config icache`.
+Add `--top-out build/r63` to keep each verified mapped assembly.
+
+[R64](benchmarks/r64/README.md) maps both configurations to
+the pinned IHP SG13G2 standard cells and SRAM macros. Run
+`python3 -B benchmarks/r64/qualify.py --out build/r64` to save the
+verified hierarchical and flattened assemblies and area inventories.
+
+[R65](benchmarks/r65/README.md) runs OpenSTA on the saved netlists
+with SG13G2 timing libraries. Use `python3 -B benchmarks/r65/run.py`.
+Both configurations violate the exploratory 20 ns constraints. The
+unbuffered clock gate exceeds its load and transition limits.
 
 The [sv2-1.0 release checks](benchmarks/r26/README.md) cover
 static interfaces, structural wiring, bounded memories, explicit clock

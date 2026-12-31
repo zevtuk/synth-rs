@@ -75,7 +75,7 @@ fn drop_frontend_and_compare_r0_boundaries() {
                     todo.push(*then_stmt);
                     todo.extend(otherwise);
                 }
-                Case { arms, default, .. } => {
+                CheckedCase { arms, default, .. } | Case { arms, default, .. } => {
                     todo.extend(arms.iter().map(|a| a.body));
                     todo.extend(default);
                 }
