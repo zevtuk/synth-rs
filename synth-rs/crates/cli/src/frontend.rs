@@ -195,7 +195,7 @@ fn options<'a>(mut args: &[&'a str]) -> Result<Options<'a>, String> {
     })
 }
 
-pub(super) fn synthesize(args: &[&str], design: &Design) -> Result<ResultNet, String> {
+pub(super) fn synthesize(args: &[&str], design: &mut Design) -> Result<ResultNet, String> {
     let Options {
         choice,
         reduction,
@@ -214,11 +214,22 @@ pub(super) fn synthesize(args: &[&str], design: &Design) -> Result<ResultNet, St
         .iter()
         .map(|(p, s)| (p.as_str(), s.as_str()))
         .collect::<Vec<_>>();
+    let frontend = ir::trace::enter("frontend", sources.len());
     let (producer, builder) = match choice {
         #[cfg(feature = "slang")]
         Frontend::Slang => (
             "slang",
-            slang_frontend::project(&sources, top.unwrap_or_default(), &project),
+            slang_frontend::project_with_files(
+                &sources,
+                top.unwrap_or_default(),
+                &project,
+                |path, bytes| {
+                    if let Some(cache) = &mut design.cache {
+                        cache.observe("resolved path", path.as_bytes());
+                        cache.observe("resolved source", bytes);
+                    }
+                },
+            ),
         ),
         Frontend::Direct | Frontend::Native => {
             // Never let incomplete modules or tokens cross file boundaries.
@@ -243,9 +254,13 @@ pub(super) fn synthesize(args: &[&str], design: &Design) -> Result<ResultNet, St
             ("native", elaborate::typed_rtl(&ast, name, &sources))
         }
     };
+    drop(frontend);
+    let validation = ir::trace::enter("rtl.validate", 0);
     let rtl = builder
         .and_then(|builder| builder.finish())
         .map_err(|e| e.to_string())?;
+    drop(validation);
+    let _lower = ir::trace::enter("word.lower", 0);
     let (hw, proof) = match reset {
         None if !domains.is_empty() => rtl_lower::lower_with_domains(&rtl, &domains, design.limits)
             .map(|(hw, proofs)| (hw, Some(domain_summary(&proofs)))),

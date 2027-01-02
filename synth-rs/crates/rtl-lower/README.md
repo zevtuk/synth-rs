@@ -35,8 +35,11 @@ its SAT budget. `Hardware.memory_proof` carries the completed check statistics.
   lasts for one evaluation. Static split nets allocate only accessed lanes.
   `Hardware.bits[&signal][&offset]` identifies the word wire and bit for a
   normalized source offset. A signal ID identifies its owning instance.
-  For static wire arrays multiply the element's distance from the right
+  For structural arrays multiply the element's distance from the right
   bound by the element width and add the packed offset.
+  [R76](../../benchmarks/r76/README.md) routes continuous and child drivers
+  of array variables through these lanes. Bounded runtime reads share the
+  synchronous memory mux tree and add no state.
 * [Processes](src/process.rs) collect all write targets before evaluation.
   [R18](../../benchmarks/r18/README.md) keeps blocking temporaries
   in the current environment, including on clock edges. Register reads

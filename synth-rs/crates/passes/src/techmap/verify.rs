@@ -48,6 +48,7 @@ pub(super) fn check(
     lib: &TechLibrary,
     limits: Limits,
 ) -> Result<(techlib::MappedStats, ProofStats), IrError> {
+    let _span = ir::trace::enter("proof.mapped", net.module.instances.len());
     let stats = validate_mapped(net, lib)?;
     let m = &net.module;
     if bits.module.name != m.name {

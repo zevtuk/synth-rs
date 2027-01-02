@@ -1,0 +1,697 @@
+{
+  "library": "8d540a4d4cf6d09d27c87ad067857a9c0c2eeb023ab7a56e058cd3113db4e9b1",
+  "cli": "1b7dccd07ac9679419216322ccffa7aa40c468d8a388e751de8ebe6e475728b9",
+  "cases": {
+    "rise": {
+      "reference": {
+        "stdout": "38e2b6b84f4e1d505539ae20d3e06d548c1ff0112012e3020b2e26e7cd19f47f",
+        "mapped": "d12d677260381e0aba5b72f9e416715e74ef376509bc3d726d5765821ec8f2db",
+        "endpoints": "813b2f31cdcb1b38cb21ab3382725696a7041452e3a3a37f8365b2bc0abf9a9f",
+        "checks": 512,
+        "worst_slack_ns": 0.608,
+        "area": 2815.5,
+        "search": "timing search: k 4 trials 14 unavailable 0 changes 1 truncated false proof Equivalent (UNSAT)"
+      },
+      "samples": {
+        "0": [
+          {
+            "wall_ns": 475433666,
+            "rss_kib": 40268,
+            "techmap_ns": 341144376,
+            "screened": 0,
+            "avoided": 0
+          },
+          {
+            "wall_ns": 459997067,
+            "rss_kib": 40244,
+            "techmap_ns": 331701877,
+            "screened": 0,
+            "avoided": 0
+          },
+          {
+            "wall_ns": 466733767,
+            "rss_kib": 40056,
+            "techmap_ns": 337850576,
+            "screened": 0,
+            "avoided": 0
+          }
+        ],
+        "1": [
+          {
+            "wall_ns": 337339976,
+            "rss_kib": 34616,
+            "techmap_ns": 207888585,
+            "screened": 14,
+            "avoided": 13
+          },
+          {
+            "wall_ns": 334971076,
+            "rss_kib": 34568,
+            "techmap_ns": 207941385,
+            "screened": 14,
+            "avoided": 13
+          },
+          {
+            "wall_ns": 334523476,
+            "rss_kib": 34712,
+            "techmap_ns": 208029685,
+            "screened": 14,
+            "avoided": 13
+          }
+        ],
+        "2": [
+          {
+            "wall_ns": 340304376,
+            "rss_kib": 34704,
+            "techmap_ns": 212379785,
+            "screened": 14,
+            "avoided": 13
+          },
+          {
+            "wall_ns": 352233374,
+            "rss_kib": 34504,
+            "techmap_ns": 221355485,
+            "screened": 14,
+            "avoided": 13
+          },
+          {
+            "wall_ns": 342452686,
+            "rss_kib": 34552,
+            "techmap_ns": 214133384,
+            "screened": 14,
+            "avoided": 13
+          }
+        ],
+        "4": [
+          {
+            "wall_ns": 339238275,
+            "rss_kib": 34692,
+            "techmap_ns": 212388884,
+            "screened": 14,
+            "avoided": 13
+          },
+          {
+            "wall_ns": 350096575,
+            "rss_kib": 34500,
+            "techmap_ns": 218815485,
+            "screened": 14,
+            "avoided": 13
+          },
+          {
+            "wall_ns": 343396853,
+            "rss_kib": 34608,
+            "techmap_ns": 212470585,
+            "screened": 14,
+            "avoided": 13
+          }
+        ],
+        "12": [
+          {
+            "wall_ns": 340339976,
+            "rss_kib": 34828,
+            "techmap_ns": 213955485,
+            "screened": 14,
+            "avoided": 13
+          },
+          {
+            "wall_ns": 349027375,
+            "rss_kib": 34612,
+            "techmap_ns": 218017084,
+            "screened": 14,
+            "avoided": 13
+          },
+          {
+            "wall_ns": 340772655,
+            "rss_kib": 34412,
+            "techmap_ns": 212787985,
+            "screened": 14,
+            "avoided": 13
+          }
+        ]
+      },
+      "audit": {
+        "wall_ns": 396785998,
+        "rss_kib": 60144,
+        "techmap_ns": 268466728,
+        "screened": 14,
+        "avoided": 0
+      },
+      "script": "read_liberty cells.lib; read_verilog rtl.sv; synth; bitblast; aig; techmap 4 -sdc test.sdc -recover-area; report_area; report_timing 1; equiv; write_verilog mapped.v",
+      "rtl": "deabacec977cdebe582179d77c535f7e2e068bdd30dec1295a4cf9b539817287",
+      "sdc": "a9bcbe00a4b3935aa9aa9d2d0de41c0fdbb7f629551bab57785b5a19d156a5ce"
+    },
+    "fall": {
+      "reference": {
+        "stdout": "1f7831e24c75a57536803b1adcb924bd5b55a7c3eebd89712f77fd86924af9fb",
+        "mapped": "d12d677260381e0aba5b72f9e416715e74ef376509bc3d726d5765821ec8f2db",
+        "endpoints": "a619d8d3f86ac0a873bd3c223cbf23b6800179ca1e429f2c6aebc132b26b5a60",
+        "checks": 512,
+        "worst_slack_ns": 0.108,
+        "area": 2815.5,
+        "search": "timing search: k 4 trials 14 unavailable 0 changes 1 truncated false proof Equivalent (UNSAT)"
+      },
+      "samples": {
+        "0": [
+          {
+            "wall_ns": 461124333,
+            "rss_kib": 40244,
+            "techmap_ns": 328599467,
+            "screened": 0,
+            "avoided": 0
+          },
+          {
+            "wall_ns": 457834073,
+            "rss_kib": 39952,
+            "techmap_ns": 330220480,
+            "screened": 0,
+            "avoided": 0
+          },
+          {
+            "wall_ns": 462520873,
+            "rss_kib": 40388,
+            "techmap_ns": 333354581,
+            "screened": 0,
+            "avoided": 0
+          }
+        ],
+        "1": [
+          {
+            "wall_ns": 448689546,
+            "rss_kib": 40500,
+            "techmap_ns": 321691175,
+            "screened": 0,
+            "avoided": 0
+          },
+          {
+            "wall_ns": 453169474,
+            "rss_kib": 40360,
+            "techmap_ns": 323614881,
+            "screened": 0,
+            "avoided": 0
+          },
+          {
+            "wall_ns": 451702074,
+            "rss_kib": 40328,
+            "techmap_ns": 323095881,
+            "screened": 0,
+            "avoided": 0
+          }
+        ],
+        "2": [
+          {
+            "wall_ns": 427699467,
+            "rss_kib": 49920,
+            "techmap_ns": 299704997,
+            "screened": 0,
+            "avoided": 0
+          },
+          {
+            "wall_ns": 421031376,
+            "rss_kib": 49160,
+            "techmap_ns": 291451583,
+            "screened": 0,
+            "avoided": 0
+          },
+          {
+            "wall_ns": 431265475,
+            "rss_kib": 49144,
+            "techmap_ns": 302123683,
+            "screened": 0,
+            "avoided": 0
+          }
+        ],
+        "4": [
+          {
+            "wall_ns": 412022365,
+            "rss_kib": 60244,
+            "techmap_ns": 281404683,
+            "screened": 0,
+            "avoided": 0
+          },
+          {
+            "wall_ns": 399091777,
+            "rss_kib": 60316,
+            "techmap_ns": 270894585,
+            "screened": 0,
+            "avoided": 0
+          },
+          {
+            "wall_ns": 397332877,
+            "rss_kib": 59968,
+            "techmap_ns": 267989784,
+            "screened": 0,
+            "avoided": 0
+          }
+        ],
+        "12": [
+          {
+            "wall_ns": 392590677,
+            "rss_kib": 77748,
+            "techmap_ns": 261703384,
+            "screened": 0,
+            "avoided": 0
+          },
+          {
+            "wall_ns": 389068177,
+            "rss_kib": 77652,
+            "techmap_ns": 259829685,
+            "screened": 0,
+            "avoided": 0
+          },
+          {
+            "wall_ns": 389282877,
+            "rss_kib": 77624,
+            "techmap_ns": 258587485,
+            "screened": 0,
+            "avoided": 0
+          }
+        ]
+      },
+      "audit": {
+        "wall_ns": 398639475,
+        "rss_kib": 60320,
+        "techmap_ns": 268677883,
+        "screened": 0,
+        "avoided": 0
+      },
+      "script": "read_liberty cells.lib; read_verilog rtl.sv; synth; bitblast; aig; techmap 4 -sdc test.sdc -recover-area; report_area; report_timing 1; equiv; write_verilog mapped.v",
+      "rtl": "8ff0dbe1bc5a6716945ce4fc1af58f16e4d297d8d42900dd7cbecd65b6bd11b8",
+      "sdc": "a9bcbe00a4b3935aa9aa9d2d0de41c0fdbb7f629551bab57785b5a19d156a5ce"
+    },
+    "add-32": {
+      "reference": {
+        "stdout": "064f212f684e874b974da447b7a2bf87abf2d684939ca6f9682cc64985ce0710",
+        "mapped": "bc663d575485db6f58bcd15e5f18c91ff4d939cc37c677e1f5b53eea0ff2dc5f",
+        "endpoints": "e530e7629a41f8293d3a2dbafc32bd2efc5a8308e26e32b1bfab91b6a0de4a84",
+        "checks": 32,
+        "worst_slack_ns": 0.495993,
+        "area": 206.9480000000001,
+        "search": "timing search: k 4 trials 201 unavailable 10 changes 14 truncated true proof Equivalent (UNSAT)"
+      },
+      "samples": {
+        "0": [
+          {
+            "wall_ns": 471205268,
+            "rss_kib": 26512,
+            "techmap_ns": 327504278,
+            "screened": 200,
+            "avoided": 163
+          },
+          {
+            "wall_ns": 452135469,
+            "rss_kib": 25892,
+            "techmap_ns": 309398979,
+            "screened": 200,
+            "avoided": 163
+          },
+          {
+            "wall_ns": 454179869,
+            "rss_kib": 26616,
+            "techmap_ns": 310799779,
+            "screened": 200,
+            "avoided": 163
+          }
+        ],
+        "1": [
+          {
+            "wall_ns": 457069268,
+            "rss_kib": 26532,
+            "techmap_ns": 313274479,
+            "screened": 200,
+            "avoided": 163
+          },
+          {
+            "wall_ns": 447518669,
+            "rss_kib": 26436,
+            "techmap_ns": 306624579,
+            "screened": 200,
+            "avoided": 163
+          },
+          {
+            "wall_ns": 469853467,
+            "rss_kib": 26492,
+            "techmap_ns": 326360278,
+            "screened": 200,
+            "avoided": 163
+          }
+        ],
+        "2": [
+          {
+            "wall_ns": 473319168,
+            "rss_kib": 26460,
+            "techmap_ns": 330640877,
+            "screened": 200,
+            "avoided": 163
+          },
+          {
+            "wall_ns": 473376368,
+            "rss_kib": 26380,
+            "techmap_ns": 329473278,
+            "screened": 200,
+            "avoided": 163
+          },
+          {
+            "wall_ns": 497068266,
+            "rss_kib": 26656,
+            "techmap_ns": 354898976,
+            "screened": 200,
+            "avoided": 163
+          }
+        ],
+        "4": [
+          {
+            "wall_ns": 468175968,
+            "rss_kib": 26524,
+            "techmap_ns": 326454778,
+            "screened": 200,
+            "avoided": 163
+          },
+          {
+            "wall_ns": 465350168,
+            "rss_kib": 26464,
+            "techmap_ns": 324905178,
+            "screened": 200,
+            "avoided": 163
+          },
+          {
+            "wall_ns": 465092668,
+            "rss_kib": 26388,
+            "techmap_ns": 319412978,
+            "screened": 200,
+            "avoided": 163
+          }
+        ],
+        "12": [
+          {
+            "wall_ns": 465070568,
+            "rss_kib": 26544,
+            "techmap_ns": 321945278,
+            "screened": 200,
+            "avoided": 163
+          },
+          {
+            "wall_ns": 464750868,
+            "rss_kib": 26516,
+            "techmap_ns": 324217378,
+            "screened": 200,
+            "avoided": 163
+          },
+          {
+            "wall_ns": 467665368,
+            "rss_kib": 25948,
+            "techmap_ns": 326988977,
+            "screened": 200,
+            "avoided": 163
+          }
+        ]
+      },
+      "audit": {
+        "wall_ns": 612328958,
+        "rss_kib": 29816,
+        "techmap_ns": 469346567,
+        "screened": 200,
+        "avoided": 0
+      },
+      "script": "read_liberty -comb ../cells.lib; read_verilog rtl.sv; synth; bitblast -adder hybrid; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4 -sdc test.sdc -recover-area; report_area; report_timing 1; equiv; write_verilog mapped.v",
+      "rtl": "631b4332771c29f8e94d6b32267aa9acb2513984a753f96636273e52d6e86e2f",
+      "sdc": "50b787280e41117b66c56f84e31a71a1c3da8487746fba4a825f749443f14acd"
+    },
+    "alu-64": {
+      "reference": {
+        "stdout": "7eb57209aba1a1669bf89f7c926d4ec3e412d696adae04e0d42900aa2be0a7ef",
+        "mapped": "f001bfa75af6cb192db15835e2b9b162b61804e2450f257a04152ff2941ce403",
+        "endpoints": "3f5feef23bc42ca6d9adc7d802bf20ae39641100505b826fe503c0a3e5f2e703",
+        "checks": 64,
+        "worst_slack_ns": 0.199975,
+        "area": 1222.0040000000104,
+        "search": "timing search: k 4 trials 266 unavailable 15 changes 36 truncated true proof Equivalent (UNSAT)"
+      },
+      "samples": {
+        "0": [
+          {
+            "wall_ns": 1774491208,
+            "rss_kib": 45760,
+            "techmap_ns": 1123145242,
+            "screened": 256,
+            "avoided": 235
+          },
+          {
+            "wall_ns": 1774795993,
+            "rss_kib": 45300,
+            "techmap_ns": 1126458123,
+            "screened": 256,
+            "avoided": 235
+          },
+          {
+            "wall_ns": 1788423195,
+            "rss_kib": 45888,
+            "techmap_ns": 1131051223,
+            "screened": 256,
+            "avoided": 235
+          }
+        ],
+        "1": [
+          {
+            "wall_ns": 1758589493,
+            "rss_kib": 46144,
+            "techmap_ns": 1109489137,
+            "screened": 256,
+            "avoided": 235
+          },
+          {
+            "wall_ns": 1812360293,
+            "rss_kib": 45928,
+            "techmap_ns": 1158835524,
+            "screened": 256,
+            "avoided": 235
+          },
+          {
+            "wall_ns": 1794869796,
+            "rss_kib": 46160,
+            "techmap_ns": 1131162023,
+            "screened": 256,
+            "avoided": 235
+          }
+        ],
+        "2": [
+          {
+            "wall_ns": 1784743503,
+            "rss_kib": 46156,
+            "techmap_ns": 1113127039,
+            "screened": 256,
+            "avoided": 235
+          },
+          {
+            "wall_ns": 1765752488,
+            "rss_kib": 46232,
+            "techmap_ns": 1111065019,
+            "screened": 256,
+            "avoided": 235
+          },
+          {
+            "wall_ns": 1769778894,
+            "rss_kib": 46064,
+            "techmap_ns": 1115810721,
+            "screened": 256,
+            "avoided": 235
+          }
+        ],
+        "4": [
+          {
+            "wall_ns": 1735468424,
+            "rss_kib": 46188,
+            "techmap_ns": 1086821246,
+            "screened": 256,
+            "avoided": 235
+          },
+          {
+            "wall_ns": 1732469884,
+            "rss_kib": 46264,
+            "techmap_ns": 1087089816,
+            "screened": 256,
+            "avoided": 235
+          },
+          {
+            "wall_ns": 1742640157,
+            "rss_kib": 46544,
+            "techmap_ns": 1091891896,
+            "screened": 256,
+            "avoided": 235
+          }
+        ],
+        "12": [
+          {
+            "wall_ns": 1719009904,
+            "rss_kib": 45100,
+            "techmap_ns": 1071677816,
+            "screened": 256,
+            "avoided": 235
+          },
+          {
+            "wall_ns": 1739559185,
+            "rss_kib": 45196,
+            "techmap_ns": 1075338015,
+            "screened": 256,
+            "avoided": 235
+          },
+          {
+            "wall_ns": 1758213872,
+            "rss_kib": 45436,
+            "techmap_ns": 1101228645,
+            "screened": 256,
+            "avoided": 235
+          }
+        ]
+      },
+      "audit": {
+        "wall_ns": 2432639300,
+        "rss_kib": 71416,
+        "techmap_ns": 1780642073,
+        "screened": 256,
+        "avoided": 0
+      },
+      "script": "read_liberty -comb ../cells.lib; read_verilog rtl.sv; synth; bitblast -adder hybrid; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4 -sdc test.sdc -recover-area; report_area; report_timing 1; equiv; write_verilog mapped.v",
+      "rtl": "b87c791423b70b67a4613cbab6e358a49773110aedf1037427a644e3ec1b257e",
+      "sdc": "2c0a3d8b94a9758e11ccd2c64e5e7a2950b614f0d07143f28d59509c21e97189"
+    },
+    "alu-128": {
+      "reference": {
+        "stdout": "d3182a34b3e23f9169949b380ef1946e3dadb8234f0b169a821654606917a6f0",
+        "mapped": "3db05b5fbb85319149a0bb9dea7a1538bc00b721a41cb2a477018484d07cd2c5",
+        "endpoints": "94e0b096f8a2669c53de51fa83cd66905a83d1548cfcc91e44ac018bb7a57f74",
+        "checks": 128,
+        "worst_slack_ns": 0.082211,
+        "area": 2493.4839999999976,
+        "search": "timing search: k 4 trials 268 unavailable 20 changes 69 truncated true proof Equivalent (UNSAT)"
+      },
+      "samples": {
+        "0": [
+          {
+            "wall_ns": 4379714878,
+            "rss_kib": 72680,
+            "techmap_ns": 2715352610,
+            "screened": 256,
+            "avoided": 237
+          },
+          {
+            "wall_ns": 4406633822,
+            "rss_kib": 72092,
+            "techmap_ns": 2742559541,
+            "screened": 256,
+            "avoided": 237
+          },
+          {
+            "wall_ns": 4360869543,
+            "rss_kib": 72864,
+            "techmap_ns": 2727513343,
+            "screened": 256,
+            "avoided": 237
+          }
+        ],
+        "1": [
+          {
+            "wall_ns": 4336881573,
+            "rss_kib": 74132,
+            "techmap_ns": 2678652907,
+            "screened": 256,
+            "avoided": 237
+          },
+          {
+            "wall_ns": 4375165286,
+            "rss_kib": 74224,
+            "techmap_ns": 2662316351,
+            "screened": 256,
+            "avoided": 237
+          },
+          {
+            "wall_ns": 4260600608,
+            "rss_kib": 74292,
+            "techmap_ns": 2620168765,
+            "screened": 256,
+            "avoided": 237
+          }
+        ],
+        "2": [
+          {
+            "wall_ns": 4271041714,
+            "rss_kib": 73080,
+            "techmap_ns": 2642162360,
+            "screened": 256,
+            "avoided": 237
+          },
+          {
+            "wall_ns": 4357745175,
+            "rss_kib": 73284,
+            "techmap_ns": 2679551500,
+            "screened": 256,
+            "avoided": 237
+          },
+          {
+            "wall_ns": 4290980178,
+            "rss_kib": 73020,
+            "techmap_ns": 2625716180,
+            "screened": 256,
+            "avoided": 237
+          }
+        ],
+        "4": [
+          {
+            "wall_ns": 4262390726,
+            "rss_kib": 73144,
+            "techmap_ns": 2602085015,
+            "screened": 256,
+            "avoided": 237
+          },
+          {
+            "wall_ns": 4257211611,
+            "rss_kib": 73784,
+            "techmap_ns": 2600211632,
+            "screened": 256,
+            "avoided": 237
+          },
+          {
+            "wall_ns": 4269063830,
+            "rss_kib": 73536,
+            "techmap_ns": 2617250749,
+            "screened": 256,
+            "avoided": 237
+          }
+        ],
+        "12": [
+          {
+            "wall_ns": 4214171488,
+            "rss_kib": 74256,
+            "techmap_ns": 2572065958,
+            "screened": 256,
+            "avoided": 237
+          },
+          {
+            "wall_ns": 4219298377,
+            "rss_kib": 73804,
+            "techmap_ns": 2593425158,
+            "screened": 256,
+            "avoided": 237
+          },
+          {
+            "wall_ns": 4259381736,
+            "rss_kib": 72572,
+            "techmap_ns": 2605993133,
+            "screened": 256,
+            "avoided": 237
+          }
+        ]
+      },
+      "audit": {
+        "wall_ns": 5606720192,
+        "rss_kib": 119740,
+        "techmap_ns": 3939152880,
+        "screened": 256,
+        "avoided": 0
+      },
+      "script": "read_liberty -comb ../cells.lib; read_verilog rtl.sv; synth; bitblast -adder hybrid; const_prop; dce; hashing; aig; balance; rewrite; sweep; techmap 4 -sdc test.sdc -recover-area; report_area; report_timing 1; equiv; write_verilog mapped.v",
+      "rtl": "667feee814a88b9ce4e05345c761d6d3e99a3c07823556ea142c9b2bc0f36838",
+      "sdc": "2c0a3d8b94a9758e11ccd2c64e5e7a2950b614f0d07143f28d59509c21e97189"
+    }
+  },
+  "previous": "5aacfd706259aa6423dd95c85f431f2bac438b651a23535ec413e099f0d4186a"
+}

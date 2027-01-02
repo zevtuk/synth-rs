@@ -295,7 +295,7 @@ impl Design {
                 base,
                 index,
                 layout,
-            } => self.check_select(*base, *index, *layout, out, s)?,
+            } => self.check_select(self.value_type(*base)?, *index, *layout, out, s)?,
         }
         let owner = self.expression_owner(&kind, s)?;
         let bounds = self.index_bounds(&kind, out)?;

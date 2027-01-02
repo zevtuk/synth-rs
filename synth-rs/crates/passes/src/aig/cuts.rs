@@ -53,6 +53,7 @@ pub fn enumerate_cuts(g: &Aig, k: usize) -> Result<Vec<Vec<Cut>>, AigError> {
             notes: vec![],
         });
     }
+    let _span = ir::trace::enter("aig.cuts", g.node_count());
     g.validate()?;
     let mut cuts = Vec::with_capacity(g.node_count());
     cuts.push(vec![Cut {

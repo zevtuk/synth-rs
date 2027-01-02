@@ -23,7 +23,7 @@ use rtl_ir::{ExprKind as X, StmtKind as S, *};
 use std::collections::{BTreeMap as Map, BTreeSet as Set};
 
 type Result<T> = std::result::Result<T, IrError>;
-/// Correspondence for each normalized source bit. For static wire arrays
+/// Correspondence for each normalized source bit. For static structural arrays
 /// use the element offset from the right bound times the element width,
 /// plus the packed bit offset. Memory rows are keyed by logical address.
 #[derive(Debug)]
@@ -168,17 +168,11 @@ fn build(
         {
             for part in d.write_parts(target)? {
                 let signal = d.signal(part.signal)?;
-                if part.index.is_some() {
-                    if signal.kind == SignalKind::Net {
-                        continue;
-                    }
-                    return Err(error(
-                        "E_MEMORY",
-                        d.span(signal.span)?,
-                        "continuous array write",
-                    ));
-                }
-                if part.width != l.ty(signal.ty)?.width {
+                // A continuous driver (including a child output) makes an
+                // unpacked variable structural. Route its indexed parts through
+                // the same checked lanes as a wire array. Procedural writes
+                // to such arrays are rejected by process target validation.
+                if part.index.is_some() || part.width != l.ty(signal.ty)?.width {
                     split.insert(part.signal);
                 }
             }
@@ -198,7 +192,7 @@ fn build(
                 element, bounds, ..
             } = *d.ty(sig.ty)?
             {
-                if sig.kind == SignalKind::Net {
+                if sig.kind == SignalKind::Net || split.contains(&id) {
                     let ty = l.ty(element)?;
                     if ty.signed {
                         return Err(error("E_UNSUPPORTED", s, "signed unpacked wire elements"));
@@ -498,7 +492,7 @@ impl Lower<'_> {
             return Err(error(
                 "E_UNSUPPORTED",
                 span,
-                "wire array requires a constant index",
+                "structural array write requires a constant index",
             ));
         };
         let Type::Array {

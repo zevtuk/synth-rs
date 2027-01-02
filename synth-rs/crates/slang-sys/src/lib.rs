@@ -235,30 +235,53 @@ impl Snapshot {
 pub fn compile(src: &str, top: &str) -> Result<Node, &'static str> {
     Snapshot::new(&[("source", src)], top, &Options::default(), false)?.copy(0, 0)
 }
+#[derive(Default)]
+pub struct SourceRanges {
+    pub skipped: Vec<std::ops::Range<usize>>,
+    /// Complete diagnostic syntax and whether a statement placeholder is required.
+    pub diagnostics: Vec<(std::ops::Range<usize>, bool)>,
+}
+
+pub fn source_ranges(
+    sources: &[(&str, &str)],
+    options: &Options<'_>,
+) -> Result<Vec<SourceRanges>, &'static str> {
+    let root = Snapshot::new(sources, "", options, true)?.copy(0, 0)?;
+    if root.tag != "inactive" {
+        return Err("cannot identify inactive source ranges");
+    }
+    let mut ranges: Vec<_> = sources.iter().map(|_| SourceRanges::default()).collect();
+    for n in root.children {
+        let file = ranges.get_mut(n.file).ok_or("invalid source")?;
+        let span = n.start as usize..n.end as usize;
+        if sources[n.file].1.get(span.clone()).is_none() {
+            return Err("invalid source range");
+        }
+        match n.tag.as_str() {
+            "skipped" if file.skipped.last().is_none_or(|r| r.end <= span.start) => {
+                file.skipped.push(span)
+            }
+            "statement" | "member" if !span.is_empty() => {
+                file.diagnostics.push((span, n.tag == "statement"))
+            }
+            _ => return Err("invalid source range"),
+        }
+    }
+    for file in &mut ranges {
+        file.diagnostics.sort_unstable_by_key(|(r, _)| r.start);
+    }
+    Ok(ranges)
+}
+
 /// Byte ranges skipped by conditional compilation in each direct source buffer.
 pub fn inactive_ranges(
     sources: &[(&str, &str)],
     options: &Options<'_>,
 ) -> Result<Vec<Vec<std::ops::Range<usize>>>, &'static str> {
-    let root = Snapshot::new(sources, "", options, true)?.copy(0, 0)?;
-    if root.tag != "inactive" {
-        return Err("cannot identify inactive source ranges");
-    }
-    let mut ranges = vec![Vec::new(); sources.len()];
-    for n in root.children {
-        let file = ranges.get_mut(n.file).ok_or("invalid skipped source")?;
-        let span = n.start as usize..n.end as usize;
-        if n.tag != "skipped"
-            || sources[n.file].1.get(span.clone()).is_none()
-            || file
-                .last()
-                .is_some_and(|prior: &std::ops::Range<usize>| prior.end > span.start)
-        {
-            return Err("invalid skipped range");
-        }
-        file.push(span);
-    }
-    Ok(ranges)
+    Ok(source_ranges(sources, options)?
+        .into_iter()
+        .map(|r| r.skipped)
+        .collect())
 }
 pub fn compile_project(
     sources: &[(&str, &str)],

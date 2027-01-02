@@ -46,6 +46,7 @@ pub(super) fn build(
     pruned: bool,
     limits: Limits,
 ) -> Result<CombinationalCover, IrError> {
+    let _span = ir::trace::enter("cover.build", gates.len());
     let mut slice = MappedNetlist {
         library: lib.name.clone(),
         ..Default::default()
@@ -178,6 +179,7 @@ pub(super) fn prove(
     slice: &MappedNetlist,
     limits: Limits,
 ) -> Result<ProofStats, IrError> {
+    let _span = ir::trace::enter("proof.cover", slice.module.instances.len());
     let mut builder = AigBuilder::new(&g.name);
     let mut values = BTreeMap::new();
     let port = |dir| {

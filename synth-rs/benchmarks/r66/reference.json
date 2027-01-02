@@ -1,0 +1,1804 @@
+{
+  "cases": {
+    "add-128": {
+      "prepare_s": 0.0947695,
+      "proof": {
+        "conflicts": 85907,
+        "decisions": 353628,
+        "hits": 0,
+        "partitions": 0,
+        "queries": 51,
+        "uncached": 0
+      },
+      "qualification": {
+        "area": 928.872,
+        "cells": 824,
+        "delay_ns": 0.80700177,
+        "flow": "auto",
+        "peak_kib": 51544,
+        "proof": "equivalent",
+        "stages_ns": {
+          "cec": 64336400,
+          "compile": 76226300,
+          "measure": 103218900,
+          "miter": 385342499,
+          "prepare": 100521900,
+          "simulation": 70582100,
+          "sta": 259744699,
+          "synthesis": 2802200195
+        },
+        "total_ns": 3938397493,
+        "vectors": 387
+      },
+      "speedup": [
+        1.799843,
+        1.871241,
+        2.030729
+      ],
+      "variants": {
+        "1": {
+          "batches_s": [
+            2.507757,
+            2.524884,
+            2.551476
+          ],
+          "blocked_join_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "chain_s": [
+            2.808935,
+            2.832581,
+            2.850197
+          ],
+          "commands_s": {
+            "equiv": 0.063514,
+            "read_liberty": 0.047881,
+            "read_verilog": 3.5e-05,
+            "report_area": 7.2e-05,
+            "report_timing": 0.008951,
+            "synth_auto": 2.699672,
+            "write_verilog": 0.008735
+          },
+          "cover_pair_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cpu_s": [
+            2.799444,
+            2.819596,
+            2.868387
+          ],
+          "critical_s": {
+            "aig": 0.003281,
+            "aig.build": 0.001936,
+            "balance": 0.002013,
+            "batch": 0.000165,
+            "bit.build": 0.003277,
+            "bit.command": 0.111595,
+            "candidate.verify": 0.003162,
+            "const_prop": 0.00014,
+            "cover.build": 0.017361,
+            "cover.candidates": 0.185319,
+            "cover.recover": 0.0,
+            "cover.select": 0.328303,
+            "dce": 0.00014,
+            "equiv": 0.001156,
+            "frontend": 0.00021,
+            "hashing": 0.000122,
+            "hybrid": 0.014771,
+            "mapping": 0.033271,
+            "prefix": 0.014604,
+            "proof.cover": 0.005026,
+            "proof.graphs": 0.764235,
+            "proof.lift": 0.100903,
+            "proof.mapped": 0.387047,
+            "proof.word": 0.047216,
+            "read_liberty": 0.047881,
+            "read_verilog": 3.5e-05,
+            "report_area": 7.2e-05,
+            "report_timing": 0.008951,
+            "rewrite": 0.018678,
+            "ripple": 0.012182,
+            "script": 0.001361,
+            "sweep": 0.201232,
+            "synth_auto": 0.008102,
+            "synthesis": 0.000119,
+            "timing.refine": 0.486595,
+            "write_verilog": 0.008735
+          },
+          "ideal_pair_saving_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "intermediate_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "lift_sat_s": [
+            0.051282,
+            0.051811,
+            0.053878
+          ],
+          "minor_faults": [
+            11110,
+            11111,
+            11114
+          ],
+          "outside_s": [
+            0.006414,
+            0.007022,
+            0.009302
+          ],
+          "overhead_pct": [
+            -1.436204,
+            0.451731,
+            1.245966
+          ],
+          "peak_mib": [
+            50.210938,
+            50.394531,
+            50.425781
+          ],
+          "sat_work_s": [
+            0.727945,
+            0.733751,
+            0.746926
+          ],
+          "traced_s": [
+            2.818237,
+            2.839517,
+            2.85882
+          ],
+          "wall_s": [
+            2.805563,
+            2.823639,
+            2.874258
+          ],
+          "warmup_s": 3.046286202,
+          "worker_finish_gap_s": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "3": {
+          "batches_s": [
+            1.077311,
+            1.128316,
+            1.34011
+          ],
+          "blocked_join_s": [
+            1.076895,
+            1.127864,
+            1.339705
+          ],
+          "chain_s": [
+            1.379322,
+            1.437376,
+            1.646276
+          ],
+          "commands_s": {
+            "equiv": 0.061801,
+            "read_liberty": 0.048523,
+            "read_verilog": 3.7e-05,
+            "report_area": 0.000148,
+            "report_timing": 0.008735,
+            "synth_auto": 1.305737,
+            "write_verilog": 0.008924
+          },
+          "cover_pair_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cpu_s": [
+            2.899477,
+            3.144894,
+            3.32531
+          ],
+          "critical_s": {
+            "aig": 0.001277,
+            "aig.build": 0.000698,
+            "balance": 0.000743,
+            "bit.build": 0.001512,
+            "bit.command": 0.043869,
+            "candidate.verify": 0.00307,
+            "const_prop": 3.5e-05,
+            "cover.build": 0.006358,
+            "cover.candidates": 0.081519,
+            "cover.recover": 0.0,
+            "cover.select": 0.188242,
+            "dce": 4.3e-05,
+            "dispatch": 0.000295,
+            "equiv": 0.001127,
+            "frontend": 0.000205,
+            "hashing": 3.1e-05,
+            "mapping": 0.012162,
+            "prefix": 0.017253,
+            "proof.cover": 0.001982,
+            "proof.graphs": 0.305396,
+            "proof.lift": 0.041164,
+            "proof.mapped": 0.2877,
+            "proof.word": 0.019489,
+            "read_liberty": 0.048523,
+            "read_verilog": 3.7e-05,
+            "report_area": 0.000148,
+            "report_timing": 0.008735,
+            "resume": 0.000238,
+            "rewrite": 0.007769,
+            "script": 0.002611,
+            "sweep": 0.102719,
+            "synth_auto": 0.009098,
+            "synthesis": 0.00013,
+            "timing.refine": 0.200776,
+            "worker": 6e-05,
+            "write_verilog": 0.008924
+          },
+          "ideal_pair_saving_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "intermediate_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "lift_sat_s": [
+            0.058968,
+            0.059357,
+            0.075452
+          ],
+          "minor_faults": [
+            23816,
+            23817,
+            23822
+          ],
+          "outside_s": [
+            0.008579,
+            0.009427,
+            0.011868
+          ],
+          "overhead_pct": [
+            -9.298947,
+            0.289789,
+            9.501198
+          ],
+          "peak_mib": [
+            98.675781,
+            98.925781,
+            99.496094
+          ],
+          "sat_work_s": [
+            0.757258,
+            0.789656,
+            0.848605
+          ],
+          "traced_s": [
+            1.388375,
+            1.44845,
+            1.658144
+          ],
+          "wall_s": [
+            1.389489,
+            1.499306,
+            1.59695
+          ],
+          "warmup_s": 1.388091401,
+          "worker_finish_gap_s": [
+            0.635046,
+            0.71368,
+            0.912258
+          ]
+        }
+      }
+    },
+    "add-32": {
+      "prepare_s": 0.092310303,
+      "proof": {
+        "conflicts": 19117,
+        "decisions": 71476,
+        "hits": 0,
+        "partitions": 0,
+        "queries": 39,
+        "uncached": 0
+      },
+      "qualification": {
+        "area": 206.948,
+        "cells": 180,
+        "delay_ns": 0.511676013,
+        "flow": "auto",
+        "peak_kib": 34436,
+        "proof": "equivalent",
+        "stages_ns": {
+          "cec": 100800799,
+          "compile": 56975600,
+          "measure": 68323400,
+          "miter": 134755900,
+          "prepare": 114607900,
+          "simulation": 43830900,
+          "sta": 240671400,
+          "synthesis": 953903497
+        },
+        "total_ns": 1796656496,
+        "vectors": 195
+      },
+      "speedup": [
+        1.82166,
+        1.845102,
+        1.90506
+      ],
+      "variants": {
+        "1": {
+          "batches_s": [
+            0.794915,
+            0.796208,
+            0.856704
+          ],
+          "blocked_join_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "chain_s": [
+            0.91799,
+            0.919389,
+            0.985715
+          ],
+          "commands_s": {
+            "equiv": 0.015042,
+            "read_liberty": 0.047052,
+            "read_verilog": 3.7e-05,
+            "report_area": 3.6e-05,
+            "report_timing": 0.004577,
+            "synth_auto": 0.844113,
+            "write_verilog": 0.007258
+          },
+          "cover_pair_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cpu_s": [
+            0.911012,
+            0.939113,
+            0.954774
+          ],
+          "critical_s": {
+            "aig": 0.000878,
+            "aig.build": 0.000426,
+            "balance": 0.000572,
+            "batch": 0.000115,
+            "bit.build": 0.000746,
+            "bit.command": 0.024337,
+            "candidate.verify": 0.000807,
+            "const_prop": 9.2e-05,
+            "cover.build": 0.011618,
+            "cover.candidates": 0.051572,
+            "cover.recover": 0.0,
+            "cover.select": 0.027341,
+            "dce": 9.1e-05,
+            "equiv": 0.000282,
+            "frontend": 0.000192,
+            "hashing": 9.1e-05,
+            "hybrid": 0.008688,
+            "mapping": 0.01516,
+            "prefix": 0.008817,
+            "proof.cover": 0.001307,
+            "proof.graphs": 0.161663,
+            "proof.lift": 0.022096,
+            "proof.mapped": 0.094932,
+            "proof.word": 0.010607,
+            "read_liberty": 0.047052,
+            "read_verilog": 3.7e-05,
+            "report_area": 3.6e-05,
+            "report_timing": 0.004577,
+            "rewrite": 0.006988,
+            "ripple": 0.009178,
+            "script": 0.000936,
+            "sweep": 0.009341,
+            "synth_auto": 0.006988,
+            "synthesis": 0.000112,
+            "timing.refine": 0.38518,
+            "write_verilog": 0.007258
+          },
+          "ideal_pair_saving_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "intermediate_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "lift_sat_s": [
+            0.011047,
+            0.01113,
+            0.01187
+          ],
+          "minor_faults": [
+            6830,
+            6832,
+            6835
+          ],
+          "outside_s": [
+            0.004976,
+            0.005576,
+            0.006599
+          ],
+          "overhead_pct": [
+            -2.300106,
+            -0.711923,
+            3.15913
+          ],
+          "peak_mib": [
+            33.386719,
+            33.582031,
+            33.679688
+          ],
+          "sat_work_s": [
+            0.130818,
+            0.131092,
+            0.139751
+          ],
+          "traced_s": [
+            0.924391,
+            0.924717,
+            0.991923
+          ],
+          "wall_s": [
+            0.916238,
+            0.946356,
+            0.961547
+          ],
+          "warmup_s": 0.91858064,
+          "worker_finish_gap_s": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "3": {
+          "batches_s": [
+            0.360601,
+            0.365974,
+            0.427077
+          ],
+          "blocked_join_s": [
+            0.36026,
+            0.365639,
+            0.426702
+          ],
+          "chain_s": [
+            0.486039,
+            0.49106,
+            0.552385
+          ],
+          "commands_s": {
+            "equiv": 0.014807,
+            "read_liberty": 0.047999,
+            "read_verilog": 3.5e-05,
+            "report_area": 4.8e-05,
+            "report_timing": 0.004681,
+            "synth_auto": 0.415952,
+            "write_verilog": 0.007499
+          },
+          "cover_pair_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cpu_s": [
+            0.95672,
+            0.975688,
+            0.998256
+          ],
+          "critical_s": {
+            "aig": 0.000305,
+            "aig.build": 0.000154,
+            "balance": 0.000197,
+            "bit.build": 0.000362,
+            "bit.command": 0.009369,
+            "candidate.verify": 0.000826,
+            "const_prop": 3e-05,
+            "cover.build": 0.004091,
+            "cover.candidates": 0.021863,
+            "cover.recover": 0.0,
+            "cover.select": 0.013306,
+            "dce": 3e-05,
+            "dispatch": 0.000279,
+            "equiv": 0.000273,
+            "frontend": 0.000188,
+            "hashing": 4.3e-05,
+            "mapping": 0.005305,
+            "prefix": 0.011283,
+            "proof.cover": 0.000468,
+            "proof.graphs": 0.059281,
+            "proof.lift": 0.008771,
+            "proof.mapped": 0.070666,
+            "proof.word": 0.004451,
+            "read_liberty": 0.047999,
+            "read_verilog": 3.5e-05,
+            "report_area": 4.8e-05,
+            "report_timing": 0.004681,
+            "resume": 0.000223,
+            "rewrite": 0.002592,
+            "script": 0.000916,
+            "sweep": 0.004634,
+            "synth_auto": 0.006942,
+            "synthesis": 0.000114,
+            "timing.refine": 0.203839,
+            "worker": 3.7e-05,
+            "write_verilog": 0.007499
+          },
+          "ideal_pair_saving_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "intermediate_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "lift_sat_s": [
+            0.012461,
+            0.012519,
+            0.013651
+          ],
+          "minor_faults": [
+            11244,
+            11245,
+            11251
+          ],
+          "outside_s": [
+            0.0069,
+            0.007188,
+            0.009729
+          ],
+          "overhead_pct": [
+            -2.278567,
+            0.197271,
+            10.003317
+          ],
+          "peak_mib": [
+            50.421875,
+            50.59375,
+            50.851562
+          ],
+          "sat_work_s": [
+            0.136612,
+            0.141721,
+            0.145844
+          ],
+          "traced_s": [
+            0.493092,
+            0.49796,
+            0.562113
+          ],
+          "wall_s": [
+            0.496797,
+            0.504589,
+            0.519502
+          ],
+          "warmup_s": 0.488110325,
+          "worker_finish_gap_s": [
+            0.236057,
+            0.256377,
+            0.327618
+          ]
+        }
+      }
+    },
+    "alu-128": {
+      "prepare_s": 0.07797,
+      "proof": {
+        "conflicts": 308896,
+        "decisions": 1157540,
+        "hits": 0,
+        "partitions": 0,
+        "queries": 454,
+        "uncached": 0
+      },
+      "qualification": {
+        "area": 1879.556,
+        "cells": 1528,
+        "delay_ns": 0.865511656,
+        "flow": "auto",
+        "peak_kib": 85288,
+        "proof": "equivalent",
+        "stages_ns": {
+          "cec": 71229900,
+          "compile": 118516100,
+          "measure": 154101700,
+          "miter": 766951001,
+          "prepare": 109069400,
+          "simulation": 115523600,
+          "sta": 277646501,
+          "synthesis": 13353568786
+        },
+        "total_ns": 15046212888,
+        "vectors": 389
+      },
+      "speedup": [
+        1.778532,
+        1.783546,
+        1.801717
+      ],
+      "variants": {
+        "1": {
+          "batches_s": [
+            12.131597,
+            12.146404,
+            12.563783
+          ],
+          "blocked_join_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "chain_s": [
+            13.309848,
+            13.312711,
+            13.776772
+          ],
+          "commands_s": {
+            "equiv": 0.201929,
+            "read_liberty": 0.04678,
+            "read_verilog": 4.1e-05,
+            "report_area": 0.00014,
+            "report_timing": 0.014006,
+            "synth_auto": 13.037155,
+            "write_verilog": 0.012029
+          },
+          "cover_pair_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cpu_s": [
+            13.254791,
+            13.31537,
+            13.605952
+          ],
+          "critical_s": {
+            "aig": 0.010232,
+            "aig.build": 0.006068,
+            "balance": 0.006901,
+            "batch": 0.000247,
+            "bit.build": 0.013464,
+            "bit.command": 0.42087,
+            "candidate.verify": 0.012598,
+            "const_prop": 0.000208,
+            "cover.build": 0.039464,
+            "cover.candidates": 0.55004,
+            "cover.recover": 0.0,
+            "cover.select": 1.685594,
+            "dce": 0.000193,
+            "equiv": 0.004336,
+            "frontend": 0.000302,
+            "hashing": 0.000189,
+            "hybrid": 0.028903,
+            "mapping": 0.093915,
+            "prefix": 0.027579,
+            "proof.cover": 0.017739,
+            "proof.graphs": 5.544611,
+            "proof.lift": 0.465723,
+            "proof.mapped": 1.933769,
+            "proof.word": 0.295088,
+            "read_liberty": 0.04678,
+            "read_verilog": 4.1e-05,
+            "report_area": 0.00014,
+            "report_timing": 0.014006,
+            "rewrite": 0.056308,
+            "ripple": 0.021627,
+            "script": 0.002456,
+            "shared": 0.021988,
+            "sweep": 0.232484,
+            "synth_auto": 0.012369,
+            "synthesis": 0.000121,
+            "timing.refine": 1.760432,
+            "write_verilog": 0.012029
+          },
+          "ideal_pair_saving_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "intermediate_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "lift_sat_s": [
+            0.300293,
+            0.304231,
+            0.307848
+          ],
+          "minor_faults": [
+            19595,
+            19597,
+            19597
+          ],
+          "outside_s": [
+            0.010296,
+            0.0105,
+            0.011916
+          ],
+          "overhead_pct": [
+            -0.67444,
+            0.45731,
+            1.300056
+          ],
+          "peak_mib": [
+            83.230469,
+            83.527344,
+            83.582031
+          ],
+          "sat_work_s": [
+            6.112406,
+            6.122839,
+            6.382098
+          ],
+          "traced_s": [
+            13.321764,
+            13.323211,
+            13.788032
+          ],
+          "wall_s": [
+            13.262291,
+            13.324163,
+            13.61108
+          ],
+          "warmup_s": 13.301236259,
+          "worker_finish_gap_s": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "3": {
+          "batches_s": [
+            6.331153,
+            6.531936,
+            6.776342
+          ],
+          "blocked_join_s": [
+            4.300813,
+            4.485369,
+            4.730965
+          ],
+          "chain_s": [
+            7.454202,
+            7.704312,
+            7.903386
+          ],
+          "commands_s": {
+            "equiv": 0.18051,
+            "read_liberty": 0.047433,
+            "read_verilog": 3.6e-05,
+            "report_area": 0.000148,
+            "report_timing": 0.013148,
+            "synth_auto": 7.450359,
+            "write_verilog": 0.011381
+          },
+          "cover_pair_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cpu_s": [
+            13.448576,
+            13.470475,
+            13.912175
+          ],
+          "critical_s": {
+            "aig": 0.004927,
+            "aig.build": 0.002985,
+            "balance": 0.003258,
+            "batch": 5.5e-05,
+            "bit.build": 0.008179,
+            "bit.command": 0.227888,
+            "candidate.verify": 0.012927,
+            "const_prop": 8.2e-05,
+            "cover.build": 0.019051,
+            "cover.candidates": 0.284154,
+            "cover.recover": 0.0,
+            "cover.select": 0.938143,
+            "dce": 9.1e-05,
+            "dispatch": 0.000303,
+            "equiv": 0.004,
+            "frontend": 0.000273,
+            "hashing": 9.5e-05,
+            "mapping": 0.044486,
+            "prefix": 0.02951,
+            "proof.cover": 0.008991,
+            "proof.graphs": 2.79771,
+            "proof.lift": 0.239921,
+            "proof.mapped": 1.428274,
+            "proof.word": 0.207345,
+            "read_liberty": 0.047433,
+            "read_verilog": 3.6e-05,
+            "report_area": 0.000148,
+            "report_timing": 0.013148,
+            "resume": 0.000271,
+            "rewrite": 0.030376,
+            "script": 0.00128,
+            "shared": 0.019568,
+            "sweep": 0.114094,
+            "synth_auto": 0.022964,
+            "synthesis": 0.000117,
+            "timing.refine": 0.994227,
+            "worker": 5.6e-05,
+            "write_verilog": 0.011381
+          },
+          "ideal_pair_saving_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "intermediate_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "lift_sat_s": [
+            0.330003,
+            0.333533,
+            0.345432
+          ],
+          "minor_faults": [
+            53676,
+            53681,
+            53682
+          ],
+          "outside_s": [
+            0.01174,
+            0.012507,
+            0.013489
+          ],
+          "overhead_pct": [
+            -1.484034,
+            3.601777,
+            5.675795
+          ],
+          "peak_mib": [
+            192.035156,
+            192.226562,
+            192.433594
+          ],
+          "sat_work_s": [
+            6.177451,
+            6.286541,
+            6.581668
+          ],
+          "traced_s": [
+            7.46686,
+            7.716423,
+            7.916874
+          ],
+          "wall_s": [
+            7.444134,
+            7.456415,
+            7.57934
+          ],
+          "warmup_s": 8.001050777,
+          "worker_finish_gap_s": [
+            2.442779,
+            2.723536,
+            3.020651
+          ]
+        }
+      }
+    },
+    "alu-32": {
+      "prepare_s": 0.0859377,
+      "proof": {
+        "conflicts": 73470,
+        "decisions": 266349,
+        "hits": 0,
+        "partitions": 0,
+        "queries": 154,
+        "uncached": 0
+      },
+      "qualification": {
+        "area": 449.008,
+        "cells": 362,
+        "delay_ns": 0.58365798,
+        "flow": "auto",
+        "peak_kib": 42988,
+        "proof": "equivalent",
+        "stages_ns": {
+          "cec": 46569800,
+          "compile": 54853699,
+          "measure": 75849500,
+          "miter": 186932000,
+          "prepare": 105108899,
+          "simulation": 42634000,
+          "sta": 240898300,
+          "synthesis": 2590489496
+        },
+        "total_ns": 3419569494,
+        "vectors": 197
+      },
+      "speedup": [
+        1.667666,
+        1.724079,
+        1.778654
+      ],
+      "variants": {
+        "1": {
+          "batches_s": [
+            2.316277,
+            2.323985,
+            2.339578
+          ],
+          "blocked_join_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "chain_s": [
+            2.58157,
+            2.589945,
+            2.601324
+          ],
+          "commands_s": {
+            "equiv": 0.036179,
+            "read_liberty": 0.04903,
+            "read_verilog": 4.1e-05,
+            "report_area": 5.4e-05,
+            "report_timing": 0.00596,
+            "synth_auto": 2.486858,
+            "write_verilog": 0.008303
+          },
+          "cover_pair_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cpu_s": [
+            2.582988,
+            2.609222,
+            2.659193
+          ],
+          "critical_s": {
+            "aig": 0.002424,
+            "aig.build": 0.001388,
+            "balance": 0.001653,
+            "batch": 0.00022,
+            "bit.build": 0.00304,
+            "bit.command": 0.09257,
+            "candidate.verify": 0.003005,
+            "const_prop": 0.000147,
+            "cover.build": 0.019478,
+            "cover.candidates": 0.131319,
+            "cover.recover": 0.0,
+            "cover.select": 0.126733,
+            "dce": 0.000151,
+            "equiv": 0.000957,
+            "frontend": 0.000301,
+            "hashing": 0.000136,
+            "hybrid": 0.011892,
+            "mapping": 0.03194,
+            "prefix": 0.011626,
+            "proof.cover": 0.004319,
+            "proof.graphs": 0.768485,
+            "proof.lift": 0.082229,
+            "proof.mapped": 0.329063,
+            "proof.word": 0.062942,
+            "read_liberty": 0.04903,
+            "read_verilog": 4.1e-05,
+            "report_area": 5.4e-05,
+            "report_timing": 0.00596,
+            "rewrite": 0.017003,
+            "ripple": 0.01133,
+            "script": 0.001522,
+            "shared": 0.010784,
+            "sweep": 0.016728,
+            "synth_auto": 0.009003,
+            "synthesis": 0.000123,
+            "timing.refine": 0.76793,
+            "write_verilog": 0.008303
+          },
+          "ideal_pair_saving_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "intermediate_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "lift_sat_s": [
+            0.045745,
+            0.045935,
+            0.046266
+          ],
+          "minor_faults": [
+            8978,
+            8983,
+            8984
+          ],
+          "outside_s": [
+            0.006124,
+            0.006536,
+            0.008187
+          ],
+          "overhead_pct": [
+            -2.9353,
+            -0.424482,
+            0.136705
+          ],
+          "peak_mib": [
+            41.902344,
+            42.050781,
+            42.210938
+          ],
+          "sat_work_s": [
+            0.734409,
+            0.735449,
+            0.739362
+          ],
+          "traced_s": [
+            2.587738,
+            2.598132,
+            2.608534
+          ],
+          "wall_s": [
+            2.591959,
+            2.612524,
+            2.665993
+          ],
+          "warmup_s": 2.592833015,
+          "worker_finish_gap_s": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "3": {
+          "batches_s": [
+            1.223807,
+            1.266226,
+            1.400173
+          ],
+          "blocked_join_s": [
+            0.856927,
+            0.873753,
+            1.02351
+          ],
+          "chain_s": [
+            1.488863,
+            1.539655,
+            1.667654
+          ],
+          "commands_s": {
+            "equiv": 0.035728,
+            "read_liberty": 0.048177,
+            "read_verilog": 3.6e-05,
+            "report_area": 6.5e-05,
+            "report_timing": 0.0059,
+            "synth_auto": 1.437206,
+            "write_verilog": 0.007504
+          },
+          "cover_pair_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cpu_s": [
+            2.62898,
+            2.664504,
+            2.779757
+          ],
+          "critical_s": {
+            "aig": 0.001227,
+            "aig.build": 0.000698,
+            "balance": 0.000844,
+            "batch": 6.8e-05,
+            "bit.build": 0.001912,
+            "bit.command": 0.049684,
+            "candidate.verify": 0.003021,
+            "const_prop": 8.1e-05,
+            "cover.build": 0.009452,
+            "cover.candidates": 0.06084,
+            "cover.recover": 0.0,
+            "cover.select": 0.058684,
+            "dce": 8.2e-05,
+            "dispatch": 0.000354,
+            "equiv": 0.000951,
+            "frontend": 0.000272,
+            "hashing": 7.4e-05,
+            "hybrid": 0.014348,
+            "mapping": 0.015911,
+            "prefix": 0.0,
+            "proof.cover": 0.002165,
+            "proof.graphs": 0.39869,
+            "proof.lift": 0.04193,
+            "proof.mapped": 0.261503,
+            "proof.word": 0.04566,
+            "read_liberty": 0.048177,
+            "read_verilog": 3.6e-05,
+            "report_area": 6.5e-05,
+            "report_timing": 0.0059,
+            "resume": 0.000242,
+            "rewrite": 0.00878,
+            "script": 0.003056,
+            "shared": 0.010255,
+            "sweep": 0.00727,
+            "synth_auto": 0.010352,
+            "synthesis": 0.000118,
+            "timing.refine": 0.44108,
+            "worker": 5.1e-05,
+            "write_verilog": 0.007504
+          },
+          "ideal_pair_saving_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "intermediate_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "lift_sat_s": [
+            0.049284,
+            0.04951,
+            0.053954
+          ],
+          "minor_faults": [
+            19001,
+            19006,
+            19007
+          ],
+          "outside_s": [
+            0.007191,
+            0.008473,
+            0.009127
+          ],
+          "overhead_pct": [
+            -4.304706,
+            3.019475,
+            8.744983
+          ],
+          "peak_mib": [
+            80.308594,
+            80.523438,
+            80.941406
+          ],
+          "sat_work_s": [
+            0.754791,
+            0.77121,
+            0.847858
+          ],
+          "traced_s": [
+            1.497337,
+            1.548781,
+            1.676676
+          ],
+          "wall_s": [
+            1.478296,
+            1.503387,
+            1.566576
+          ],
+          "warmup_s": 1.485025608,
+          "worker_finish_gap_s": [
+            0.505023,
+            0.543572,
+            0.694815
+          ]
+        }
+      }
+    },
+    "core": {
+      "prepare_s": 0.0170388,
+      "proof": {
+        "conflicts": 137626,
+        "decisions": 393440,
+        "hits": 3322347,
+        "partitions": 3349215,
+        "queries": 26895,
+        "uncached": 26868
+      },
+      "qualification": {
+        "stages_ns": {
+          "library": 1026500,
+          "simulation": 74649947249,
+          "synthesis_and_audit": 60618795613,
+          "unpack": 10669900
+        },
+        "total_ns": 135281118662
+      },
+      "variants": {
+        "1": {
+          "batches_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "blocked_join_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "chain_s": [
+            59.552712,
+            59.595339,
+            59.656987
+          ],
+          "commands_s": {
+            "aig": 3.361207,
+            "bitblast": 4.540995,
+            "equiv": 11.089337,
+            "read_liberty": 0.000243,
+            "read_verilog": 0.000816,
+            "stat": 0.003118,
+            "synth": 2.802897,
+            "techmap": 36.082276,
+            "write_verilog": 1.679387
+          },
+          "cover_pair_s": [
+            21.885656,
+            21.951395,
+            21.998625
+          ],
+          "cpu_s": [
+            59.564314,
+            59.577899,
+            60.133927
+          ],
+          "critical_s": {
+            "aig": 0.660445,
+            "aig.build": 1.096199,
+            "bit.build": 0.792829,
+            "bit.command": 0.088598,
+            "bitblast": 6.8e-05,
+            "cover.build": 0.237332,
+            "cover.candidates": 0.164321,
+            "cover.recover": 0.145068,
+            "cover.select": 13.11176,
+            "equiv": 1.230561,
+            "frontend": 0.023655,
+            "mapping": 0.733071,
+            "proof.cover": 0.045914,
+            "proof.graphs": 1.087994,
+            "proof.lift": 25.843973,
+            "proof.mapped": 5.342527,
+            "proof.reduce": 0.837412,
+            "proof.word": 6.171337,
+            "read_liberty": 0.000243,
+            "read_verilog": 0.000816,
+            "rtl.validate": 0.004184,
+            "script": 0.045121,
+            "slang.compile": 0.11621,
+            "slang.import": 0.010901,
+            "stat": 0.003118,
+            "synth": 2.8e-05,
+            "synthesis": 0.000979,
+            "techmap": 6.3e-05,
+            "word.lower": 0.122312,
+            "write_verilog": 1.679387
+          },
+          "ideal_pair_saving_s": [
+            10.897633,
+            10.918832,
+            10.995105
+          ],
+          "intermediate_s": [
+            1.54555,
+            1.556031,
+            1.57763
+          ],
+          "lift_sat_s": [
+            0.256937,
+            0.259329,
+            0.259833
+          ],
+          "minor_faults": [
+            227192,
+            227450,
+            258745
+          ],
+          "outside_s": [
+            0.036941,
+            0.03783,
+            0.03978
+          ],
+          "overhead_pct": [
+            -0.870941,
+            0.00331,
+            0.049704
+          ],
+          "peak_mib": [
+            645.632812,
+            646.527344,
+            646.730469
+          ],
+          "sat_work_s": [
+            2.734373,
+            2.782607,
+            2.784092
+          ],
+          "traced_s": [
+            59.590542,
+            59.635093,
+            59.696767
+          ],
+          "wall_s": [
+            59.607952,
+            59.629131,
+            60.221259
+          ],
+          "warmup_s": 60.14778621,
+          "worker_finish_gap_s": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "default": {
+      "prepare_s": 0.0523579,
+      "proof": {
+        "conflicts": 141008,
+        "decisions": 407020,
+        "hits": 3699105,
+        "partitions": 3726074,
+        "queries": 26997,
+        "uncached": 26969
+      },
+      "qualification": {
+        "area_um2": "457286.86080021365",
+        "constraints": "d29a77653e49da6a2910619fb7927fda167f26e7923f846169383959efad6f0f",
+        "sta": {
+          "configuration": "default",
+          "gate": {
+            "cap_pf": 6.826688,
+            "limit_ns": 2.5074,
+            "limit_pf": 0.3,
+            "slew_ns": 27.456589
+          },
+          "gate_violations": [
+            "cap",
+            "slew"
+          ],
+          "gated_flops": 2154,
+          "negative_slack_reports": [
+            "gated_hold",
+            "gated_setup",
+            "latch_setup",
+            "removal",
+            "root_setup"
+          ],
+          "netlist_sha256": "3398a4a25a1fc7d8864b4895bf37f1eac0e82c65cc5f4f3f2ddfe28bff6ab64a",
+          "pdk_sha256": "e0c973628276c3141c28eb168bf6bc32849259c4c9c63e8da618c90baabf9505",
+          "period_ns": 20.0,
+          "slack_ns": {
+            "gated_hold": -20.486061,
+            "gated_setup": -21.194006,
+            "latch_hold": 0.32312,
+            "latch_setup": -2.180979,
+            "recovery": 17.86668,
+            "removal": -20.944189,
+            "root_hold": 0.089948,
+            "root_setup": -31.740791
+          },
+          "sta": "OpenSTA 3.2.0 057522f041 Copyright (c) 2026, Parallax Software, Inc.",
+          "static_warnings": 0,
+          "wire_load": "pin_only"
+        },
+        "stages_ns": {
+          "flatten_and_audit": 6674176767,
+          "prepare_synthesis_and_audit": 68087832792,
+          "simulation": 30238532725,
+          "sta_and_coverage": 6542827840
+        },
+        "total_ns": 111544353124
+      },
+      "variants": {
+        "1": {
+          "batches_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "blocked_join_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "chain_s": [
+            67.553624,
+            68.122074,
+            68.688005
+          ],
+          "commands_s": {
+            "aig": 3.800177,
+            "bitblast": 5.059018,
+            "equiv": 12.531073,
+            "read_liberty": 0.000189,
+            "read_verilog": 0.001009,
+            "stat": 0.003779,
+            "synth": 2.879613,
+            "techmap": 41.855142,
+            "write_verilog": 1.889534
+          },
+          "cover_pair_s": [
+            24.898169,
+            25.161676,
+            25.285543
+          ],
+          "cpu_s": [
+            67.435858,
+            67.98592,
+            71.114428
+          ],
+          "critical_s": {
+            "aig": 0.724232,
+            "aig.build": 1.269975,
+            "bit.build": 0.882235,
+            "bit.command": 0.098516,
+            "bitblast": 6.9e-05,
+            "cover.build": 0.284328,
+            "cover.candidates": 0.170903,
+            "cover.recover": 0.170136,
+            "cover.select": 15.511965,
+            "equiv": 1.336983,
+            "frontend": 0.026516,
+            "mapping": 0.819321,
+            "proof.cover": 0.053555,
+            "proof.graphs": 1.32752,
+            "proof.lift": 29.477017,
+            "proof.mapped": 5.994567,
+            "proof.reduce": 0.956851,
+            "proof.word": 6.62794,
+            "read_liberty": 0.000189,
+            "read_verilog": 0.001009,
+            "rtl.validate": 0.004616,
+            "script": 0.046576,
+            "slang.compile": 0.130988,
+            "slang.import": 0.012611,
+            "stat": 0.003779,
+            "synth": 2.8e-05,
+            "synthesis": 0.001101,
+            "techmap": 0.000105,
+            "word.lower": 0.163753,
+            "write_verilog": 1.889534
+          },
+          "ideal_pair_saving_s": [
+            12.373988,
+            12.474835,
+            12.545273
+          ],
+          "intermediate_s": [
+            1.732453,
+            1.749398,
+            1.854041
+          ],
+          "lift_sat_s": [
+            0.265536,
+            0.269711,
+            0.271731
+          ],
+          "minor_faults": [
+            277132,
+            292451,
+            302639
+          ],
+          "outside_s": [
+            0.041691,
+            0.042202,
+            0.053854
+          ],
+          "overhead_pct": [
+            -3.394181,
+            0.16544,
+            0.373099
+          ],
+          "peak_mib": [
+            723.351562,
+            723.398438,
+            723.570312
+          ],
+          "sat_work_s": [
+            2.824267,
+            2.865346,
+            2.992213
+          ],
+          "traced_s": [
+            67.595827,
+            68.165691,
+            68.74186
+          ],
+          "wall_s": [
+            67.484181,
+            68.032778,
+            71.157059
+          ],
+          "warmup_s": 67.942677243,
+          "worker_finish_gap_s": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "icache": {
+      "prepare_s": 0.0543913,
+      "proof": {
+        "conflicts": 146350,
+        "decisions": 409372,
+        "hits": 4000694,
+        "partitions": 4029047,
+        "queries": 28385,
+        "uncached": 28353
+      },
+      "qualification": {
+        "area_um2": "794302.6688002374",
+        "constraints": "d29a77653e49da6a2910619fb7927fda167f26e7923f846169383959efad6f0f",
+        "sta": {
+          "configuration": "icache",
+          "gate": {
+            "cap_pf": 8.04691,
+            "limit_ns": 2.5074,
+            "limit_pf": 0.3,
+            "slew_ns": 32.362389
+          },
+          "gate_violations": [
+            "cap",
+            "slew"
+          ],
+          "gated_flops": 2539,
+          "negative_slack_reports": [
+            "bank0_ADDR_setup",
+            "bank0_DIN_setup",
+            "bank0_DOUT_hold",
+            "bank0_MEN_setup",
+            "bank0_REN_setup",
+            "bank0_WEN_setup",
+            "bank1_ADDR_setup",
+            "bank1_DIN_setup",
+            "bank1_DOUT_hold",
+            "bank1_MEN_setup",
+            "bank1_REN_setup",
+            "bank1_WEN_setup",
+            "bank2_ADDR_setup",
+            "bank2_DIN_setup",
+            "bank2_DOUT_hold",
+            "bank2_MEN_setup",
+            "bank2_REN_setup",
+            "bank2_WEN_setup",
+            "bank3_ADDR_setup",
+            "bank3_DIN_setup",
+            "bank3_DOUT_hold",
+            "bank3_MEN_setup",
+            "bank3_REN_setup",
+            "bank3_WEN_setup",
+            "gated_hold",
+            "gated_setup",
+            "latch_setup",
+            "removal",
+            "root_setup"
+          ],
+          "netlist_sha256": "804699a4584465289d524ba78fb8fa7c46013c71405e349360e39daf6d95f1ce",
+          "pdk_sha256": "e0c973628276c3141c28eb168bf6bc32849259c4c9c63e8da618c90baabf9505",
+          "period_ns": 20.0,
+          "slack_ns": {
+            "bank0_ADDR_hold": 0.306862,
+            "bank0_ADDR_setup": -38.636471,
+            "bank0_DIN_hold": 1.885616,
+            "bank0_DIN_setup": -38.232903,
+            "bank0_DOUT_hold": -21.164757,
+            "bank0_DOUT_setup": 9.842887,
+            "bank0_MEN_hold": 0.80069,
+            "bank0_MEN_setup": -38.88718,
+            "bank0_REN_hold": 1.341547,
+            "bank0_REN_setup": -35.084572,
+            "bank0_WEN_hold": 1.389427,
+            "bank0_WEN_setup": -35.48418,
+            "bank1_ADDR_hold": 0.306862,
+            "bank1_ADDR_setup": -38.636471,
+            "bank1_DIN_hold": 2.571984,
+            "bank1_DIN_setup": -38.144344,
+            "bank1_DOUT_hold": -20.910158,
+            "bank1_DOUT_setup": 28.642202,
+            "bank1_MEN_hold": 0.706625,
+            "bank1_MEN_setup": -38.921249,
+            "bank1_REN_hold": 1.341547,
+            "bank1_REN_setup": -35.084572,
+            "bank1_WEN_hold": 1.389427,
+            "bank1_WEN_setup": -35.48418,
+            "bank2_ADDR_hold": 0.306862,
+            "bank2_ADDR_setup": -38.636471,
+            "bank2_DIN_hold": 1.885616,
+            "bank2_DIN_setup": -38.232903,
+            "bank2_DOUT_hold": -21.075262,
+            "bank2_DOUT_setup": 10.514276,
+            "bank2_MEN_hold": 0.80069,
+            "bank2_MEN_setup": -38.88718,
+            "bank2_REN_hold": 1.341547,
+            "bank2_REN_setup": -35.084572,
+            "bank2_WEN_hold": 1.389427,
+            "bank2_WEN_setup": -35.48418,
+            "bank3_ADDR_hold": 0.306862,
+            "bank3_ADDR_setup": -38.636471,
+            "bank3_DIN_hold": 2.571984,
+            "bank3_DIN_setup": -38.144344,
+            "bank3_DOUT_hold": -20.956614,
+            "bank3_DOUT_setup": 28.710741,
+            "bank3_MEN_hold": 0.706625,
+            "bank3_MEN_setup": -38.921249,
+            "bank3_REN_hold": 1.341547,
+            "bank3_REN_setup": -35.084572,
+            "bank3_WEN_hold": 1.389427,
+            "bank3_WEN_setup": -35.48418,
+            "gated_hold": -24.109875,
+            "gated_setup": -21.136402,
+            "latch_hold": 0.32312,
+            "latch_setup": -5.959082,
+            "recovery": 17.86668,
+            "removal": -24.677103,
+            "root_hold": 0.089948,
+            "root_setup": -38.921249
+          },
+          "sta": "OpenSTA 3.2.0 057522f041 Copyright (c) 2026, Parallax Software, Inc.",
+          "static_warnings": 0,
+          "wire_load": "pin_only"
+        },
+        "stages_ns": {
+          "flatten_and_audit": 7384881552,
+          "prepare_synthesis_and_audit": 82295365422,
+          "simulation": 38899626018,
+          "sta_and_coverage": 9243535805
+        },
+        "total_ns": 137824420197
+      },
+      "variants": {
+        "1": {
+          "batches_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "blocked_join_s": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "chain_s": [
+            80.799098,
+            80.895589,
+            81.28973
+          ],
+          "commands_s": {
+            "aig": 3.911592,
+            "bitblast": 5.154266,
+            "equiv": 13.578957,
+            "read_liberty": 0.000159,
+            "read_verilog": 0.000886,
+            "stat": 0.003644,
+            "synth": 2.889929,
+            "techmap": 53.432166,
+            "write_verilog": 1.970387
+          },
+          "cover_pair_s": [
+            28.106741,
+            28.183597,
+            28.401781
+          ],
+          "cpu_s": [
+            80.641164,
+            80.805687,
+            80.996183
+          ],
+          "critical_s": {
+            "aig": 0.740979,
+            "aig.build": 1.383745,
+            "bit.build": 0.884564,
+            "bit.command": 0.104622,
+            "bitblast": 5.5e-05,
+            "cover.build": 0.316638,
+            "cover.candidates": 0.190363,
+            "cover.recover": 0.188339,
+            "cover.select": 24.078678,
+            "equiv": 1.41146,
+            "frontend": 0.025661,
+            "mapping": 0.849965,
+            "proof.cover": 0.060464,
+            "proof.graphs": 1.490675,
+            "proof.lift": 32.583274,
+            "proof.mapped": 6.440363,
+            "proof.reduce": 1.2033,
+            "proof.word": 6.685893,
+            "read_liberty": 0.000159,
+            "read_verilog": 0.000886,
+            "rtl.validate": 0.005366,
+            "script": 0.056158,
+            "slang.compile": 0.14554,
+            "slang.import": 0.015355,
+            "stat": 0.003644,
+            "synth": 2.7e-05,
+            "synthesis": 0.001309,
+            "techmap": 0.000102,
+            "word.lower": 0.169,
+            "write_verilog": 1.970387
+          },
+          "ideal_pair_saving_s": [
+            13.982759,
+            14.018774,
+            14.091578
+          ],
+          "intermediate_s": [
+            1.783089,
+            1.794689,
+            1.80641
+          ],
+          "lift_sat_s": [
+            0.269055,
+            0.270992,
+            0.27359
+          ],
+          "minor_faults": [
+            305807,
+            330964,
+            379026
+          ],
+          "outside_s": [
+            0.038151,
+            0.040598,
+            0.041094
+          ],
+          "overhead_pct": [
+            -0.138018,
+            0.077175,
+            0.774405
+          ],
+          "peak_mib": [
+            776.0625,
+            787.882812,
+            788.085938
+          ],
+          "sat_work_s": [
+            2.761939,
+            2.852573,
+            2.874335
+          ],
+          "traced_s": [
+            80.840102,
+            80.936186,
+            81.32788
+          ],
+          "wall_s": [
+            80.702913,
+            80.873772,
+            81.043906
+          ],
+          "warmup_s": 80.875147204,
+          "worker_finish_gap_s": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "repeats": 5,
+  "spread": [
+    "min",
+    "median",
+    "max"
+  ],
+  "version": 1
+}

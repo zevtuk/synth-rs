@@ -23,6 +23,9 @@ pub(super) fn load(args: &[&str], d: &mut Design) -> Result<(), String> {
     }
     let text = std::fs::read_to_string(file)
         .map_err(|e| format!("E_IO: read_liberty: cannot read '{file}': {e}"))?;
+    if let Some(cache) = &mut d.cache {
+        cache.observe("liberty", text.as_bytes());
+    }
     let lib = if comb {
         let result = techlib::parse_liberty_comb(file, &text).map_err(|e| e.to_string())?;
         println!(
@@ -43,7 +46,7 @@ pub(super) fn load(args: &[&str], d: &mut Design) -> Result<(), String> {
 
 pub(super) fn map(args: &[&str], d: &mut Design) -> Result<(), String> {
     let usage =
-        "E_CLI: usage: techmap [k] [-storage FILE | -infer-enables | -sdc FILE [-max-area A] [-recover-area]]";
+        "E_CLI: usage: techmap [k] [-storage FILE | -infer-enables | -sdc FILE [-max-area A] [-recover-area] [-jobs N] [-memory-mib N]]";
     let (pass, mut rest) = match args {
         [k, rest @ ..] if !k.starts_with('-') => (
             TechMapPass {
@@ -64,6 +67,9 @@ pub(super) fn map(args: &[&str], d: &mut Design) -> Result<(), String> {
         let net = d.net.as_ref().ok_or("E_CLI: techmap requires synth")?;
         let text =
             std::fs::read_to_string(path).map_err(|e| format!("E_IO: techmap: {path}: {e}"))?;
+        if let Some(cache) = &mut d.cache {
+            cache.observe("storage", text.as_bytes());
+        }
         let cells = techlib::storage::parse_storage(&text, lib, &net.module.name)
             .map_err(|e| format!("{path}: {e}"))?;
         let binding = super::storage::Binding::new(cells, &d.latches, &d.srams)?;
@@ -106,6 +112,14 @@ pub(super) fn map(args: &[&str], d: &mut Design) -> Result<(), String> {
                 goal.max_area = Some(area);
                 tail
             }
+            ["-jobs", n, tail @ ..] if goal.jobs.is_none() => {
+                goal.jobs = Some(n.parse().map_err(|_| usage)?);
+                tail
+            }
+            ["-memory-mib", n, tail @ ..] if goal.memory_mib.is_none() => {
+                goal.memory_mib = Some(n.parse().map_err(|_| usage)?);
+                tail
+            }
             ["-recover-area", tail @ ..] if !goal.recover_area => {
                 goal.recover_area = true;
                 tail
@@ -116,8 +130,15 @@ pub(super) fn map(args: &[&str], d: &mut Design) -> Result<(), String> {
     if let Some(file) = file {
         let text =
             std::fs::read_to_string(file).map_err(|e| format!("E_IO: techmap: {file}: {e}"))?;
+        if let Some(cache) = &mut d.cache {
+            cache.observe("constraints", text.as_bytes());
+        }
         execute(d, pass, Some((file, &text, goal)), true)
-    } else if goal.max_area.is_some() || goal.recover_area {
+    } else if goal.max_area.is_some()
+        || goal.recover_area
+        || goal.jobs.is_some()
+        || goal.memory_mib.is_some()
+    {
         Err(usage.into())
     } else {
         execute(d, pass, None, false)
@@ -132,6 +153,7 @@ pub(super) fn execute(
     goal: Option<(&str, &str, passes::techmap::TimingGoal)>,
     enforce_area: bool,
 ) -> Result<(), String> {
+    let _span = ir::trace::enter("mapping", 0);
     let lib = d
         .library
         .as_ref()
@@ -151,8 +173,16 @@ pub(super) fn execute(
     } else {
         old.and_then(|o| o.constraints.clone())
     };
-    let (net, stats) = match (&constraints, goal) {
-        (Some(sdc), Some((_, _, target))) => {
+    let (net, stats) = match (&constraints, goal, &d.cache) {
+        (sdc, target, Some(cache)) => pass.run_cached(
+            &bits.net,
+            &aig.graph,
+            lib,
+            d.limits,
+            sdc.as_ref().zip(target.map(|(_, _, g)| g)),
+            cache,
+        ),
+        (Some(sdc), Some((_, _, target)), None) => {
             pass.run_timed(&bits.net, &aig.graph, lib, d.limits, sdc, target)
         }
         _ => pass.run_with_limits(&bits.net, &aig.graph, lib, d.limits),

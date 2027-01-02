@@ -89,6 +89,11 @@ direct sources. Rust checks the range order and bounds before applying
 the active synthesis directive rules. Comment-only branches can still
 trigger a conservative rejection.
 
+[R78](../../benchmarks/r78/README.md) adds syntax ranges for selected
+assertions. Rust checks guard boundaries before masking any diagnostic.
+The adapter checks expanded identifiers across all units for otherwise
+unused automatic package functions with sized X/Z return literals.
+
 The [sv2-1.0 release checks](../../benchmarks/r26/README.md) cover
 static interfaces, structural wiring, bounded memories, explicit clock
 events and two-state masks. See the [compatibility table](../../benchmarks/r26/compatibility.md)

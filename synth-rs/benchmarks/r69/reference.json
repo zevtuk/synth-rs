@@ -1,0 +1,819 @@
+{
+  "cases": {
+    "add-128": {
+      "hashes": {
+        "mapped.v": "ebd8208669edc67cbc51017d1e0ca716e836aa688918790b4e0509396fe97903",
+        "stdout": "cfc11313d9f18f9929898f643cd68172063dbbc84cadc8cbf56194150ecbd346"
+      },
+      "parallel_over_serial": [
+        0.998128,
+        1.002794,
+        1.011134
+      ],
+      "parallel_speedup": [
+        0.980786,
+        0.985301,
+        0.99353
+      ],
+      "serial_speedup": [
+        0.976295,
+        0.982589,
+        0.987209
+      ],
+      "variants": {
+        "original": {
+          "cpu_s": [
+            2.834866,
+            2.846999,
+            2.862531
+          ],
+          "peak_mib": [
+            51.070312,
+            51.140625,
+            51.410156
+          ],
+          "wall_s": [
+            2.839051,
+            2.850425,
+            2.867188
+          ],
+          "warmup": {
+            "finish_gap_s": 0.0,
+            "join_s": 0.0,
+            "lift_hits": 0,
+            "lift_partitions": 0,
+            "lift_s": 0.104707,
+            "parallel_batches": 0,
+            "peak_lanes": 1,
+            "proof": {
+              "conflicts": 85907,
+              "decisions": 353628,
+              "hits": 0,
+              "partitions": 0,
+              "queries": 51,
+              "uncached": 0
+            },
+            "recipe_hits": 0,
+            "sat_s": 0.738603,
+            "worker_s": 0.0
+          }
+        },
+        "parallel": {
+          "cpu_s": [
+            2.881473,
+            2.884855,
+            2.890591
+          ],
+          "peak_mib": [
+            50.726562,
+            50.804688,
+            50.96875
+          ],
+          "wall_s": [
+            2.885861,
+            2.89295,
+            2.895034
+          ],
+          "warmup": {
+            "finish_gap_s": 0.0,
+            "join_s": 0.0,
+            "lift_hits": 0,
+            "lift_partitions": 0,
+            "lift_s": 0.10657,
+            "parallel_batches": 0,
+            "peak_lanes": 1,
+            "proof": {
+              "conflicts": 85907,
+              "decisions": 353628,
+              "hits": 0,
+              "partitions": 0,
+              "queries": 51,
+              "uncached": 0
+            },
+            "recipe_hits": 0,
+            "sat_s": 0.763775,
+            "worker_s": 0.0
+          }
+        },
+        "serial": {
+          "cpu_s": [
+            2.884162,
+            2.89331,
+            2.908999
+          ],
+          "peak_mib": [
+            50.464844,
+            50.707031,
+            50.820312
+          ],
+          "wall_s": [
+            2.889613,
+            2.901032,
+            2.917993
+          ],
+          "warmup": {
+            "finish_gap_s": 0.0,
+            "join_s": 0.0,
+            "lift_hits": 0,
+            "lift_partitions": 0,
+            "lift_s": 0.107478,
+            "parallel_batches": 0,
+            "peak_lanes": 1,
+            "proof": {
+              "conflicts": 85907,
+              "decisions": 353628,
+              "hits": 0,
+              "partitions": 0,
+              "queries": 51,
+              "uncached": 0
+            },
+            "recipe_hits": 0,
+            "sat_s": 0.774724,
+            "worker_s": 0.0
+          }
+        }
+      }
+    },
+    "add-32": {
+      "hashes": {
+        "mapped.v": "013bc0ee578975a95ecce9678868712aea7510ee65d0c0321b6b104dcf294552",
+        "stdout": "4b163ea4f27ffc65b2380084153d9e72febaf77d2e386d2c412a432363f8d17e"
+      },
+      "parallel_over_serial": [
+        0.966346,
+        1.001542,
+        1.071138
+      ],
+      "parallel_speedup": [
+        0.935747,
+        0.978519,
+        1.031794
+      ],
+      "serial_speedup": [
+        0.959168,
+        0.968335,
+        0.987529
+      ],
+      "variants": {
+        "original": {
+          "cpu_s": [
+            0.922991,
+            0.92777,
+            0.998064
+          ],
+          "peak_mib": [
+            34.070312,
+            34.117188,
+            34.515625
+          ],
+          "wall_s": [
+            0.927979,
+            0.93147,
+            1.003892
+          ],
+          "warmup": {
+            "finish_gap_s": 0.0,
+            "join_s": 0.0,
+            "lift_hits": 0,
+            "lift_partitions": 0,
+            "lift_s": 0.02251,
+            "parallel_batches": 0,
+            "peak_lanes": 1,
+            "proof": {
+              "conflicts": 19117,
+              "decisions": 71476,
+              "hits": 0,
+              "partitions": 0,
+              "queries": 39,
+              "uncached": 0
+            },
+            "recipe_hits": 0,
+            "sat_s": 0.132433,
+            "worker_s": 0.0
+          }
+        },
+        "parallel": {
+          "cpu_s": [
+            0.94395,
+            0.950805,
+            0.987997
+          ],
+          "peak_mib": [
+            33.609375,
+            33.707031,
+            33.796875
+          ],
+          "wall_s": [
+            0.950113,
+            0.95691,
+            0.991698
+          ],
+          "warmup": {
+            "finish_gap_s": 0.0,
+            "join_s": 0.0,
+            "lift_hits": 0,
+            "lift_partitions": 0,
+            "lift_s": 0.022359,
+            "parallel_batches": 0,
+            "peak_lanes": 1,
+            "proof": {
+              "conflicts": 19117,
+              "decisions": 71476,
+              "hits": 0,
+              "partitions": 0,
+              "queries": 39,
+              "uncached": 0
+            },
+            "recipe_hits": 0,
+            "sat_s": 0.131486,
+            "worker_s": 0.0
+          }
+        },
+        "serial": {
+          "cpu_s": [
+            0.944534,
+            0.953954,
+            0.966369
+          ],
+          "peak_mib": [
+            33.511719,
+            33.628906,
+            33.738281
+          ],
+          "wall_s": [
+            0.948772,
+            0.958324,
+            1.042172
+          ],
+          "warmup": {
+            "finish_gap_s": 0.0,
+            "join_s": 0.0,
+            "lift_hits": 0,
+            "lift_partitions": 0,
+            "lift_s": 0.024738,
+            "parallel_batches": 0,
+            "peak_lanes": 1,
+            "proof": {
+              "conflicts": 19117,
+              "decisions": 71476,
+              "hits": 0,
+              "partitions": 0,
+              "queries": 39,
+              "uncached": 0
+            },
+            "recipe_hits": 0,
+            "sat_s": 0.139786,
+            "worker_s": 0.0
+          }
+        }
+      }
+    },
+    "alu-128": {
+      "hashes": {
+        "mapped.v": "a52c175b8fca72abd1539abb6559936d4877a1d81f2ac3c8cc2cb5c5e8fe2628",
+        "stdout": "09a04105de9565f9c3c4077d051345c3306b788adaa7a77504f8af1f3c423caa"
+      },
+      "parallel_over_serial": [
+        0.995289,
+        1.000781,
+        1.009535
+      ],
+      "parallel_speedup": [
+        0.976995,
+        0.982868,
+        0.993165
+      ],
+      "serial_speedup": [
+        0.97063,
+        0.98162,
+        0.993262
+      ],
+      "variants": {
+        "original": {
+          "cpu_s": [
+            13.478059,
+            13.527465,
+            13.663388
+          ],
+          "peak_mib": [
+            82.859375,
+            82.988281,
+            83.066406
+          ],
+          "wall_s": [
+            13.486158,
+            13.535319,
+            13.668808
+          ],
+          "warmup": {
+            "finish_gap_s": 0.0,
+            "join_s": 0.0,
+            "lift_hits": 0,
+            "lift_partitions": 0,
+            "lift_s": 0.472721,
+            "parallel_batches": 0,
+            "peak_lanes": 1,
+            "proof": {
+              "conflicts": 308896,
+              "decisions": 1157540,
+              "hits": 0,
+              "partitions": 0,
+              "queries": 454,
+              "uncached": 0
+            },
+            "recipe_hits": 0,
+            "sat_s": 6.185751,
+            "worker_s": 0.0
+          }
+        },
+        "parallel": {
+          "cpu_s": [
+            13.716537,
+            13.754807,
+            13.847824
+          ],
+          "peak_mib": [
+            82.363281,
+            82.417969,
+            82.628906
+          ],
+          "wall_s": [
+            13.721232,
+            13.762876,
+            13.854027
+          ],
+          "warmup": {
+            "finish_gap_s": 0.0,
+            "join_s": 0.0,
+            "lift_hits": 0,
+            "lift_partitions": 0,
+            "lift_s": 0.481219,
+            "parallel_batches": 0,
+            "peak_lanes": 1,
+            "proof": {
+              "conflicts": 308896,
+              "decisions": 1157540,
+              "hits": 0,
+              "partitions": 0,
+              "queries": 454,
+              "uncached": 0
+            },
+            "recipe_hits": 0,
+            "sat_s": 6.178,
+            "worker_s": 0.0
+          }
+        },
+        "serial": {
+          "cpu_s": [
+            13.731466,
+            13.77928,
+            13.979713
+          ],
+          "peak_mib": [
+            82.457031,
+            82.617188,
+            82.773438
+          ],
+          "wall_s": [
+            13.736961,
+            13.788759,
+            13.985281
+          ],
+          "warmup": {
+            "finish_gap_s": 0.0,
+            "join_s": 0.0,
+            "lift_hits": 0,
+            "lift_partitions": 0,
+            "lift_s": 0.480801,
+            "parallel_batches": 0,
+            "peak_lanes": 1,
+            "proof": {
+              "conflicts": 308896,
+              "decisions": 1157540,
+              "hits": 0,
+              "partitions": 0,
+              "queries": 454,
+              "uncached": 0
+            },
+            "recipe_hits": 0,
+            "sat_s": 6.203643,
+            "worker_s": 0.0
+          }
+        }
+      }
+    },
+    "alu-32": {
+      "hashes": {
+        "mapped.v": "7d715d5b99a368551364b7d2275500f320816473870cd408d938670fe8955139",
+        "stdout": "bbfb91187a43af37d3119695a91fb774a2a47f09294cc3357f420eaa7b8bb8c7"
+      },
+      "parallel_over_serial": [
+        0.989261,
+        1.006638,
+        1.033746
+      ],
+      "parallel_speedup": [
+        0.981045,
+        0.992216,
+        1.005019
+      ],
+      "serial_speedup": [
+        0.96521,
+        0.985674,
+        1.00275
+      ],
+      "variants": {
+        "original": {
+          "cpu_s": [
+            2.612659,
+            2.622059,
+            2.642329
+          ],
+          "peak_mib": [
+            42.136719,
+            42.316406,
+            42.472656
+          ],
+          "wall_s": [
+            2.618384,
+            2.626469,
+            2.646812
+          ],
+          "warmup": {
+            "finish_gap_s": 0.0,
+            "join_s": 0.0,
+            "lift_hits": 0,
+            "lift_partitions": 0,
+            "lift_s": 0.082626,
+            "parallel_batches": 0,
+            "peak_lanes": 1,
+            "proof": {
+              "conflicts": 73470,
+              "decisions": 266349,
+              "hits": 0,
+              "partitions": 0,
+              "queries": 154,
+              "uncached": 0
+            },
+            "recipe_hits": 0,
+            "sat_s": 0.738441,
+            "worker_s": 0.0
+          }
+        },
+        "parallel": {
+          "cpu_s": [
+            2.627306,
+            2.643481,
+            2.662304
+          ],
+          "peak_mib": [
+            41.757812,
+            41.804688,
+            41.976562
+          ],
+          "wall_s": [
+            2.633593,
+            2.647073,
+            2.669631
+          ],
+          "warmup": {
+            "finish_gap_s": 0.0,
+            "join_s": 0.0,
+            "lift_hits": 0,
+            "lift_partitions": 0,
+            "lift_s": 0.082051,
+            "parallel_batches": 0,
+            "peak_lanes": 1,
+            "proof": {
+              "conflicts": 73470,
+              "decisions": 266349,
+              "hits": 0,
+              "partitions": 0,
+              "queries": 154,
+              "uncached": 0
+            },
+            "recipe_hits": 0,
+            "sat_s": 0.735386,
+            "worker_s": 0.0
+          }
+        },
+        "serial": {
+          "cpu_s": [
+            2.634654,
+            2.656425,
+            2.720629
+          ],
+          "peak_mib": [
+            41.554688,
+            41.738281,
+            41.875
+          ],
+          "wall_s": [
+            2.639554,
+            2.664643,
+            2.725092
+          ],
+          "warmup": {
+            "finish_gap_s": 0.0,
+            "join_s": 0.0,
+            "lift_hits": 0,
+            "lift_partitions": 0,
+            "lift_s": 0.083762,
+            "parallel_batches": 0,
+            "peak_lanes": 1,
+            "proof": {
+              "conflicts": 73470,
+              "decisions": 266349,
+              "hits": 0,
+              "partitions": 0,
+              "queries": 154,
+              "uncached": 0
+            },
+            "recipe_hits": 0,
+            "sat_s": 0.74901,
+            "worker_s": 0.0
+          }
+        }
+      }
+    },
+    "default": {
+      "hashes": {
+        "core.sv": "de915ca521e95dfd52d3dc6ba18aae0988dcca4db479cf3fcec94b23c9bff339",
+        "core_aig.sv": "f9d051593dd5da4ff2e3f11e91adbb58675d9b97ac8a3181eccfd57d5cc07240",
+        "core_bits.sv": "e85251e2ba48d9e9d5942321223db0c569eb2aeb7d5846dd9c40a58899e0fd3e",
+        "core_mapped.sv": "bd458ccc3e7b4af417b0f3fee98d6a57789c629cde6559494cb79bb7dca5eba8",
+        "stdout": "817fec90a01933987673a340ec382add119a584e64eeac6645f7793245142ba4"
+      },
+      "parallel_over_serial": [
+        1.00727,
+        1.00763,
+        1.012747
+      ],
+      "parallel_speedup": [
+        1.322907,
+        1.329919,
+        1.335522
+      ],
+      "serial_speedup": [
+        1.306256,
+        1.319118,
+        1.325408
+      ],
+      "variants": {
+        "original": {
+          "cpu_s": [
+            67.629987,
+            67.719639,
+            67.948237
+          ],
+          "peak_mib": [
+            720.207031,
+            723.578125,
+            723.691406
+          ],
+          "wall_s": [
+            67.669252,
+            67.76784,
+            67.992989
+          ],
+          "warmup": {
+            "finish_gap_s": 0.0,
+            "join_s": 0.0,
+            "lift_hits": 3678873,
+            "lift_partitions": 3703944,
+            "lift_s": 29.483569,
+            "parallel_batches": 0,
+            "peak_lanes": 1,
+            "proof": {
+              "conflicts": 141008,
+              "decisions": 407020,
+              "hits": 3699105,
+              "partitions": 3726074,
+              "queries": 26997,
+              "uncached": 26969
+            },
+            "recipe_hits": 0,
+            "sat_s": 2.882873,
+            "worker_s": 0.0
+          }
+        },
+        "parallel": {
+          "cpu_s": [
+            51.017693,
+            51.119973,
+            51.264776
+          ],
+          "peak_mib": [
+            733.566406,
+            733.929688,
+            735.089844
+          ],
+          "wall_s": [
+            50.911185,
+            51.013903,
+            51.151934
+          ],
+          "warmup": {
+            "finish_gap_s": 0.250861,
+            "join_s": 0.381239,
+            "lift_hits": 3678873,
+            "lift_partitions": 3703944,
+            "lift_s": 9.503145,
+            "parallel_batches": 114,
+            "peak_lanes": 4,
+            "proof": {
+              "conflicts": 141008,
+              "decisions": 407020,
+              "hits": 3699105,
+              "partitions": 3726074,
+              "queries": 26997,
+              "uncached": 26969
+            },
+            "recipe_hits": 3678863,
+            "sat_s": 2.788599,
+            "worker_s": 1.283346
+          }
+        },
+        "serial": {
+          "cpu_s": [
+            51.256484,
+            51.33376,
+            51.76245
+          ],
+          "peak_mib": [
+            723.199219,
+            723.699219,
+            723.777344
+          ],
+          "wall_s": [
+            51.299649,
+            51.384783,
+            51.803968
+          ],
+          "warmup": {
+            "finish_gap_s": 0.0,
+            "join_s": 0.0,
+            "lift_hits": 3678873,
+            "lift_partitions": 3703944,
+            "lift_s": 10.105908,
+            "parallel_batches": 0,
+            "peak_lanes": 1,
+            "proof": {
+              "conflicts": 141008,
+              "decisions": 407020,
+              "hits": 3699105,
+              "partitions": 3726074,
+              "queries": 26997,
+              "uncached": 26969
+            },
+            "recipe_hits": 3678863,
+            "sat_s": 2.920377,
+            "worker_s": 0.0
+          }
+        }
+      }
+    },
+    "icache": {
+      "hashes": {
+        "core.sv": "ced1d6f6f71a4ea08946c2f6b87c8a0129bbdc59c6043bec2fa58574da9645a4",
+        "core_aig.sv": "19d21cd9ac6036384f4ef5b6b4491031d62e76dd8514d8fe9137d737fa41d7bf",
+        "core_bits.sv": "effd05384111c67837e917712f12d5e1a8417ed3c4ea8ebb7ee4b8b414492847",
+        "core_mapped.sv": "566477a3b8a0a934cf8605bfd0c192273de9ebeeaae8ef89aec2a4585e6951b7",
+        "stdout": "0d8317083ccbaa89e4f4117616b735cde85866bda36739b7fd0a75d124fdb4ad"
+      },
+      "parallel_over_serial": [
+        0.937006,
+        1.009927,
+        1.018429
+      ],
+      "parallel_speedup": [
+        1.184461,
+        1.277003,
+        1.28043
+      ],
+      "serial_speedup": [
+        1.242584,
+        1.26441,
+        1.26833
+      ],
+      "variants": {
+        "original": {
+          "cpu_s": [
+            81.098674,
+            81.327822,
+            81.537168
+          ],
+          "peak_mib": [
+            776.25,
+            788.71875,
+            788.964844
+          ],
+          "wall_s": [
+            81.154825,
+            81.380469,
+            81.602197
+          ],
+          "warmup": {
+            "finish_gap_s": 0.0,
+            "join_s": 0.0,
+            "lift_hits": 3977459,
+            "lift_partitions": 4003874,
+            "lift_s": 32.501021,
+            "parallel_batches": 0,
+            "peak_lanes": 1,
+            "proof": {
+              "conflicts": 146350,
+              "decisions": 409372,
+              "hits": 4000694,
+              "partitions": 4029047,
+              "queries": 28385,
+              "uncached": 28353
+            },
+            "recipe_hits": 0,
+            "sat_s": 2.81457,
+            "worker_s": 0.0
+          }
+        },
+        "parallel": {
+          "cpu_s": [
+            63.66576,
+            63.829152,
+            65.751873
+          ],
+          "peak_mib": [
+            783.910156,
+            797.78125,
+            798.242188
+          ],
+          "wall_s": [
+            63.522373,
+            63.689152,
+            68.760032
+          ],
+          "warmup": {
+            "finish_gap_s": 0.248913,
+            "join_s": 0.425361,
+            "lift_hits": 3977459,
+            "lift_partitions": 4003874,
+            "lift_s": 10.511487,
+            "parallel_batches": 126,
+            "peak_lanes": 4,
+            "proof": {
+              "conflicts": 146350,
+              "decisions": 409372,
+              "hits": 4000694,
+              "partitions": 4029047,
+              "queries": 28385,
+              "uncached": 28353
+            },
+            "recipe_hits": 3977449,
+            "sat_s": 2.768628,
+            "worker_s": 1.425451
+          }
+        },
+        "serial": {
+          "cpu_s": [
+            64.069105,
+            64.145355,
+            65.313296
+          ],
+          "peak_mib": [
+            776.238281,
+            788.496094,
+            788.632812
+          ],
+          "wall_s": [
+            64.124653,
+            64.188079,
+            65.671393
+          ],
+          "warmup": {
+            "finish_gap_s": 0.0,
+            "join_s": 0.0,
+            "lift_hits": 3977459,
+            "lift_partitions": 4003874,
+            "lift_s": 11.076507,
+            "parallel_batches": 0,
+            "peak_lanes": 1,
+            "proof": {
+              "conflicts": 146350,
+              "decisions": 409372,
+              "hits": 4000694,
+              "partitions": 4029047,
+              "queries": 28385,
+              "uncached": 28353
+            },
+            "recipe_hits": 3977449,
+            "sat_s": 2.801765,
+            "worker_s": 0.0
+          }
+        }
+      }
+    }
+  },
+  "spread": [
+    "min",
+    "median",
+    "max"
+  ]
+}

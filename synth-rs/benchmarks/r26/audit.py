@@ -8,7 +8,7 @@ from index import render
 
 ROOT = Path(__file__).resolve().parents[1]
 PINS = {
-    "r12/matrix.json": "7e011a360d0203c8b4f458c2478ef1a5c86053a06ffb650967648a335eaa5e88",
+    "r12/matrix.json": "d542b10510f71d3acb421c0bd99e774e8599bcb622052c962f70c25137399952",
     "r25/manifest.json": "2c9b80aa66aaa1c58af1bdccfba2b81bdaf404d61febcb75398248c90ab733dd",
 }
 REQUIRED = {"channels","wiring","store","rom","domains","decode",

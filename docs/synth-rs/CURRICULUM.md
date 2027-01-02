@@ -1999,6 +1999,52 @@ Reject missing reports and unexplained unconstrained endpoints. Retain
 violations and document the I/O assumptions and limits of extrapolated
 pre-layout delays.
 
+#### R66–R80 — Synthesis runtime, early timing analysis and ASIC readiness
+
+[R66](../../synth-rs/benchmarks/r66/README.md) measures the verified
+compile, records nested worker spans and ranks serial and parallel opportunities
+on arithmetic controls and Ibex. [R67](../../synth-rs/benchmarks/r67/README.md)
+compares word, bit and AIG rankings with distinct OpenSTA endpoints.
+[R68](../../synth-rs/benchmarks/r68/README.md) bounds concurrent architecture
+trials using a CPU limit and memory reservations. [R69](../../synth-rs/benchmarks/r69/README.md)
+reuses exact AIG lift comparisons and optionally prepares them in parallel
+while retaining ordered SAT calls and cumulative limits.
+Follow the [execution plan](PLAN.md) one milestone at a time. Use the
+[feature register](FEATURES.json) for current scope, remaining gaps,
+acceptance criteria and completion evidence. These proposals give
+measurement and bounded CPU work priority over speculative acceleration.
+[R70](../../synth-rs/benchmarks/r70/README.md) uses the R67 warnings and
+mapped loads to distribute one data net and the gated clock on each Ibex top.
+Check buffer polarity and connectivity, replay both exports and compare all
+R65 timing groups before accepting the repair.
+[R71](../../synth-rs/benchmarks/r71/README.md) compares bounded parallel
+timing trials against serial selection and full timing rebuilds, including
+load changes on shared fanout and fixed register boundaries.
+[R72](../../synth-rs/benchmarks/r72/README.md) compares CPU and GPU costs
+for two-leaf cut evaluation. R73 is deferred until measurements justify
+qualification.
+[R74](../../synth-rs/benchmarks/r74/README.md) reuses initial cover choices
+across unchanged builds. Check cold, warm and edited exports against clean
+builds, inject stale entries and measure concurrent synthesis separately
+under a shared memory budget.
+[R75](../../synth-rs/benchmarks/r75/README.md) tracks 28 external configurations
+from seven projects through both frontend paths. Preserve the historical
+R26 matrix.
+[R76](../../synth-rs/benchmarks/r76/README.md) lowers fixed array-element
+drivers and bounded reads. Prove row identity against read-first storage,
+reject conflicting writes and compare mapped and expanded waveforms.
+[R77](../../synth-rs/benchmarks/r77/README.md) samples the RHS and all
+dynamic packed destinations before stores. Both frontends meet the Yosys
+assertions and match an explicit arithmetic control on delay and area.
+[R78](../../synth-rs/benchmarks/r78/README.md) checks diagnostic syntax
+and package references before admitting the AXI response and increment
+probes. Test hidden writes, implicit calls and folded unknown values.
+[R79](../../synth-rs/benchmarks/r79/README.md) compares early predictions
+with pin-load, placement, clock-tree, global-route and extracted timing.
+Recheck connectivity, endpoint rank error, electrical violations and
+reset and SRAM arcs across both corners and modes. Carry the open
+physical checks into the R80 release assessment.
+
 ## 6. Rust architecture and crate responsibilities
 
 Only the workspace location (`synth-rs/Cargo.toml`), crate names, and binary

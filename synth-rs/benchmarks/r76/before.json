@@ -1,0 +1,89 @@
+{
+  "cli": "7f1b4827d3d8e68583041ca675dc71b47a54fddd93948c374fe7676f437e35af",
+  "samples": {
+    "slang-4-bank": [
+      {
+        "wall_ns": 189545800,
+        "rss_kib": 30496,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "83ee72b5a0a7d777c92baea9548a21b0672e9ff39afe52f3d4c028388ffa9d77"
+      },
+      {
+        "wall_ns": 184732200,
+        "rss_kib": 30560,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "83ee72b5a0a7d777c92baea9548a21b0672e9ff39afe52f3d4c028388ffa9d77"
+      },
+      {
+        "wall_ns": 184386700,
+        "rss_kib": 30556,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "83ee72b5a0a7d777c92baea9548a21b0672e9ff39afe52f3d4c028388ffa9d77"
+      },
+      {
+        "wall_ns": 187325100,
+        "rss_kib": 30488,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "83ee72b5a0a7d777c92baea9548a21b0672e9ff39afe52f3d4c028388ffa9d77"
+      },
+      {
+        "wall_ns": 184808900,
+        "rss_kib": 30224,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "83ee72b5a0a7d777c92baea9548a21b0672e9ff39afe52f3d4c028388ffa9d77"
+      }
+    ],
+    "slang-16-bank": [
+      {
+        "wall_ns": 338554999,
+        "rss_kib": 36160,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "fd3c1d0a1eb0ce6ff19fdcc2a8910406e5f39c674aff80205930bd7942bc8e7d"
+      },
+      {
+        "wall_ns": 339923200,
+        "rss_kib": 36092,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "fd3c1d0a1eb0ce6ff19fdcc2a8910406e5f39c674aff80205930bd7942bc8e7d"
+      },
+      {
+        "wall_ns": 340280100,
+        "rss_kib": 36032,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "fd3c1d0a1eb0ce6ff19fdcc2a8910406e5f39c674aff80205930bd7942bc8e7d"
+      },
+      {
+        "wall_ns": 340310900,
+        "rss_kib": 36208,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "fd3c1d0a1eb0ce6ff19fdcc2a8910406e5f39c674aff80205930bd7942bc8e7d"
+      },
+      {
+        "wall_ns": 340771000,
+        "rss_kib": 36148,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "fd3c1d0a1eb0ce6ff19fdcc2a8910406e5f39c674aff80205930bd7942bc8e7d"
+      }
+    ]
+  }
+}

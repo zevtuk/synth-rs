@@ -25,6 +25,16 @@ pub fn typed_rtl(path: &str, source: &str, top: &str) -> Result<Design> {
 
 /// Import ordered sources with per-command compilation options.
 pub fn project(sources: &[(&str, &str)], top: &str, options: &Options<'_>) -> Result<Design> {
+    project_with_files(sources, top, options, |_, _| {})
+}
+
+/// Observe the source manager's resolved buffers before import, including includes.
+pub fn project_with_files(
+    sources: &[(&str, &str)],
+    top: &str,
+    options: &Options<'_>,
+    mut observe: impl FnMut(&str, &[u8]),
+) -> Result<Design> {
     let mut d = Design::new()?;
     let clean = profile::guarded_sources(sources, options)?;
     let buffers = sources
@@ -32,6 +42,7 @@ pub fn project(sources: &[(&str, &str)], top: &str, options: &Options<'_>) -> Re
         .zip(&clean)
         .map(|((path, _), src)| (*path, src.as_str()))
         .collect::<Vec<_>>();
+    let frontend = trace::enter("slang.compile", sources.len());
     let compilation =
         slang_sys::compile_project(&buffers, top, options).map_err(|msg| IrError {
             code: "E_UNSUPPORTED",
@@ -40,10 +51,15 @@ pub fn project(sources: &[(&str, &str)], top: &str, options: &Options<'_>) -> Re
             notes: vec![],
             span: None,
         })?;
+    drop(frontend);
+    let _import = trace::enter("slang.import", compilation.files.len());
     let files = compilation
         .files
         .iter()
-        .map(|(path, text)| d.add_file(path, text))
+        .map(|(path, text)| {
+            observe(path, text);
+            d.add_file(path, text)
+        })
         .collect::<Result<Vec<_>>>()?;
     let mut import = Import {
         d,
@@ -356,6 +372,19 @@ impl Import {
                 if kind == AssignmentKind::Blocking && a[1].tag == "function_out" {
                     let target = self.target(&a[0])?;
                     return self.call(owner, &a[1], Some(target)).map(|(body, _)| body);
+                }
+                if a[0].tag == "concat" {
+                    let mut dests = Vec::new();
+                    self.destinations(&a[0], &mut dests)?;
+                    let value = self.expr(&a[1])?;
+                    return self.d.packed_assignment(
+                        owner,
+                        kind,
+                        dests,
+                        value,
+                        span,
+                        &mut self.expansions,
+                    );
                 }
                 if let Some(stmt) = self.indexed_write(owner, &a[0], &a[1], kind, span)? {
                     return Ok(stmt);

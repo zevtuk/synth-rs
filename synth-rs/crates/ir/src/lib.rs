@@ -9,6 +9,7 @@ mod builder;
 mod diagnostic;
 pub mod mapped;
 mod topology;
+pub mod trace;
 mod validate;
 pub mod word;
 

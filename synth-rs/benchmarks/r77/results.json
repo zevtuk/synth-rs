@@ -1,0 +1,88 @@
+{
+  "native": {
+    "expanded": {
+      "area": 62.5,
+      "mapped_sha256": "10781593a8d36c09ab0d7539e0e9e48ba50c573f1444e0252f60b36250633743",
+      "delay_ns": 0.873,
+      "vectors_per_stage": 131072,
+      "median_ms": 31.706,
+      "samples_ms": [
+        34.899,
+        31.85,
+        31.609,
+        31.049,
+        31.706
+      ]
+    },
+    "update": {
+      "area": 62.5,
+      "mapped_sha256": "6aa4565e5b2decab44d5aa1703d3e7a315756e48250bdfc006ec38d37b12a5e1",
+      "delay_ns": 0.873,
+      "vectors_per_stage": 131072,
+      "median_ms": 27.567,
+      "samples_ms": [
+        31.666,
+        27.831,
+        26.537,
+        26.925,
+        27.567
+      ]
+    },
+    "pinned": {
+      "area": 0.25,
+      "mapped_sha256": "4c88750599b10be7c2e77f1e22a443e4fb968cc8cd46adaa174001e74c17c0b1",
+      "vectors_per_stage": 262144,
+      "median_ms": 521.056,
+      "samples_ms": [
+        483.991,
+        450.57,
+        523.631,
+        525.227,
+        521.056
+      ]
+    }
+  },
+  "slang": {
+    "expanded": {
+      "area": 62.5,
+      "mapped_sha256": "10781593a8d36c09ab0d7539e0e9e48ba50c573f1444e0252f60b36250633743",
+      "delay_ns": 0.873,
+      "vectors_per_stage": 131072,
+      "median_ms": 30.911,
+      "samples_ms": [
+        30.911,
+        29.797,
+        29.726,
+        31.894,
+        30.938
+      ]
+    },
+    "update": {
+      "area": 62.5,
+      "mapped_sha256": "6aa4565e5b2decab44d5aa1703d3e7a315756e48250bdfc006ec38d37b12a5e1",
+      "delay_ns": 0.873,
+      "vectors_per_stage": 131072,
+      "median_ms": 30.276,
+      "samples_ms": [
+        30.139,
+        30.276,
+        29.523,
+        30.573,
+        30.482
+      ]
+    },
+    "pinned": {
+      "area": 0.25,
+      "mapped_sha256": "4c88750599b10be7c2e77f1e22a443e4fb968cc8cd46adaa174001e74c17c0b1",
+      "vectors_per_stage": 262144,
+      "median_ms": 647.067,
+      "samples_ms": [
+        678.302,
+        650.61,
+        640.224,
+        640.198,
+        647.067
+      ]
+    }
+  }
+}

@@ -235,6 +235,50 @@ impl Producer<'_> {
         })
     }
 
+    pub(super) fn destinations(
+        &mut self,
+        f: &Frame,
+        n: &TypedExpr<'_>,
+        out: &mut Vec<r::Destination>,
+    ) -> Result<()> {
+        let a = &n.operands;
+        if matches!(n.expr.kind, E::Concat(_) | E::Paren(_)) {
+            for child in a {
+                self.destinations(f, child, out)?;
+            }
+            return Ok(());
+        }
+        if let Some(Selection::Dynamic {
+            range,
+            stride,
+            ascending,
+        }) = n.selection
+        {
+            if self.array(f, &a[0])?.is_none() {
+                out.push(r::Destination::Indexed {
+                    base: self.target(f, &a[0])?,
+                    index: self.expr(f, &a[1])?,
+                    layout: r::Layout {
+                        range: r::Range {
+                            left: range.left,
+                            right: range.right,
+                        },
+                        stride,
+                        width: n.operation.width,
+                        direction: if ascending {
+                            r::Direction::Plus
+                        } else {
+                            r::Direction::Minus
+                        },
+                    },
+                });
+                return Ok(());
+            }
+        }
+        out.push(r::Destination::Fixed(self.target(f, n)?));
+        Ok(())
+    }
+
     pub(super) fn target(&mut self, f: &Frame, n: &TypedExpr<'_>) -> Result<r::LvalueId> {
         let span = self.span(&n.expr.span)?;
         let a = &n.operands;

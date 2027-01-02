@@ -1,0 +1,120 @@
+{
+  "mem_port": {
+    "native": {
+      "stages": {
+        "profile": "pass",
+        "parse": "pass",
+        "elaboration": "pass",
+        "import": "pass",
+        "lowering": "pass",
+        "mapping": "pass",
+        "simulation": "pass",
+        "proof": "pass"
+      },
+      "mapped_sha256": "d32f53a37b54e7a5872b5ce8b5c3acccf80710b2e994eb993e51bf893dd88787",
+      "simulation": {
+        "vectors": 1,
+        "sha256": "7a5df5ffa0dec2228d90b8d0a0f1b0767b748b0a41314c123075b8289e4e053f"
+      }
+    }
+  },
+  "lhs_concat_dynamic": {
+    "native": {
+      "stages": {
+        "profile": "pass",
+        "parse": "pass",
+        "elaboration": "pass",
+        "import": "pass",
+        "lowering": "pass",
+        "mapping": "pass",
+        "simulation": "pass",
+        "proof": "pass"
+      },
+      "mapped_sha256": "4c88750599b10be7c2e77f1e22a443e4fb968cc8cd46adaa174001e74c17c0b1",
+      "simulation": {
+        "vectors": 148,
+        "sha256": "3148d11582b000d721c9d77fed51be560a87aa21831b2fc8ad60ee6b16b2babc"
+      },
+      "oracle": "Yosys lhs_concat_dynamic.ys"
+    },
+    "slang": {
+      "stages": {
+        "profile": "pass",
+        "parse": "pass",
+        "elaboration": "pass",
+        "import": "pass",
+        "lowering": "pass",
+        "mapping": "pass",
+        "simulation": "pass",
+        "proof": "pass"
+      },
+      "mapped_sha256": "4c88750599b10be7c2e77f1e22a443e4fb968cc8cd46adaa174001e74c17c0b1",
+      "simulation": {
+        "vectors": 148,
+        "sha256": "3148d11582b000d721c9d77fed51be560a87aa21831b2fc8ad60ee6b16b2babc"
+      },
+      "oracle": "Yosys lhs_concat_dynamic.ys"
+    }
+  },
+  "axi_remap": {
+    "slang": {
+      "stages": {
+        "profile": "rejected",
+        "parse": "blocked",
+        "elaboration": "blocked",
+        "import": "blocked",
+        "lowering": "blocked",
+        "mapping": "blocked",
+        "simulation": "blocked",
+        "proof": "blocked"
+      },
+      "diagnostic": "src/axi_intf.sv:204:1: E_UNSUPPORTED: unsupported synthesis directive or guarded hardware"
+    }
+  },
+  "axi_response": {
+    "slang": {
+      "stages": {
+        "profile": "pass",
+        "parse": "pass",
+        "elaboration": "pass",
+        "import": "pass",
+        "lowering": "pass",
+        "mapping": "pass",
+        "simulation": "pass",
+        "proof": "pass"
+      },
+      "mapped_sha256": "a29858e0082d92be6794731623fc2c9f48f795ea0d4fddf341788ee9cd39f689",
+      "simulation": {
+        "vectors": 16,
+        "sha256": "4536377c277b0fbb3bbd2ad646e552fe3dc44d814b3724d08e39647ce57b6efd"
+      }
+    },
+    "source": {
+      "vectors": 16,
+      "sha256": "4536377c277b0fbb3bbd2ad646e552fe3dc44d814b3724d08e39647ce57b6efd"
+    }
+  },
+  "axi_increment": {
+    "slang": {
+      "stages": {
+        "profile": "pass",
+        "parse": "pass",
+        "elaboration": "pass",
+        "import": "pass",
+        "lowering": "pass",
+        "mapping": "pass",
+        "simulation": "pass",
+        "proof": "pass"
+      },
+      "mapped_sha256": "cc034097019635fb1291afce0276015d14ad7f69708f0305156595046090733e",
+      "simulation": {
+        "vectors": 150,
+        "sha256": "bd482439e909565d4b9d8b1a59a8aa6f527cf7c9ab085954801bcc887a5ca579"
+      }
+    },
+    "source": {
+      "vectors": 150,
+      "sha256": "bd482439e909565d4b9d8b1a59a8aa6f527cf7c9ab085954801bcc887a5ca579"
+    }
+  }
+}

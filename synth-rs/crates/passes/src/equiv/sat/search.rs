@@ -65,9 +65,19 @@ pub(in crate::equiv) fn solve_with_probes(
     limits: Limits,
     plans: impl Iterator<Item = Probe>,
 ) -> Result<Report, BitError> {
+    let clock = ir::trace::enabled().then(std::time::Instant::now);
     let start = profile::start();
     let mut solver = Solver::initialize_solver(cnf, start.is_some());
     let result = solver.search(limits, plans);
+    if let Some(clock) = clock {
+        let stats = solver.stats();
+        ir::trace::count(|w| {
+            w.sat_ns += clock.elapsed().as_nanos();
+            w.queries += 1;
+            w.decisions += stats.decisions;
+            w.conflicts += stats.conflicts;
+        });
+    }
     if let Some(start) = start {
         profile::record(profile::Query {
             elapsed: start.elapsed(),

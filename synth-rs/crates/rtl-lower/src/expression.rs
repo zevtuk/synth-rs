@@ -109,7 +109,10 @@ impl Lower<'_> {
         let mut offset = 0;
         loop {
             match self.d.expr(id)?.kind {
-                X::Element { array, index } if self.lanes.contains_key(&array) => {
+                X::Element { array, index }
+                    if self.lanes.contains_key(&array)
+                        && matches!(self.d.expr(index)?.kind, X::Bits(_)) =>
+                {
                     return Ok(Some((array, offset + self.element_offset(array, index)?)))
                 }
                 X::Read(sig)
@@ -206,6 +209,7 @@ impl Lower<'_> {
                 todo.push((id, true));
                 let mut push = |id| todo.push((id, false));
                 match &e.kind {
+                    X::Element { array, index } if self.lanes.contains_key(array) => push(*index),
                     X::Convert(_, a) | X::Unary(_, a) | X::Slice { base: a, .. } => push(*a),
                     X::Compare(_, a, b)
                     | X::Binary(_, a, b)
@@ -283,7 +287,28 @@ impl Lower<'_> {
                     base,
                     index,
                     layout,
-                } => self.select(cache[&base], cache[&index], layout, s)?,
+                } => {
+                    let addr = cache[&index];
+                    let data = cache[&base];
+                    // A frontend may pack an unpacked bank before import.
+                    // Select whole rows from the evaluated value so blocking
+                    // updates still apply. Other windows keep shift semantics.
+                    if layout.stride > 1
+                        && layout.width == layout.stride
+                        && matches!(self.d.expr(base)?.kind, X::Read(sig) if self.lanes.contains_key(&sig))
+                        && Self::bank_geometry(layout.range, addr.ty, layout.width)?
+                    {
+                        let rows = (0..layout.range.size()?)
+                            .map(|i| self.slice(data, layout.offset(i as i64)?, layout.width, s))
+                            .collect::<Result<Vec<_>>>()?;
+                        self.select_row(rows, addr, s)?
+                    } else {
+                        self.select(data, addr, layout, s)?
+                    }
+                }
+                X::Element { array, index } if self.lanes.contains_key(&array) => {
+                    self.structural_read(array, cache[&index], ty, s)?
+                }
                 X::Element { .. } => {
                     return Err(error("E_MEMORY", s, "expected a registered memory read"))
                 }

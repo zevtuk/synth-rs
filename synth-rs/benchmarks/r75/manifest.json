@@ -1,0 +1,667 @@
+{
+  "projects": {
+    "sv-tests": {
+      "repository": "chipsalliance/sv-tests",
+      "revision": "de464c7e8da801c250c573312d73363aef6f955f",
+      "license": "ISC",
+      "sha256": {
+        "LICENSE": "47862ece873b4d3c93aeebcfd0913447a174ea924dd68320fb0119e5e23b9235",
+        "tests/chapter-11/simple/11.4.11--simple_cond_op-sim.sv": "77c1b5c454b0e515eee2fb399e0c47e34a1c07fb63eb2315bc02d140316c9d7d",
+        "tests/chapter-11/simple/11.4.12--simple_concat_op-sim.sv": "0ada3c6b7ae414b2ec981e6639623bb3785c82f785ac07a5b0328a26287b190f",
+        "tests/chapter-11/simple/11.4.13--simple_set_member-sim.sv": "cbb4f2c542693586831a90c59a2101f195669ddd41cffb65e03e6929390d4bba",
+        "tests/chapter-11/simple/11.4.14.3--simple_unpack_stream-sim.sv": "8ffa67483da7927efa104a6836eaf28bcd0e7459e364f12945541ddda64e02c0",
+        "tests/chapter-11/simple/11.5.1--simple_idx_pos_part_select-sim.sv": "6139572c540716b917de5f2b117474c1c70ea1b7b8fe04f4358137507af2b707"
+      }
+    },
+    "yosys": {
+      "repository": "YosysHQ/yosys",
+      "revision": "890d930490ade901aa9cd5f9406ac8a476d7964f",
+      "license": "ISC",
+      "sha256": {
+        "COPYING": "6998b5724d4cb3f459d1c12b6bd0cdbfa9c949ef14d0fb6d7d97d97404e5b5f3",
+        "tests/simple/lesser_size_cast.sv": "88f2d532f4aef563625153ec4c6e679fb635b8734d3bcac41ed7748d95c7837f",
+        "tests/simple/asgn_binop.sv": "7d5791be9bb27d9fee7a1860d93131ef3d3f6a529af789f0378b6050a37fbd35",
+        "tests/verilog/lhs_concat_dynamic.sv": "f08d0fce343f7a25f4dced24ad0b424df424578f33937682a976dc56aed3f916",
+        "tests/simple/mem_arst.v": "a3c5ce62b34f5e4618507907c3e56bc960557794633b2a1ead44e3293acc9a5d",
+        "tests/simple/arrays02.sv": "2d56ac866447c7f68c011467f83b4c0dfb4c6e26f45249648c84f4d60769d5ad",
+        "tests/simple/arrays03.sv": "592f3ed467ceda65c04b55f0e768002edbe0ac20749c44c975f3954213e75b89",
+        "tests/simple/memwr_port_connection.sv": "45f74f4822c6b2499dcf1a42f51143403dd3d44dc4bdf740d7f759d7f45ad9fe"
+      }
+    },
+    "common_cells": {
+      "repository": "pulp-platform/common_cells",
+      "revision": "1adcbe9310df0486372aece00843cb9bb19e2278",
+      "license": "SHL-0.51",
+      "sha256": {
+        "LICENSE": "6527a46225891b976fa94f634f6ee0cd22e1c7129d6f11c5c98c997627625fc7",
+        "src/cc_stream_filter.sv": "e62bd1c2445db65fa870b2ce59bb3982b9b621a0490b54366bfa131355512f1b",
+        "src/cc_onehot.sv": "e68efe28e677819cd434a32700733b11cb192c935094750a906ceec2041cf19c",
+        "src/cc_popcount.sv": "144a713362cfdbc56600b4144612ada00df921dec832e20a68061543f7954f54",
+        "src/cc_pkg.sv": "00029dc8bc33709c31db0ab22c9f7d07a6df0883f27dc8cd57d4c1d596b26132",
+        "src/cc_heaviside.sv": "b038923abcfd5f224144297a33ee499985cae152936a0814b8f2f4e8695f92f5"
+      }
+    },
+    "opentitan": {
+      "repository": "lowRISC/opentitan",
+      "revision": "b95421fe1d403d391b84d5a54ad10c84f287f2fe",
+      "license": "Apache-2.0",
+      "sha256": {
+        "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "NOTICE": "62f0dcbe98a3959e7514b48f939750491de8e3848b47831e8e560af3b8c04d62",
+        "hw/ip/prim/rtl/prim_onehot_enc.sv": "e9a65c74e4478063ea00fc3d80eaff214fdbacfe07e91f13f28ceb725e5ad362",
+        "hw/ip/prim/rtl/prim_secded_22_16_enc.sv": "b3aba5171bed1333f29ab22e3b38b046d7a1c7de3e2a4cacafdd991ae4f00388",
+        "hw/ip/prim/rtl/prim_secded_22_16_dec.sv": "3fa5a6def6da49786b2237d8e80685a3ae73f7afa44d75c8decda8aeb7e9bb07",
+        "hw/ip/prim/rtl/prim_assert.sv": "d717d5dbcba3b5aa8a731ef9f8af18b036b49edef282f0a43a51f5ad2dd9bb40",
+        "hw/ip/prim/rtl/prim_assert_dummy_macros.svh": "cac4a930105da662547de873f0b80246074fb22df9a398663e1c8ac3e7998218",
+        "hw/ip/prim/rtl/prim_assert_sec_cm.svh": "25db89fe5f250c1bcbd808d0b4808206b9e85ac337b26e4ebb23f2ad569e1a13",
+        "hw/ip/prim/rtl/prim_flop_macros.sv": "2e8e6c2ee484899ae5d0020eaf0c9732c31537c60c30cb2a0a0acd2e92baee03",
+        "hw/ip/prim/rtl/prim_max_tree.sv": "4a53784c66d03b8ab9f9fba5c36a11391783e1809002bca8be323617e4064562"
+      }
+    },
+    "axi": {
+      "repository": "pulp-platform/axi",
+      "revision": "5210dd43453c63c596d5bad32c4e751dec1396e3",
+      "license": "SHL-0.51",
+      "sha256": {
+        "LICENSE": "6527a46225891b976fa94f634f6ee0cd22e1c7129d6f11c5c98c997627625fc7",
+        "include/axi/typedef.svh": "63f095042c9183f977e95307df14ce0baa06b71121491a380af289f8b309482c",
+        "include/axi/assign.svh": "8d6aa6ecc736515db75bb691e377b64753310c442e107757b99caabdf043b6cd",
+        "src/axi_pkg.sv": "244bd5cb3c5bc58d786f2ed2f5eeefd910c4fe03a175f4a2888c6a2ea1c430dc",
+        "src/axi_intf.sv": "85dea3129f2f63e6a06d1ee210fa1b76a689694e9f9fb5c489948d7eefd1c0ac",
+        "src/axi_modify_address.sv": "22515ac952bd92a0e81851609bc22cefd3889e1f264147bac0533d4a0adf18a9"
+      }
+    },
+    "picorv32": {
+      "repository": "YosysHQ/picorv32",
+      "revision": "ef203c2b0a3fb793280f5114941416c425c5b461",
+      "license": "ISC",
+      "sha256": {
+        "COPYING": "041ebc727233e5bf096dd41260cbb81014d3d29ca007a15f3b1807d4e9ff288e",
+        "picorv32.v": "0836050971b3c6cdd28ac3b1e5719a67fb645161912bef1e472e63995ceb0622"
+      }
+    },
+    "cva6": {
+      "repository": "openhwgroup/cva6",
+      "revision": "7d2b978773fc581087422eb3f7c90a8634202403",
+      "license": "SHL-0.51 (FIFO), Apache-2.0 WITH SHL-2.0 (utils_macros.svh)",
+      "sha256": {
+        "LICENSE": "b41106a9d0de1cf6ab4ea56bedf677503085c0570248f37fe2cdf657a5e72601",
+        "core/include/utils_macros.svh": "eb193d3368fd64e3a953e4685d12bc60ba2be9d80c0fd891a7f324d31cb43bdf",
+        "core/cva6_fifo_v3.sv": "8b5fc060f2755d672aa208c61f8b4532a0379ec5fb4dd990d970ccbe76b88f89"
+      }
+    },
+    "license-list-data": {
+      "repository": "spdx/license-list-data",
+      "revision": "67703f3a37fea2bb626dd88c4ac8adb7f8113209",
+      "license": "SHL-2.0 license text",
+      "sha256": {
+        "text/SHL-2.0.txt": "0d4bb5faca4b9bb1b22a56369bc7f3380a8ee5a2d228f0ebcd2fe95d8b10a62f"
+      }
+    }
+  },
+  "cases": [
+    {
+      "project": "sv-tests",
+      "top": "top",
+      "files": [
+        "tests/chapter-11/simple/11.4.11--simple_cond_op-sim.sv"
+      ],
+      "features": [
+        "SV07",
+        "SV10"
+      ],
+      "inputs": {
+        "a": 1
+      },
+      "outputs": {
+        "b": 1
+      },
+      "id": "cond_op"
+    },
+    {
+      "project": "sv-tests",
+      "top": "top",
+      "files": [
+        "tests/chapter-11/simple/11.4.12--simple_concat_op-sim.sv"
+      ],
+      "features": [
+        "SV05"
+      ],
+      "inputs": {
+        "a": 2,
+        "b": 2
+      },
+      "outputs": {
+        "c": 4
+      },
+      "id": "concat_op"
+    },
+    {
+      "project": "sv-tests",
+      "top": "top",
+      "files": [
+        "tests/chapter-11/simple/11.4.13--simple_set_member-sim.sv"
+      ],
+      "features": [
+        "SV13"
+      ],
+      "inputs": {
+        "a": 4
+      },
+      "outputs": {
+        "b": 1
+      },
+      "id": "set_member"
+    },
+    {
+      "project": "sv-tests",
+      "top": "top",
+      "files": [
+        "tests/chapter-11/simple/11.4.14.3--simple_unpack_stream-sim.sv"
+      ],
+      "features": [
+        "SV05"
+      ],
+      "inputs": {
+        "a": 2,
+        "b": 2,
+        "c": 2
+      },
+      "outputs": {
+        "d": 6
+      },
+      "id": "unpack_stream"
+    },
+    {
+      "project": "sv-tests",
+      "top": "top",
+      "files": [
+        "tests/chapter-11/simple/11.5.1--simple_idx_pos_part_select-sim.sv"
+      ],
+      "features": [
+        "SV06"
+      ],
+      "inputs": {
+        "a": 16
+      },
+      "outputs": {
+        "b": 4
+      },
+      "id": "idx_pos_part_select"
+    },
+    {
+      "project": "yosys",
+      "top": "top",
+      "files": [
+        "tests/simple/lesser_size_cast.sv"
+      ],
+      "features": [
+        "SV04"
+      ],
+      "inputs": {
+        "a": 2,
+        "b": 3
+      },
+      "outputs": {
+        "c": 5
+      },
+      "id": "signed_cast"
+    },
+    {
+      "project": "yosys",
+      "top": "test_add",
+      "files": [
+        "tests/simple/asgn_binop.sv"
+      ],
+      "features": [
+        "SV23",
+        "SV24"
+      ],
+      "inputs": {
+        "a": 4,
+        "b": 4
+      },
+      "outputs": {
+        "c": 4
+      },
+      "id": "test_add"
+    },
+    {
+      "project": "yosys",
+      "top": "test_div",
+      "files": [
+        "tests/simple/asgn_binop.sv"
+      ],
+      "features": [
+        "SV23",
+        "SV24",
+        "SV25"
+      ],
+      "inputs": {
+        "a": 4,
+        "b": 4
+      },
+      "outputs": {
+        "c": 4
+      },
+      "id": "test_div"
+    },
+    {
+      "project": "yosys",
+      "top": "test_shr",
+      "files": [
+        "tests/simple/asgn_binop.sv"
+      ],
+      "features": [
+        "SV23",
+        "SV24"
+      ],
+      "inputs": {
+        "a": 4,
+        "b": 4
+      },
+      "outputs": {
+        "c": 4
+      },
+      "id": "test_shr"
+    },
+    {
+      "project": "yosys",
+      "top": "lhs_concat_dynamic",
+      "files": [
+        "tests/verilog/lhs_concat_dynamic.sv"
+      ],
+      "features": [
+        "SV05",
+        "SV06",
+        "SV07"
+      ],
+      "inputs": {
+        "sel": 2,
+        "data": 16
+      },
+      "outputs": {
+        "old_index_ok": 1,
+        "nested_ok": 1,
+        "part_select_ok": 1,
+        "static_subconcat_ok": 1,
+        "nested_index_ok": 1
+      },
+      "id": "lhs_concat_dynamic"
+    },
+    {
+      "project": "yosys",
+      "top": "MyMem",
+      "files": [
+        "tests/simple/mem_arst.v"
+      ],
+      "features": [
+        "SV08",
+        "SV26",
+        "SV31"
+      ],
+      "inputs": {},
+      "outputs": {},
+      "role": "async reset memory",
+      "id": "MyMem"
+    },
+    {
+      "project": "yosys",
+      "top": "uut_arrays02",
+      "files": [
+        "tests/simple/arrays02.sv"
+      ],
+      "features": [
+        "SV08",
+        "SV26"
+      ],
+      "inputs": {
+        "we": 1,
+        "addr": 4,
+        "wr_data": 4
+      },
+      "outputs": {
+        "rd_data": 4
+      },
+      "clock": "clock",
+      "id": "uut_arrays02"
+    },
+    {
+      "project": "yosys",
+      "top": "pcktest3",
+      "files": [
+        "tests/simple/arrays03.sv"
+      ],
+      "features": [
+        "SV06",
+        "SV08",
+        "SV18",
+        "SV21"
+      ],
+      "inputs": {
+        "in": 32,
+        "ix": 2
+      },
+      "outputs": {
+        "out": 8
+      },
+      "clock": "clk",
+      "id": "pcktest3"
+    },
+    {
+      "project": "yosys",
+      "top": "top",
+      "files": [
+        "tests/simple/memwr_port_connection.sv"
+      ],
+      "features": [
+        "SV01",
+        "SV21",
+        "SV26"
+      ],
+      "inputs": {},
+      "outputs": {
+        "out": 4
+      },
+      "id": "mem_port"
+    },
+    {
+      "project": "common_cells",
+      "top": "cc_stream_filter",
+      "files": [
+        "src/cc_stream_filter.sv"
+      ],
+      "features": [
+        "SV07"
+      ],
+      "inputs": {
+        "valid_i": 1,
+        "drop_i": 1,
+        "ready_i": 1
+      },
+      "outputs": {
+        "ready_o": 1,
+        "valid_o": 1
+      },
+      "id": "cc_stream_filter"
+    },
+    {
+      "project": "common_cells",
+      "top": "cc_onehot",
+      "files": [
+        "src/cc_onehot.sv"
+      ],
+      "features": [
+        "SV02",
+        "SV14",
+        "SV21"
+      ],
+      "inputs": {
+        "d_i": 4
+      },
+      "outputs": {
+        "is_onehot_o": 1
+      },
+      "id": "cc_onehot"
+    },
+    {
+      "project": "common_cells",
+      "top": "pop16",
+      "files": [
+        "src/cc_popcount.sv"
+      ],
+      "features": [
+        "SV02",
+        "SV14",
+        "SV24"
+      ],
+      "inputs": {
+        "data_i": 16
+      },
+      "outputs": {
+        "popcount_o": 5
+      },
+      "wrapper": "pop16.sv",
+      "id": "pop16"
+    },
+    {
+      "project": "common_cells",
+      "top": "cc_popcount",
+      "files": [
+        "src/cc_popcount.sv"
+      ],
+      "features": [
+        "SV02",
+        "SV14",
+        "SV24"
+      ],
+      "inputs": {
+        "data_i": 256
+      },
+      "outputs": {
+        "popcount_o": 9
+      },
+      "timeout": 300,
+      "id": "cc_popcount"
+    },
+    {
+      "project": "common_cells",
+      "top": "cc_heaviside",
+      "files": [
+        "src/cc_pkg.sv",
+        "src/cc_heaviside.sv"
+      ],
+      "features": [
+        "SV02",
+        "SV16",
+        "SV17"
+      ],
+      "inputs": {
+        "x_i": 5
+      },
+      "outputs": {
+        "mask_o": 32
+      },
+      "id": "cc_heaviside"
+    },
+    {
+      "project": "opentitan",
+      "top": "prim_onehot_enc",
+      "files": [
+        "hw/ip/prim/rtl/prim_onehot_enc.sv"
+      ],
+      "features": [
+        "SV02",
+        "SV14"
+      ],
+      "inputs": {
+        "in_i": 5,
+        "en_i": 1
+      },
+      "outputs": {
+        "out_o": 32
+      },
+      "id": "prim_onehot_enc"
+    },
+    {
+      "project": "opentitan",
+      "top": "prim_secded_22_16_enc",
+      "files": [
+        "hw/ip/prim/rtl/prim_secded_22_16_enc.sv"
+      ],
+      "features": [
+        "SV06",
+        "SV07"
+      ],
+      "inputs": {
+        "data_i": 16
+      },
+      "outputs": {
+        "data_o": 22
+      },
+      "id": "prim_secded_22_16_enc"
+    },
+    {
+      "project": "opentitan",
+      "top": "prim_secded_22_16_dec",
+      "files": [
+        "hw/ip/prim/rtl/prim_secded_22_16_dec.sv"
+      ],
+      "features": [
+        "SV06",
+        "SV07"
+      ],
+      "inputs": {
+        "data_i": 22
+      },
+      "outputs": {
+        "data_o": 16,
+        "syndrome_o": 6,
+        "err_o": 2
+      },
+      "id": "prim_secded_22_16_dec"
+    },
+    {
+      "project": "opentitan",
+      "top": "prim_max_tree",
+      "files": [
+        "hw/ip/prim/rtl/prim_max_tree.sv"
+      ],
+      "features": [
+        "SV02",
+        "SV21",
+        "SV23"
+      ],
+      "inputs": {
+        "clk_i": 1,
+        "rst_ni": 1,
+        "values_i": 256,
+        "valid_i": 32
+      },
+      "outputs": {
+        "max_value_o": 8,
+        "max_idx_o": 5,
+        "max_valid_o": 1
+      },
+      "includes": "hw/ip/prim/rtl/",
+      "define": "SYNTHESIS",
+      "id": "prim_max_tree"
+    },
+    {
+      "project": "axi",
+      "top": "axi_remap",
+      "files": [
+        "src/axi_pkg.sv",
+        "src/axi_intf.sv",
+        "src/axi_modify_address.sv"
+      ],
+      "features": [
+        "SV17",
+        "SV19",
+        "SV20",
+        "SV22",
+        "SV23"
+      ],
+      "inputs": {
+        "addr": 16,
+        "valid": 1,
+        "ready": 1
+      },
+      "outputs": {
+        "forwarded": 16,
+        "aw_valid": 1,
+        "aw_ready": 1
+      },
+      "wrapper": "axi_remap.sv",
+      "includes": "include",
+      "id": "axi_remap"
+    },
+    {
+      "project": "axi",
+      "top": "axi_response",
+      "files": [
+        "src/axi_pkg.sv"
+      ],
+      "features": [
+        "SV11",
+        "SV15",
+        "SV16",
+        "SV17"
+      ],
+      "inputs": {
+        "a": 2,
+        "b": 2
+      },
+      "outputs": {
+        "y": 2
+      },
+      "wrapper": "axi_probes.sv",
+      "id": "axi_response"
+    },
+    {
+      "project": "axi",
+      "top": "axi_increment",
+      "files": [
+        "src/axi_pkg.sv"
+      ],
+      "features": [
+        "SV04",
+        "SV16",
+        "SV17"
+      ],
+      "inputs": {
+        "addr": 16,
+        "beat": 4
+      },
+      "outputs": {
+        "y": 16
+      },
+      "wrapper": "axi_probes.sv",
+      "id": "axi_increment"
+    },
+    {
+      "project": "picorv32",
+      "top": "picorv32",
+      "files": [
+        "picorv32.v"
+      ],
+      "features": [
+        "SV08",
+        "SV23",
+        "SV26",
+        "SV31",
+        "SV32"
+      ],
+      "inputs": {},
+      "outputs": {},
+      "role": "processor control",
+      "id": "picorv32"
+    },
+    {
+      "project": "cva6",
+      "top": "cva6_fifo_v3",
+      "files": [
+        "core/cva6_fifo_v3.sv"
+      ],
+      "features": [
+        "SV02",
+        "SV08",
+        "SV21",
+        "SV23",
+        "SV26"
+      ],
+      "inputs": {},
+      "outputs": {},
+      "includes": "core/include",
+      "role": "FIFO control",
+      "id": "cva6_fifo_v3"
+    }
+  ],
+  "local_sha256": {
+    "benchmarks/r75/axi_probes.sv": "6dbd780ad6fd4d9dc1f189598625e56f9f1f10f3f81b4f5d177d94a12028a105",
+    "benchmarks/r75/axi_remap.sv": "a2b0987caff5245aadca57794eb9464803dd1ea630ac3f85d23e6422bc08e717",
+    "benchmarks/r75/pop16.sv": "25d50cc2cf9e1e6fcfa9254e9a606ebd62bd2afd28ded46d81ab37c94076c423",
+    "examples/techlib/educational.lib": "d66eb10be6f626d93bbd0f010c40225dbe5816b48e23ff9f84b69d1b669461c1",
+    "examples/techlib/educational.v": "001f1e2368522c2fac4a8fcf026e8e5808a8c545e1a50102a229fb2885bb9de0"
+  }
+}

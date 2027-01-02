@@ -124,7 +124,7 @@ def collect(work, widths, std):
     return results, load
 
 
-def analyze(source, work, name, sta, period):
+def analyze(source, work, name, sta, period, *, audit=None, extra_tcl=""):
     gated, widths = CONFIGS[name]
     raw = sg13g2.sources()
     std = "sg13g2_stdcell" + sg13g2.CORNER
@@ -142,13 +142,19 @@ def analyze(source, work, name, sta, period):
     (work / "net.json").unlink()
     check(Counter(c["type"] for c in module["cells"].values()) ==
           json.loads((source / "area.json").read_text())["cells"], "R64 leaf inventory changed")
+    if audit:
+        audit(module)  # R70 verifies and contracts buffer trees for the original topology checks.
     constants = topology(module, gated, widths)
     # A masked single-port bank has bit-mask timing arcs. In both Ibex ways
     # these pins must be static for the full-word write configuration.
     for i in range(len(widths)):
         masks = module["cells"][f"__synth_sram{i}.ram"]["connections"]["A_BM"]
         check(all(bit in constants for bit in masks), "dynamic SRAM mask needs timing coverage")
-    proc = subprocess.run([sta, "-no_init", "-exit", "timing.tcl"], cwd=work,
+    script = "timing.tcl"
+    if extra_tcl:
+        script = "extended.tcl"
+        (work / script).write_text("source timing.tcl\n" + extra_tcl)
+    proc = subprocess.run([sta, "-no_init", "-exit", script], cwd=work,
                           text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
     log = proc.stdout
     check(proc.returncode == 0 and not re.search(r"^(Error|Warning)\b", log, re.M)

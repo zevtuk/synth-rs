@@ -88,12 +88,90 @@ impl Design {
                         (a - d, b - c)
                     }
                 }),
+            // Drop the interval on host overflow or (below) operation-width wrap.
+            ExprKind::Binary(BinaryOp::Mul, l, r) => self
+                .expr(l)?
+                .bounds
+                .zip(self.expr(r)?.bounds)
+                .and_then(|((a, b), (c, d))| {
+                    let p = [
+                        a.checked_mul(c)?,
+                        a.checked_mul(d)?,
+                        b.checked_mul(c)?,
+                        b.checked_mul(d)?,
+                    ];
+                    Some((*p.iter().min()?, *p.iter().max()?))
+                }),
             _ => None,
         };
         Ok(Some(
             candidate
                 .filter(|&(a, b)| a >= full.0 && b <= full.1)
                 .unwrap_or(full),
+        ))
+    }
+
+    /// Fold aligned indexed writes into a choice of whole words. Keep the
+    /// original selector if either arithmetic operation might truncate.
+    pub fn write_selector(&self, index: ExprId, layout: Layout) -> Result<(ExprId, Layout)> {
+        use ExprKind::Binary;
+        let original = (index, layout);
+        let width = layout.width;
+        let range = layout.range;
+        if layout.stride != 1
+            || width <= 1
+            || range.right != 0
+            || range.left < 0
+            || !range.size()?.is_multiple_of(u64::from(width))
+        {
+            return Ok(original);
+        }
+        let ty = self.value_type(index)?;
+        if ty.signed || ty.width() > 64 {
+            return Ok(original);
+        }
+        let scale = i128::from(width);
+        let product = if layout.direction == Direction::Minus {
+            let Binary(BinaryOp::Add, x, bias) = self.expr(index)?.kind else {
+                return Ok(original);
+            };
+            if self.expr(bias)?.bounds != Some((scale - 1, scale - 1)) {
+                return Ok(original);
+            }
+            x
+        } else {
+            index
+        };
+        let Binary(BinaryOp::Mul, mut word, factor) = self.expr(product)?.kind else {
+            return Ok(original);
+        };
+        if self.expr(factor)?.bounds != Some((scale, scale)) {
+            return Ok(original);
+        }
+        let Some((lo, hi)) = self.expr(word)?.bounds else {
+            return Ok(original);
+        };
+        let last = hi * scale + scale - 1;
+        if lo < 0 || last > i128::from(range.left) || last >= 1i128 << ty.width() {
+            return Ok(original);
+        }
+        while let ExprKind::Convert(step, x) = self.expr(word)?.kind {
+            if step.op != crate::Conversion::ZeroExtend {
+                break;
+            }
+            word = x;
+        }
+        Ok((
+            word,
+            Layout {
+                range: Range {
+                    left: range.left / i64::from(width),
+                    right: 0,
+                },
+                direction: Direction::Plus,
+                width,
+                stride: width,
+            },
         ))
     }
 
@@ -122,13 +200,12 @@ impl Design {
 
     pub(crate) fn check_select(
         &self,
-        base: ExprId,
+        p: &Packed,
         index: ExprId,
         layout: Layout,
         out: &Packed,
         s: &SourceSpan,
     ) -> Result<()> {
-        let p = self.value_type(base)?;
         let range = p.dimensions().first().copied().unwrap_or(Range {
             left: i64::from(p.width()) - 1,
             right: 0,

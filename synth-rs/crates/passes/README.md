@@ -638,7 +638,9 @@ output aliases. FF bindings and multi-output cells remain fixed.
 
 The [incremental scorer](../techlib/src/sta/incremental.rs) screens
 single-output replacements and private producer absorption on fully
-constrained combinational designs. It recomputes pin capacitances in
+constrained designs with only rising-edge launches. It stops propagation
+at D inputs. If a load changes at a launch or setup check it defers to full
+analysis. It recomputes pin capacitances in
 the same order as the full analysis, including repeated connections and
 aliased output loads. It propagates changes in arrival or slew through
 all affected fanouts, including sibling paths. Output deadlines are
@@ -646,12 +648,13 @@ fixed for these trials. A local score includes every endpoint and uses
 the original instance order for floating-point area summation.
 
 Every potential winner gets full timing analysis before it can replace
-the incumbent. Rotations, sequential designs and unsupported changes
+the incumbent. Rotations, falling-edge launches and unsupported changes
 use full analysis directly. Set `SYNTH_RS_CHECK_INCREMENTAL=1` to
 rebuild even rejected trials and compare all predictions with full
 analysis. Any disagreement stops the search. The CLI reports how many
 trials were screened and how many full analyses were avoided. See
-[performance measurements](../../benchmarks/INCREMENTAL.md).
+[original measurements](../../benchmarks/INCREMENTAL.md) and the
+[R71 parallel trial comparison](../../benchmarks/r71/README.md).
 
 Unavailable library timing on a replacement disqualifies that trial.
 The search orders endpoint slack vectors worst first to make progress

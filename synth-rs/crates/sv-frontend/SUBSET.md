@@ -88,6 +88,9 @@ Replication `{count{expr, ...}}` is an expression with a concatenation
 body. Require definite-width members and a nonnegative constant count.
 Zero is legal only for a direct member of a nonempty, positive-width
 concatenation. Replication cannot be an assignment target.
+The Typed RTL path accepts bounded packed procedural bit and indexed
+part-select writes, including nested concatenations. All selectors use
+their values before the assignment. See the [R77 boundaries](../../benchmarks/r77/README.md).
 The only supported system function is `$clog2(expression)`. Its argument
 must be constant at elaboration. Division and power require constant
 operands. Other calls, hierarchical references, remainder and four-state

@@ -637,6 +637,34 @@ per import, counting selector alternatives and nested case expansion.
 Reject excess work with `E_LIMIT`. Variable-width selects and dynamic
 array allocation remain unsupported. The serialized IR is unchanged.
 
+#### R77 simultaneous packed destinations
+
+For a procedural concatenation, flatten nested members in source order.
+Use the assignment-sized RHS, including any extension or truncation, once.
+Before any destination store, assign it and every runtime selector to
+blocking temporaries. Split the RHS from the most significant end and
+reinterpret each portion at its destination type. Preserve the original
+blocking or nonblocking kind on each store. Ordinary disjoint static
+concatenations retain their original representation.
+
+A runtime member selects a bit or fixed-width part of a static packed
+base. Require an unconditional in-range interval for each member. Multiply
+interval endpoints with checked arithmetic and fall back to the full
+result domain on overflow or width wrap. For descending zero-based
+vectors of whole words, reduce unsigned `i*K +: K` and
+`i*K+(K-1) -: K` to a word selector only when the arithmetic cannot
+truncate. Emit independent static-slice cases, charging the R16 budget
+by the sum of choices. A proven exhaustive interval may use its last
+arm as the default in the two-state model.
+
+Reject intersecting possible destination ranges with `E_MULTIDRIVER`.
+The [R77 Yosys profile](../../synth-rs/benchmarks/r77/README.md) permits
+repeated whole one-bit signals within one assignment in source order.
+The rightmost write wins. This exception excludes repeated slices,
+indexed aliases and conflicts across processes. Coverage, state startup
+and driver checks still apply. The temporary destination list is builder
+state only. No new serialized node is required.
+
 #### R17 packed operators
 
 Slang resolves conversions, signedness and expression widths before import.
@@ -1204,6 +1232,33 @@ can define macros but do not become direct buffers. Active hardware guards,
 mispaired markers and synthesis assumptions remain unsupported. This changes
 frontend acceptance only and leaves IR 0.3 unchanged.
 
+#### R78 diagnostic guards and unused package returns
+
+In the ordinary slang profile, recognize standalone paired
+`// pragma translate_off` and `// pragma translate_on` lines in direct
+buffers. For this extension require complete diagnostic syntax from slang
+and full coverage of active, non-comment text. Accept the optional
+VERILATOR conditional wrapper only with balanced boundaries. Use the
+actual skipped ranges to establish inactivity. Reject macro invocations,
+other directives, nesting, trailing hardware and partial statements.
+
+The [R78 profile](../../synth-rs/benchmarks/r78/README.md) admits selected
+immediate assertions and assumptions, direct initial assertion blocks
+and direct concurrent assertion members. Restrict predicates and actions
+to the checked read-only syntax and diagnostic system calls. Reject
+updates, user calls, possible implicit calls and ambiguous ownership.
+Retain an empty statement for a procedural diagnostic, preserve byte
+offsets and never use its condition to restrict hardware or proof inputs.
+The older literal display guards and settled rules remain separate.
+
+A sized X/Z vector literal directly returned from an automatic package
+function can remain outside the strict two-state check only if its name
+appears exactly once across the expanded syntax trees, at the declaration.
+Check every compilation unit, including calls folded during elaboration.
+A repeated identifier conservatively disables this exception. Never
+create a binary representative for the unknown return. This rule leaves
+the IR, interface directions, pad ownership and clock contracts unchanged.
+
 #### R34 integral membership expressions
 
 Import the slang-resolved integral subject once. Use its common comparison
@@ -1439,13 +1494,43 @@ context. A producer unable to represent a construct MUST report
 
 `rtl_lower::lower`, `lower_with_limits` and `lower_with_reset` accept only a borrowed
 `ValidatedDesign`. Each returns hardware with a source signal and bit map.
-For static unpacked wire arrays use the distance from the right bound
+For structural unpacked arrays use the distance from the right bound
 times the packed element width plus the element bit offset. Split only
-accessed lanes. A wire array index MUST be constant. Map synchronous
+accessed lanes. See the R76 structural array rules below. Map synchronous
 memory rows by array ID and logical address. Verify the memory miter before
 publication. Initialized state requires the qualified entry point, which
 returns the proof alongside the hardware. Its caller MUST retain and
 enforce the first-edge assumption.
+
+#### R76 structural unpacked arrays
+
+A continuous assignment or child output to an unpacked variable element
+selects structural wiring for the array. Use the same lane representation
+as unpacked nets, without changing the declared signal kind. The existing
+`Target::Element`, `ExprKind::Element` and `WritePart` carry the index,
+packed offset and width. No new IR record is required.
+
+- Structural writes MUST have constant in-range indices. Normalize by the
+  declared right bound before checking ownership. Disjoint packed slices
+  may share an element. Reject overlapping drivers even if the indices
+  have different expression IDs or literal widths. Reject mixed procedural
+  and structural writers, initializers, undriven reads and combinational loops.
+- Static access uses unsigned elements and the existing 65,536-bit packed
+  limit. A runtime read of an unflattened structural array requires a
+  zero-based depth of 2, 4, 8, 16 or 32, an unsigned address of exactly
+  log2(depth) bits and at most 4,096 data bits. Select rows in logical
+  address order using a balanced mux tree. All selectable bits must be
+  driven. A producer that already flattened the array follows packed rules.
+- A structural read is combinational. The array adds no storage, latency,
+  implicit initialization, byte mask or collision priority. In the
+  [R76 bank](../../synth-rs/benchmarks/r76/bank.sv), explicit enabled
+  registers write a full word on the rising write edge. The read register
+  samples the old row on a rising read edge, including coincident writes,
+  and holds otherwise. Prior register contents are arbitrary.
+- Preserve the register implementation for structural banks. Only a
+  separately qualified synchronous RAM may use macro export. Reject
+  unsupported geometry or ambiguous writers without inferring another
+  memory contract or selecting a winning driver.
 
 #### R4 publication boundary
 
@@ -2856,12 +2941,27 @@ guarantees of §9.4. Bit optimizations in graph mode are errors. A new
 The optional [combinational mode](../../synth-rs/crates/techlib/README.md#mixed-library-import)
 reports excluded cells and validates the retained set. The loaded
 library survives design restarts.
-`techmap [k] [-sdc FILE [-max-area A] [-recover-area]]` requires a library
+`techmap [k] [-sdc FILE [-max-area A] [-recover-area] [-jobs N] [-memory-mib N]]` requires a library
 and the retained AIG. It selects a cover with 1–4 leaves per cut (default 4),
 restores the bit interface, and binds each register by its source DFF ID.
 With `-sdc`, rematch critical cuts under the same constraints, keep
 the best worst setup slack with lower area as a tie breaker, and reject
 incomplete coverage or a final area above the optional inclusive limit.
+The optional positive integer job and memory limits bound independent local
+trials on one immutable cover. Default to one worker. Memory in MiB controls
+admission by estimate. Preserve candidate order, trial limits and tie breaking.
+Rebuild timing for potential winners and discard the round's scores after
+each accepted change. Automatic architecture trials run inner searches inline.
+
+The optional CLI flag `--cover-cache DIR` permits explicit `techmap` to
+reuse initial gate choices. Scope entries to the executable and schema,
+command history, consumed source and include buffers, frontend options,
+library, storage, constraints, physical AIG, mapping goal and proof limits.
+Resolve every choice against fresh candidates. Require unique producers,
+ordered dependencies, full root coverage and no unused gates. Invalid
+entries fall back to selection. Publish entries atomically after successful
+mapping checks. Timing recovery, proofs and export still run normally.
+See [R74](../../synth-rs/benchmarks/r74/README.md) for limits and tests.
 Optional area recovery follows timing rematching. Each recovery move
 must reduce total mapped area without losing checks, creating a new
 setup violation or worsening any existing violation. Compare checks

@@ -1,0 +1,341 @@
+{
+  "cli": "0e312d44bd7f8f090210eb2da929e210c9686ca163867ce6f2e9058acad1c7bb",
+  "samples": {
+    "native-4-ram": [
+      {
+        "wall_ns": 33616000,
+        "rss_kib": 16880,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "d0de24e6e2d929ce400d752f1fa3d9100bdf92f105f513ba77eb495d74540475"
+      },
+      {
+        "wall_ns": 31756800,
+        "rss_kib": 17160,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "d0de24e6e2d929ce400d752f1fa3d9100bdf92f105f513ba77eb495d74540475"
+      },
+      {
+        "wall_ns": 31333400,
+        "rss_kib": 16700,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "d0de24e6e2d929ce400d752f1fa3d9100bdf92f105f513ba77eb495d74540475"
+      },
+      {
+        "wall_ns": 31433500,
+        "rss_kib": 16872,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "d0de24e6e2d929ce400d752f1fa3d9100bdf92f105f513ba77eb495d74540475"
+      },
+      {
+        "wall_ns": 30970200,
+        "rss_kib": 17068,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "d0de24e6e2d929ce400d752f1fa3d9100bdf92f105f513ba77eb495d74540475"
+      }
+    ],
+    "native-4-bank": [
+      {
+        "wall_ns": 32813900,
+        "rss_kib": 16996,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "dca8e4470d2b678df642ae5b84ab7d9ec077e20c5521231d4668cae414b08744"
+      },
+      {
+        "wall_ns": 34236300,
+        "rss_kib": 17180,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "dca8e4470d2b678df642ae5b84ab7d9ec077e20c5521231d4668cae414b08744"
+      },
+      {
+        "wall_ns": 35884199,
+        "rss_kib": 17056,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "dca8e4470d2b678df642ae5b84ab7d9ec077e20c5521231d4668cae414b08744"
+      },
+      {
+        "wall_ns": 33384700,
+        "rss_kib": 17052,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "dca8e4470d2b678df642ae5b84ab7d9ec077e20c5521231d4668cae414b08744"
+      },
+      {
+        "wall_ns": 33968900,
+        "rss_kib": 16928,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "dca8e4470d2b678df642ae5b84ab7d9ec077e20c5521231d4668cae414b08744"
+      }
+    ],
+    "native-16-ram": [
+      {
+        "wall_ns": 137845900,
+        "rss_kib": 20796,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "e3eb0b6c62e51b393f8e94df73bfed6261bb77b7bb2b159913a77798a41ac04d"
+      },
+      {
+        "wall_ns": 137427700,
+        "rss_kib": 20788,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "e3eb0b6c62e51b393f8e94df73bfed6261bb77b7bb2b159913a77798a41ac04d"
+      },
+      {
+        "wall_ns": 139159500,
+        "rss_kib": 20572,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "e3eb0b6c62e51b393f8e94df73bfed6261bb77b7bb2b159913a77798a41ac04d"
+      },
+      {
+        "wall_ns": 144780000,
+        "rss_kib": 20900,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "e3eb0b6c62e51b393f8e94df73bfed6261bb77b7bb2b159913a77798a41ac04d"
+      },
+      {
+        "wall_ns": 142205300,
+        "rss_kib": 20520,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "e3eb0b6c62e51b393f8e94df73bfed6261bb77b7bb2b159913a77798a41ac04d"
+      }
+    ],
+    "native-16-bank": [
+      {
+        "wall_ns": 132074600,
+        "rss_kib": 21348,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "c881e0d7d898cc9e922bd207e90f1f48afa2a1e0ecf595811f8f33dd08c1c85e"
+      },
+      {
+        "wall_ns": 133055699,
+        "rss_kib": 21368,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "c881e0d7d898cc9e922bd207e90f1f48afa2a1e0ecf595811f8f33dd08c1c85e"
+      },
+      {
+        "wall_ns": 134729100,
+        "rss_kib": 21332,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "c881e0d7d898cc9e922bd207e90f1f48afa2a1e0ecf595811f8f33dd08c1c85e"
+      },
+      {
+        "wall_ns": 138218899,
+        "rss_kib": 21288,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "c881e0d7d898cc9e922bd207e90f1f48afa2a1e0ecf595811f8f33dd08c1c85e"
+      },
+      {
+        "wall_ns": 132517100,
+        "rss_kib": 21332,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "c881e0d7d898cc9e922bd207e90f1f48afa2a1e0ecf595811f8f33dd08c1c85e"
+      }
+    ],
+    "slang-4-ram": [
+      {
+        "wall_ns": 34288900,
+        "rss_kib": 18316,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "d0de24e6e2d929ce400d752f1fa3d9100bdf92f105f513ba77eb495d74540475"
+      },
+      {
+        "wall_ns": 31953800,
+        "rss_kib": 18288,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "d0de24e6e2d929ce400d752f1fa3d9100bdf92f105f513ba77eb495d74540475"
+      },
+      {
+        "wall_ns": 34121400,
+        "rss_kib": 18232,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "d0de24e6e2d929ce400d752f1fa3d9100bdf92f105f513ba77eb495d74540475"
+      },
+      {
+        "wall_ns": 33918000,
+        "rss_kib": 18284,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "d0de24e6e2d929ce400d752f1fa3d9100bdf92f105f513ba77eb495d74540475"
+      },
+      {
+        "wall_ns": 32648600,
+        "rss_kib": 18320,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "d0de24e6e2d929ce400d752f1fa3d9100bdf92f105f513ba77eb495d74540475"
+      }
+    ],
+    "slang-4-bank": [
+      {
+        "wall_ns": 36742600,
+        "rss_kib": 18416,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "b6930db8e00899c564c7388995d77bc5fc26feced9ae29c0ab225c0d4d961c6a"
+      },
+      {
+        "wall_ns": 35359700,
+        "rss_kib": 18488,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "b6930db8e00899c564c7388995d77bc5fc26feced9ae29c0ab225c0d4d961c6a"
+      },
+      {
+        "wall_ns": 35793200,
+        "rss_kib": 18284,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "b6930db8e00899c564c7388995d77bc5fc26feced9ae29c0ab225c0d4d961c6a"
+      },
+      {
+        "wall_ns": 35707700,
+        "rss_kib": 18496,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "b6930db8e00899c564c7388995d77bc5fc26feced9ae29c0ab225c0d4d961c6a"
+      },
+      {
+        "wall_ns": 35604400,
+        "rss_kib": 18464,
+        "area": 258.5,
+        "instances": 124,
+        "registers": 40,
+        "mapped_sha256": "b6930db8e00899c564c7388995d77bc5fc26feced9ae29c0ab225c0d4d961c6a"
+      }
+    ],
+    "slang-16-ram": [
+      {
+        "wall_ns": 138464599,
+        "rss_kib": 21992,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "e3eb0b6c62e51b393f8e94df73bfed6261bb77b7bb2b159913a77798a41ac04d"
+      },
+      {
+        "wall_ns": 142180600,
+        "rss_kib": 21940,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "e3eb0b6c62e51b393f8e94df73bfed6261bb77b7bb2b159913a77798a41ac04d"
+      },
+      {
+        "wall_ns": 187161599,
+        "rss_kib": 22080,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "e3eb0b6c62e51b393f8e94df73bfed6261bb77b7bb2b159913a77798a41ac04d"
+      },
+      {
+        "wall_ns": 139297299,
+        "rss_kib": 21940,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "e3eb0b6c62e51b393f8e94df73bfed6261bb77b7bb2b159913a77798a41ac04d"
+      },
+      {
+        "wall_ns": 141221000,
+        "rss_kib": 21976,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "e3eb0b6c62e51b393f8e94df73bfed6261bb77b7bb2b159913a77798a41ac04d"
+      }
+    ],
+    "slang-16-bank": [
+      {
+        "wall_ns": 139673500,
+        "rss_kib": 23216,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "ca96e975c520e2b579d2f3fdfbcd60b765972b753d672b67fc2683f74737b745"
+      },
+      {
+        "wall_ns": 147914500,
+        "rss_kib": 22752,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "ca96e975c520e2b579d2f3fdfbcd60b765972b753d672b67fc2683f74737b745"
+      },
+      {
+        "wall_ns": 142342000,
+        "rss_kib": 23092,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "ca96e975c520e2b579d2f3fdfbcd60b765972b753d672b67fc2683f74737b745"
+      },
+      {
+        "wall_ns": 142399600,
+        "rss_kib": 23280,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "ca96e975c520e2b579d2f3fdfbcd60b765972b753d672b67fc2683f74737b745"
+      },
+      {
+        "wall_ns": 142953000,
+        "rss_kib": 23260,
+        "area": 1012.5,
+        "instances": 543,
+        "registers": 136,
+        "mapped_sha256": "ca96e975c520e2b579d2f3fdfbcd60b765972b753d672b67fc2683f74737b745"
+      }
+    ]
+  }
+}

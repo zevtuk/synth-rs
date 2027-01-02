@@ -1,0 +1,1066 @@
+{
+  "after": {
+    "area_um2": "458651.2896",
+    "configuration": "default",
+    "drivers": {
+      "__synth_latch0_q_cell_0.gate/X": {
+        "cap_pf": 0.022054,
+        "loads": 9,
+        "slew_ns": 0.100745
+      },
+      "__synth_logic._u51124.ff/Q": {
+        "cap_pf": 0.010449,
+        "loads": 4,
+        "slew_ns": 0.053434
+      },
+      "__synth_logic.r70_clk_0/X": {
+        "cap_pf": 0.047713,
+        "loads": 15,
+        "slew_ns": 0.202205
+      },
+      "__synth_logic.r70_clk_1/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_10/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_100/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_101/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_102/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_103/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_104/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_105/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_106/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_107/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_108/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_109/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_11/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_110/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_111/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_112/X": {
+        "cap_pf": 0.047537,
+        "loads": 15,
+        "slew_ns": 0.201497
+      },
+      "__synth_logic.r70_clk_113/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_114/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_115/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_116/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_117/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_118/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_119/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_12/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_120/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_121/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_122/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_123/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_124/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_125/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_126/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_127/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_128/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_129/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_13/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_130/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_131/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_132/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_133/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_134/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_135/X": {
+        "cap_pf": 0.036757,
+        "loads": 15,
+        "slew_ns": 0.157781
+      },
+      "__synth_logic.r70_clk_136/X": {
+        "cap_pf": 0.036757,
+        "loads": 15,
+        "slew_ns": 0.157781
+      },
+      "__synth_logic.r70_clk_137/X": {
+        "cap_pf": 0.036757,
+        "loads": 15,
+        "slew_ns": 0.157781
+      },
+      "__synth_logic.r70_clk_138/X": {
+        "cap_pf": 0.036757,
+        "loads": 15,
+        "slew_ns": 0.157781
+      },
+      "__synth_logic.r70_clk_139/X": {
+        "cap_pf": 0.036757,
+        "loads": 15,
+        "slew_ns": 0.157781
+      },
+      "__synth_logic.r70_clk_14/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_140/X": {
+        "cap_pf": 0.036757,
+        "loads": 15,
+        "slew_ns": 0.157781
+      },
+      "__synth_logic.r70_clk_141/X": {
+        "cap_pf": 0.036757,
+        "loads": 15,
+        "slew_ns": 0.157781
+      },
+      "__synth_logic.r70_clk_142/X": {
+        "cap_pf": 0.036757,
+        "loads": 15,
+        "slew_ns": 0.157781
+      },
+      "__synth_logic.r70_clk_143/X": {
+        "cap_pf": 0.036757,
+        "loads": 15,
+        "slew_ns": 0.157781
+      },
+      "__synth_logic.r70_clk_15/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_16/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_17/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_18/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_19/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_2/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_20/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_21/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_22/X": {
+        "cap_pf": 0.047537,
+        "loads": 15,
+        "slew_ns": 0.201497
+      },
+      "__synth_logic.r70_clk_23/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_24/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_25/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_26/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_27/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_28/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_29/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_3/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_30/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_31/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_32/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_33/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_34/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_35/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_36/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_37/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_38/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_39/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_4/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_40/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_41/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_42/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_43/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_44/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_45/X": {
+        "cap_pf": 0.047537,
+        "loads": 15,
+        "slew_ns": 0.201497
+      },
+      "__synth_logic.r70_clk_46/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_47/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_48/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_49/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_5/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_50/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_51/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_52/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_53/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_54/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_55/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_56/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_57/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_58/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_59/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_6/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_60/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_61/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_62/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_63/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_64/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_65/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_66/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_67/X": {
+        "cap_pf": 0.047537,
+        "loads": 15,
+        "slew_ns": 0.201497
+      },
+      "__synth_logic.r70_clk_68/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_69/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_7/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_70/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_71/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_72/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_73/X": {
+        "cap_pf": 0.050794,
+        "loads": 16,
+        "slew_ns": 0.214607
+      },
+      "__synth_logic.r70_clk_74/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_75/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_76/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_77/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_78/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_79/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_8/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_80/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_81/X": {
+        "cap_pf": 0.050794,
+        "loads": 16,
+        "slew_ns": 0.214607
+      },
+      "__synth_logic.r70_clk_82/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_83/X": {
+        "cap_pf": 0.050882,
+        "loads": 16,
+        "slew_ns": 0.214961
+      },
+      "__synth_logic.r70_clk_84/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_85/X": {
+        "cap_pf": 0.050794,
+        "loads": 16,
+        "slew_ns": 0.214607
+      },
+      "__synth_logic.r70_clk_86/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_87/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_88/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_89/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_9/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_90/X": {
+        "cap_pf": 0.047537,
+        "loads": 15,
+        "slew_ns": 0.201497
+      },
+      "__synth_logic.r70_clk_91/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_92/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_93/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_94/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_95/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_96/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_97/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_98/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_clk_99/X": {
+        "cap_pf": 0.050706,
+        "loads": 16,
+        "slew_ns": 0.214253
+      },
+      "__synth_logic.r70_data_0/X": {
+        "cap_pf": 0.051194,
+        "loads": 15,
+        "slew_ns": 0.208382
+      },
+      "__synth_logic.r70_data_1/X": {
+        "cap_pf": 0.055087,
+        "loads": 16,
+        "slew_ns": 0.222651
+      },
+      "__synth_logic.r70_data_10/X": {
+        "cap_pf": 0.055182,
+        "loads": 16,
+        "slew_ns": 0.232191
+      },
+      "__synth_logic.r70_data_11/X": {
+        "cap_pf": 0.055182,
+        "loads": 16,
+        "slew_ns": 0.232191
+      },
+      "__synth_logic.r70_data_12/X": {
+        "cap_pf": 0.051733,
+        "loads": 15,
+        "slew_ns": 0.218301
+      },
+      "__synth_logic.r70_data_13/X": {
+        "cap_pf": 0.055182,
+        "loads": 16,
+        "slew_ns": 0.23223
+      },
+      "__synth_logic.r70_data_14/X": {
+        "cap_pf": 0.055182,
+        "loads": 16,
+        "slew_ns": 0.23223
+      },
+      "__synth_logic.r70_data_15/X": {
+        "cap_pf": 0.055182,
+        "loads": 16,
+        "slew_ns": 0.23223
+      },
+      "__synth_logic.r70_data_16/X": {
+        "cap_pf": 0.051733,
+        "loads": 15,
+        "slew_ns": 0.218344
+      },
+      "__synth_logic.r70_data_17/X": {
+        "cap_pf": 0.055182,
+        "loads": 16,
+        "slew_ns": 0.23223
+      },
+      "__synth_logic.r70_data_18/X": {
+        "cap_pf": 0.055182,
+        "loads": 16,
+        "slew_ns": 0.23223
+      },
+      "__synth_logic.r70_data_19/X": {
+        "cap_pf": 0.055182,
+        "loads": 16,
+        "slew_ns": 0.23223
+      },
+      "__synth_logic.r70_data_2/X": {
+        "cap_pf": 0.055087,
+        "loads": 16,
+        "slew_ns": 0.222651
+      },
+      "__synth_logic.r70_data_20/X": {
+        "cap_pf": 0.051733,
+        "loads": 15,
+        "slew_ns": 0.218344
+      },
+      "__synth_logic.r70_data_21/X": {
+        "cap_pf": 0.055182,
+        "loads": 16,
+        "slew_ns": 0.23223
+      },
+      "__synth_logic.r70_data_22/X": {
+        "cap_pf": 0.055182,
+        "loads": 16,
+        "slew_ns": 0.23223
+      },
+      "__synth_logic.r70_data_23/X": {
+        "cap_pf": 0.055182,
+        "loads": 16,
+        "slew_ns": 0.23223
+      },
+      "__synth_logic.r70_data_24/X": {
+        "cap_pf": 0.051733,
+        "loads": 15,
+        "slew_ns": 0.218344
+      },
+      "__synth_logic.r70_data_25/X": {
+        "cap_pf": 0.055182,
+        "loads": 16,
+        "slew_ns": 0.23223
+      },
+      "__synth_logic.r70_data_26/X": {
+        "cap_pf": 0.055182,
+        "loads": 16,
+        "slew_ns": 0.23223
+      },
+      "__synth_logic.r70_data_27/X": {
+        "cap_pf": 0.055182,
+        "loads": 16,
+        "slew_ns": 0.23223
+      },
+      "__synth_logic.r70_data_28/X": {
+        "cap_pf": 0.051733,
+        "loads": 15,
+        "slew_ns": 0.218344
+      },
+      "__synth_logic.r70_data_29/X": {
+        "cap_pf": 0.055182,
+        "loads": 16,
+        "slew_ns": 0.23223
+      },
+      "__synth_logic.r70_data_3/X": {
+        "cap_pf": 0.055087,
+        "loads": 16,
+        "slew_ns": 0.222651
+      },
+      "__synth_logic.r70_data_30/X": {
+        "cap_pf": 0.055182,
+        "loads": 16,
+        "slew_ns": 0.23223
+      },
+      "__synth_logic.r70_data_31/X": {
+        "cap_pf": 0.055182,
+        "loads": 16,
+        "slew_ns": 0.23223
+      },
+      "__synth_logic.r70_data_32/X": {
+        "cap_pf": 0.051733,
+        "loads": 15,
+        "slew_ns": 0.218344
+      },
+      "__synth_logic.r70_data_33/X": {
+        "cap_pf": 0.055182,
+        "loads": 16,
+        "slew_ns": 0.23223
+      },
+      "__synth_logic.r70_data_34/X": {
+        "cap_pf": 0.055182,
+        "loads": 16,
+        "slew_ns": 0.23223
+      },
+      "__synth_logic.r70_data_35/X": {
+        "cap_pf": 0.055182,
+        "loads": 16,
+        "slew_ns": 0.23223
+      },
+      "__synth_logic.r70_data_36/X": {
+        "cap_pf": 0.051733,
+        "loads": 15,
+        "slew_ns": 0.218344
+      },
+      "__synth_logic.r70_data_37/X": {
+        "cap_pf": 0.055182,
+        "loads": 16,
+        "slew_ns": 0.23223
+      },
+      "__synth_logic.r70_data_38/X": {
+        "cap_pf": 0.055182,
+        "loads": 16,
+        "slew_ns": 0.23223
+      },
+      "__synth_logic.r70_data_39/X": {
+        "cap_pf": 0.055182,
+        "loads": 16,
+        "slew_ns": 0.23223
+      },
+      "__synth_logic.r70_data_4/X": {
+        "cap_pf": 0.051644,
+        "loads": 15,
+        "slew_ns": 0.209357
+      },
+      "__synth_logic.r70_data_40/X": {
+        "cap_pf": 0.054603,
+        "loads": 16,
+        "slew_ns": 0.229898
+      },
+      "__synth_logic.r70_data_41/X": {
+        "cap_pf": 0.031856,
+        "loads": 13,
+        "slew_ns": 0.137878
+      },
+      "__synth_logic.r70_data_42/X": {
+        "cap_pf": 0.034307,
+        "loads": 14,
+        "slew_ns": 0.147753
+      },
+      "__synth_logic.r70_data_43/X": {
+        "cap_pf": 0.034307,
+        "loads": 14,
+        "slew_ns": 0.147753
+      },
+      "__synth_logic.r70_data_5/X": {
+        "cap_pf": 0.055087,
+        "loads": 16,
+        "slew_ns": 0.222651
+      },
+      "__synth_logic.r70_data_6/X": {
+        "cap_pf": 0.055087,
+        "loads": 16,
+        "slew_ns": 0.222651
+      },
+      "__synth_logic.r70_data_7/X": {
+        "cap_pf": 0.055087,
+        "loads": 16,
+        "slew_ns": 0.222651
+      },
+      "__synth_logic.r70_data_8/X": {
+        "cap_pf": 0.050445,
+        "loads": 15,
+        "slew_ns": 0.213113
+      },
+      "__synth_logic.r70_data_9/X": {
+        "cap_pf": 0.055182,
+        "loads": 16,
+        "slew_ns": 0.232191
+      }
+    },
+    "gate": {
+      "cap_pf": 0.022054,
+      "limit_ns": 2.5074,
+      "limit_pf": 0.3,
+      "slew_ns": 0.100745
+    },
+    "gate_violations": [],
+    "gated_flops": 2154,
+    "gated_rise_network_ns": [
+      0.529568,
+      0.595728
+    ],
+    "negative_slack_reports": [
+      "gated_hold",
+      "gated_setup",
+      "removal",
+      "root_setup"
+    ],
+    "netlist_sha256": "47708fb10ec07bd3402194c02d1d9f13cacbe92d702d77343cdc3089793d69ff",
+    "pdk_sha256": "e0c973628276c3141c28eb168bf6bc32849259c4c9c63e8da618c90baabf9505",
+    "period_ns": 20.0,
+    "slack_ns": {
+      "gated_hold": -0.349293,
+      "gated_setup": -16.074017,
+      "latch_hold": 0.32312,
+      "latch_setup": 7.211558,
+      "recovery": 17.86668,
+      "removal": -0.472791,
+      "root_hold": 0.089948,
+      "root_setup": -6.694425
+    },
+    "sta": "OpenSTA 3.2.0 057522f041 Copyright (c) 2026, Parallax Software, Inc.",
+    "static_warnings": 0,
+    "violating_pins_by_check": 5679,
+    "wire_load": "pin_only"
+  },
+  "before": {
+    "area_um2": "457286.8608",
+    "configuration": "default",
+    "drivers": {
+      "__synth_latch0_q_cell_0.gate/X": {
+        "cap_pf": 6.826688,
+        "loads": 2154,
+        "slew_ns": 27.456589
+      },
+      "__synth_logic._u51124.ff/Q": {
+        "cap_pf": 2.210301,
+        "loads": 647,
+        "slew_ns": 8.920377
+      }
+    },
+    "gate": {
+      "cap_pf": 6.826688,
+      "limit_ns": 2.5074,
+      "limit_pf": 0.3,
+      "slew_ns": 27.456589
+    },
+    "gate_violations": [
+      "cap",
+      "slew"
+    ],
+    "gated_flops": 2154,
+    "gated_rise_network_ns": [
+      16.308712,
+      18.970608
+    ],
+    "negative_slack_reports": [
+      "gated_hold",
+      "gated_setup",
+      "latch_setup",
+      "removal",
+      "root_setup"
+    ],
+    "netlist_sha256": "3398a4a25a1fc7d8864b4895bf37f1eac0e82c65cc5f4f3f2ddfe28bff6ab64a",
+    "pdk_sha256": "e0c973628276c3141c28eb168bf6bc32849259c4c9c63e8da618c90baabf9505",
+    "period_ns": 20.0,
+    "slack_ns": {
+      "gated_hold": -20.486061,
+      "gated_setup": -21.194006,
+      "latch_hold": 0.32312,
+      "latch_setup": -2.180979,
+      "recovery": 17.86668,
+      "removal": -20.944189,
+      "root_hold": 0.089948,
+      "root_setup": -31.740791
+    },
+    "sta": "OpenSTA 3.2.0 057522f041 Copyright (c) 2026, Parallax Software, Inc.",
+    "static_warnings": 0,
+    "violating_pins_by_check": 8484,
+    "wire_load": "pin_only"
+  },
+  "choice": {
+    "endpoint": "reg:s556[20]",
+    "external": 646,
+    "net": "_n1535",
+    "peak_loads": 1024,
+    "source": "ibex_if_stage.sv:667:5",
+    "unit": "_u51124"
+  },
+  "sdc_sha256": "d29a77653e49da6a2910619fb7927fda167f26e7923f846169383959efad6f0f",
+  "seconds": {
+    "baseline_audit": 6.721330649917945,
+    "baseline_sta": 6.595627075061202,
+    "plan_and_rewrite": 0.2421497980831191,
+    "repaired_audit": 6.607194484095089,
+    "repaired_sta_and_equivalence": 7.099681292078458,
+    "replay": 30.257710410980508,
+    "total": 57.59283321001567
+  }
+}

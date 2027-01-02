@@ -160,7 +160,63 @@ impl Lower<'_> {
             entries: rows.iter().map(|v| v.id).collect(),
         });
         // Mux old Qs, never bypass the write data on a collision.
-        for j in 0..addr.width {
+        let data = self.select_row(rows, ra, s)?;
+        self.cell(
+            C::Dff {
+                clk: read_clock,
+                clk_edge: ir::Edge::Posedge,
+                q: rd.id,
+                d: data.id,
+                en: None,
+                reset: None,
+            },
+            s,
+        )
+    }
+
+    pub(super) fn bank_geometry(bounds: Range, addr: Ty, width: u32) -> Result<bool> {
+        let depth = bounds.size()?;
+        Ok(bounds.left.min(bounds.right) == 0
+            && matches!(depth, 2 | 4 | 8 | 16 | 32)
+            && addr == unsigned(depth.ilog2())
+            && depth * u64::from(width) <= u64::from(MAX_REGISTER_MEMORY_BITS))
+    }
+
+    pub(super) fn structural_read(
+        &mut self,
+        array: SignalId,
+        addr: Value,
+        ty: Ty,
+        s: &SourceSpan,
+    ) -> Result<Value> {
+        let Type::Array { bounds, .. } = *self.d.ty(self.d.signal(array)?.ty)? else {
+            unreachable!()
+        };
+        if !Self::bank_geometry(bounds, addr.ty, ty.width)? {
+            return Err(error(
+                "E_UNSUPPORTED",
+                s,
+                "structural array read requires a bounded zero-based bank and exact unsigned address",
+            ));
+        }
+        // Build in logical address order regardless of declaration direction.
+        let rows = (0..bounds.size()?)
+            .map(|i| {
+                let offset = bounds.offset(i as i64)? as u32 * ty.width;
+                self.read_bits(array, offset, ty, s)
+            })
+            .collect::<Result<Vec<_>>>()?;
+        self.select_row(rows, addr, s)
+    }
+
+    pub(super) fn select_row(
+        &mut self,
+        mut rows: Vec<Value>,
+        ra: Value,
+        s: &SourceSpan,
+    ) -> Result<Value> {
+        debug_assert_eq!(rows.len(), 1 << ra.ty.width);
+        for j in 0..ra.ty.width {
             let bit = self.slice(ra, j, 1, s)?;
             rows = rows
                 .as_chunks::<2>()
@@ -169,16 +225,6 @@ impl Lower<'_> {
                 .map(|p| self.mux(bit, p[1], p[0], s))
                 .collect::<Result<_>>()?;
         }
-        self.cell(
-            C::Dff {
-                clk: read_clock,
-                clk_edge: ir::Edge::Posedge,
-                q: rd.id,
-                d: rows[0].id,
-                en: None,
-                reset: None,
-            },
-            s,
-        )
+        Ok(rows[0])
     }
 }

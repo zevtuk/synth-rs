@@ -35,6 +35,7 @@ pub(super) fn check_lift(
     trace: Option<&super::lift::Trace>,
     limits: Limits,
 ) -> Result<ProofStats, AigError> {
+    let _span = ir::trace::enter("proof.lift", net.module.bits.len());
     // When checking against the original lowering, DCE may have removed
     // the last data use of a clock. Its port still appears in both miter
     // views and the DFF metadata must still match. SAT checks any data use.
@@ -115,6 +116,7 @@ pub(super) fn check_graphs(
     after: &Aig,
     limits: Limits,
 ) -> Result<ProofStats, AigError> {
+    let _span = ir::trace::enter("proof.graphs", before.node_count());
     before.validate()?;
     after.validate()?;
     let sources = |g: &Aig| g.inputs.iter().map(|p| p.source).collect::<BTreeSet<_>>();
@@ -404,6 +406,7 @@ pub(crate) fn reduce(
     miter: &BitNetlist,
     limits: Limits,
 ) -> Result<(BitNetlist, ProofStats), AigError> {
+    let _span = ir::trace::enter("proof.reduce", miter.module.bits.len());
     let stage = |net: &BitNetlist, normalize, limits| {
         let (graph, trace) = super::lift::construct(net, true, normalize)?;
         let proof = check_lift(net, &graph, trace.as_ref(), limits)?;

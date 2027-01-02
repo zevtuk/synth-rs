@@ -1,0 +1,112 @@
+{
+  "case": "default",
+  "cli": "0fd70b857528f6746b65bdfd60ec0bfb40cf63a58c4c4952922aa191db13ff7e",
+  "samples": {
+    "clean": {
+      "cache_bytes": 372489,
+      "hashes": {
+        "core.sv": "de915ca521e95dfd52d3dc6ba18aae0988dcca4db479cf3fcec94b23c9bff339",
+        "core_aig.sv": "f9d051593dd5da4ff2e3f11e91adbb58675d9b97ac8a3181eccfd57d5cc07240",
+        "core_bits.sv": "e85251e2ba48d9e9d5942321223db0c569eb2aeb7d5846dd9c40a58899e0fd3e",
+        "core_mapped.sv": "bd458ccc3e7b4af417b0f3fee98d6a57789c629cde6559494cb79bb7dca5eba8",
+        "stdout": "817fec90a01933987673a340ec382add119a584e64eeac6645f7793245142ba4"
+      },
+      "involuntary_switches": 247,
+      "minor_faults": 277089,
+      "queries": 26997,
+      "rss_kib": 741152,
+      "select_ns": 15467797094,
+      "state": null,
+      "system_s": 0.53184,
+      "top": "79f8237f0927ce28bc7fde83004c5eca041426c516a62a4f8de8a018d65465e5",
+      "user_s": 47.389779,
+      "voluntary_switches": 16,
+      "wall_ns": 47962760347
+    },
+    "clean_edit": {
+      "cache_bytes": 744969,
+      "hashes": {
+        "core.sv": "0c59f2b3af623829e6a0c2b6d6f6cea9f04d535a8a58a5948ea92445c157af97",
+        "core_aig.sv": "d44c306f215c1dbdaee15c5818bc5fd62f9f2ea88c6cd36fd0962b91c3e209fc",
+        "core_bits.sv": "f73475c0ddb22df21da5edaaccb02e838e8b242ae763496c30f330a54c157a6e",
+        "core_mapped.sv": "640eb1a54c743bfc0db9b5b8ab0b7892f77a6e4cf42cfdb6c69ae25d3e0475af",
+        "stdout": "4c1aa531d1b7031e4331682937e4ab66b70ac461a487842bbec145966fae55df"
+      },
+      "involuntary_switches": 210,
+      "minor_faults": 275632,
+      "queries": 27002,
+      "rss_kib": 741432,
+      "select_ns": 15740409633,
+      "state": null,
+      "system_s": 0.515867,
+      "top": "3e671d5984bf6a58e1fa853ff6bb2fa67f2b73dae9e999ade2c0f8b1801c55ff",
+      "user_s": 47.935643999999996,
+      "voluntary_switches": 13,
+      "wall_ns": 48502457543
+    },
+    "cold": {
+      "cache_bytes": 372489,
+      "hashes": {
+        "core.sv": "de915ca521e95dfd52d3dc6ba18aae0988dcca4db479cf3fcec94b23c9bff339",
+        "core_aig.sv": "f9d051593dd5da4ff2e3f11e91adbb58675d9b97ac8a3181eccfd57d5cc07240",
+        "core_bits.sv": "e85251e2ba48d9e9d5942321223db0c569eb2aeb7d5846dd9c40a58899e0fd3e",
+        "core_mapped.sv": "bd458ccc3e7b4af417b0f3fee98d6a57789c629cde6559494cb79bb7dca5eba8",
+        "stdout": "817fec90a01933987673a340ec382add119a584e64eeac6645f7793245142ba4"
+      },
+      "involuntary_switches": 182,
+      "minor_faults": 263600,
+      "queries": 26997,
+      "rss_kib": 737848,
+      "select_ns": 15690732981,
+      "state": "miss",
+      "system_s": 0.5919449999999999,
+      "top": "79f8237f0927ce28bc7fde83004c5eca041426c516a62a4f8de8a018d65465e5",
+      "user_s": 47.49963,
+      "voluntary_switches": 17,
+      "wall_ns": 48142667165
+    },
+    "edit": {
+      "cache_bytes": 744969,
+      "hashes": {
+        "core.sv": "0c59f2b3af623829e6a0c2b6d6f6cea9f04d535a8a58a5948ea92445c157af97",
+        "core_aig.sv": "d44c306f215c1dbdaee15c5818bc5fd62f9f2ea88c6cd36fd0962b91c3e209fc",
+        "core_bits.sv": "f73475c0ddb22df21da5edaaccb02e838e8b242ae763496c30f330a54c157a6e",
+        "core_mapped.sv": "640eb1a54c743bfc0db9b5b8ab0b7892f77a6e4cf42cfdb6c69ae25d3e0475af",
+        "stdout": "4c1aa531d1b7031e4331682937e4ab66b70ac461a487842bbec145966fae55df"
+      },
+      "involuntary_switches": 222,
+      "minor_faults": 274555,
+      "queries": 27002,
+      "rss_kib": 741740,
+      "select_ns": 15687875535,
+      "state": "miss",
+      "system_s": 0.551889,
+      "top": "3e671d5984bf6a58e1fa853ff6bb2fa67f2b73dae9e999ade2c0f8b1801c55ff",
+      "user_s": 47.742428,
+      "voluntary_switches": 20,
+      "wall_ns": 48331055397
+    },
+    "warm": {
+      "cache_bytes": 372489,
+      "hashes": {
+        "core.sv": "de915ca521e95dfd52d3dc6ba18aae0988dcca4db479cf3fcec94b23c9bff339",
+        "core_aig.sv": "f9d051593dd5da4ff2e3f11e91adbb58675d9b97ac8a3181eccfd57d5cc07240",
+        "core_bits.sv": "e85251e2ba48d9e9d5942321223db0c569eb2aeb7d5846dd9c40a58899e0fd3e",
+        "core_mapped.sv": "bd458ccc3e7b4af417b0f3fee98d6a57789c629cde6559494cb79bb7dca5eba8",
+        "stdout": "817fec90a01933987673a340ec382add119a584e64eeac6645f7793245142ba4"
+      },
+      "involuntary_switches": 155,
+      "minor_faults": 277916,
+      "queries": 26997,
+      "rss_kib": 741188,
+      "select_ns": 36178300,
+      "state": "hit",
+      "system_s": 0.5837629999999999,
+      "top": "79f8237f0927ce28bc7fde83004c5eca041426c516a62a4f8de8a018d65465e5",
+      "user_s": 31.995048,
+      "voluntary_switches": 22,
+      "wall_ns": 32617855684
+    }
+  },
+  "script": "read_liberty sg13g2.lib; read_verilog prim_cipher_pkg.sv; read_verilog prim_util_pkg.sv; read_verilog prim_mubi_pkg.sv; read_verilog prim_secded_pkg.sv; read_verilog ibex_pkg.sv; read_verilog ibex_cheriot_pkg.sv; read_verilog ibex_cheriot_ex.sv; read_verilog ibex_alu.sv; read_verilog ibex_branch_predict.sv; read_verilog ibex_compressed_decoder.sv; read_verilog ibex_controller.sv; read_verilog ibex_cs_registers.sv; read_verilog ibex_csr.sv; read_verilog ibex_counter.sv; read_verilog ibex_decoder.sv; read_verilog ibex_ex_block.sv; read_verilog ibex_fetch_fifo.sv; read_verilog ibex_id_stage.sv; read_verilog ibex_if_stage.sv; read_verilog ibex_load_store_unit.sv; read_verilog ibex_multdiv_fast.sv; read_verilog ibex_multdiv_slow.sv; read_verilog ibex_prefetch_buffer.sv; read_verilog ibex_pmp.sv; read_verilog ibex_wb_stage.sv; read_verilog ibex_dummy_instr.sv; read_verilog ibex_core.sv; read_verilog prim_lfsr.sv; read_verilog ibex_icache.sv; read_verilog prim_buf.sv; read_verilog prim_secded_inv_28_22_enc.sv; read_verilog prim_secded_inv_28_22_dec.sv; read_verilog prim_secded_inv_39_32_enc.sv; read_verilog prim_secded_inv_39_32_dec.sv; read_verilog prim_secded_inv_64_57_enc.sv; read_verilog prim_secded_inv_64_57_dec.sv; read_verilog prim_ram_1p_pkg.sv; read_verilog prim_ram_1p.sv; read_verilog prim_clock_gating.sv; read_verilog ibex_register_file_ff.sv; read_verilog ibex_top.sv; synth -frontend slang -D SYNTHESIS -I . -top ibex_top -case-reset rst_ni low; stat; write_verilog core.sv; bitblast; stat; write_verilog core_bits.sv; aig; stat; write_verilog core_aig.sv; equiv; techmap 2 -storage storage.cells; stat; write_verilog core_mapped.sv; equiv"
+}

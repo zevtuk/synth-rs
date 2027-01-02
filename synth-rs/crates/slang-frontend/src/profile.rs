@@ -147,12 +147,12 @@ pub(super) fn guarded_sources(
     let mut skipped = None;
     let mut clean = Vec::with_capacity(sources.len());
     for (i, &(path, src)) in sources.iter().enumerate() {
-        let check = |ranges: &[std::ops::Range<usize>]| guards(path, src, options.settled, ranges);
+        let check = |ranges| guards(path, src, options.settled, ranges);
         let masked = match &skipped {
-            None => match check(&[]) {
+            None => match check(&slang_sys::SourceRanges::default()) {
                 Ok(text) => text,
                 Err(error) => {
-                    let ranges = slang_sys::inactive_ranges(sources, options).map_err(|_| error)?;
+                    let ranges = slang_sys::source_ranges(sources, options).map_err(|_| error)?;
                     let text = check(&ranges[i])?;
                     skipped = Some(ranges);
                     text
@@ -165,17 +165,92 @@ pub(super) fn guarded_sources(
     Ok(clean)
 }
 
-// The admitted guard may hide only a literal diagnostic, never a driver,
-// declaration, macro, or expression with side effects. Keep byte offsets.
+// Admit only complete, independently parsed diagnostics. No text from
+// macro definitions, partial statements or uncovered tokens can disappear.
+fn assertion_guard(
+    src: &str,
+    start: usize,
+    ranges: &slang_sys::SourceRanges,
+) -> Option<(usize, String)> {
+    let mut end = start;
+    let mut wrapper = false;
+    let mut finished = false;
+    let mut body = String::new();
+    let mut covered = start;
+    let mut count = 0;
+    let mut inactive = false;
+    for line in src[start..].split_inclusive('\n') {
+        let pos = end;
+        end += line.len();
+        let text = line.trim();
+        if text == "// pragma translate_on" {
+            return ((count > 0 || inactive) && covered <= pos && !wrapper).then_some((pos, body));
+        }
+        if text.contains("translate_")
+            || text.contains("full_case")
+            || text.contains("parallel_case")
+            || line.contains("/*")
+            || line.contains("*/")
+            || line.contains('\\')
+        {
+            return None;
+        }
+        if text == "`ifndef VERILATOR" && !wrapper && count == 0 && !finished {
+            wrapper = true;
+        } else if text == "`endif" && wrapper && covered <= pos {
+            finished = true;
+            wrapper = false;
+        } else if line.contains('`') || finished && !text.is_empty() {
+            return None;
+        } else if wrapper
+            && ranges
+                .skipped
+                .get(ranges.skipped.partition_point(|r| r.end <= pos))
+                .is_some_and(|r| r.start <= pos && end <= r.end)
+        {
+            inactive = true;
+        } else if !text.is_empty() && !text.starts_with("//") {
+            let first = pos + line.len() - line.trim_start().len();
+            if covered <= first {
+                let next = ranges.diagnostics.partition_point(|(r, _)| r.start < first);
+                let (range, statement) = ranges.diagnostics.get(next)?;
+                if range.start != first {
+                    return None;
+                }
+                covered = range.end;
+                count += 1;
+                // Preserve control flow when the guard is the body of an if.
+                if *statement {
+                    body.push(';');
+                }
+            }
+            if covered < end && !src[covered..end].trim().is_empty() {
+                return None;
+            }
+        }
+        let written = body.len() - (pos - start);
+        body.extend(
+            line.bytes()
+                .skip(written)
+                .map(|b| if b == b'\n' { '\n' } else { ' ' }),
+        );
+    }
+    None
+}
+
+// Keep byte offsets. The older display-only guards stay independent of the
+// ordinary two-state assertion profile.
 fn guards(
     path: &str,
     src: &str,
     settled: bool,
-    skipped: &[std::ops::Range<usize>],
+    ranges: &slang_sys::SourceRanges,
 ) -> Result<String> {
+    let skipped = &ranges.skipped;
     let mut masked = String::with_capacity(src.len());
+    let mut lines = src.split_inclusive('\n').enumerate();
     let mut close = None;
-    for (i, line) in src.split_inclusive('\n').enumerate() {
+    while let Some((i, line)) = lines.next() {
         let start = masked.len();
         let index = skipped.partition_point(|r| r.end <= start);
         if skipped
@@ -205,6 +280,20 @@ fn guards(
             }
             "// synopsys translate_off" if settled && close.is_none() => {
                 close = Some("// synopsys translate_on")
+            }
+            "// pragma translate_off" if !settled && close.is_none() => {
+                let (end, body) =
+                    assertion_guard(src, start + line.len(), ranges).ok_or_else(error)?;
+                masked.push_str(line);
+                masked.push_str(&body);
+                for (_, next) in lines.by_ref() {
+                    if next.trim() == "// pragma translate_on" {
+                        debug_assert_eq!(masked.len(), end);
+                        masked.push_str(next);
+                        break;
+                    }
+                }
+                continue;
             }
             "// pragma translate_off" if settled && close.is_none() => {
                 close = Some("// pragma translate_on")

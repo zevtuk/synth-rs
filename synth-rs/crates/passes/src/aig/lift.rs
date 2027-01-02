@@ -20,6 +20,7 @@ pub(super) fn construct(
     capture: bool,
     reduce: bool,
 ) -> Result<(Aig, Option<Trace>), AigError> {
+    let _span = ir::trace::enter("aig.build", net.module.bits.len());
     let m = &net.module;
     let mut g = AigBuilder::new(&m.name);
     let clocks = net.clock_only_inputs();

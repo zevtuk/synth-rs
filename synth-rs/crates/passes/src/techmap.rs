@@ -1,4 +1,6 @@
 //! Exact local matching and verified technology mapping (IR_SPEC §7.4).
+mod cache;
+pub use cache::CoverCache;
 mod cover;
 mod load;
 mod materialize;

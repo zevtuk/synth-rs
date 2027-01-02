@@ -243,6 +243,58 @@ with SG13G2 timing libraries. Use `python3 -B benchmarks/r65/run.py`.
 Both configurations violate the exploratory 20 ns constraints. The
 unbuffered clock gate exceeds its load and transition limits.
 
+[R66](benchmarks/r66/README.md) measures wall time through verified export
+and separates proof work, mapping and external qualification. Use
+`synth-rs --trace -p '...'` for nested spans and worker dependencies.
+The existing `--profile` format remains available for individual SAT queries.
+
+[R67](benchmarks/r67/README.md) ranks structural setup and hold risks.
+Run `report_paths 20` after `synth`, `bitblast` or `aig` before mapping.
+Use `report_paths 20 -depth` for the depth-only comparison. The estimates
+are advisory and leave synthesis decisions unchanged.
+
+[R69](benchmarks/r69/README.md) reuses identical local proof constructions
+during large AIG lifts. The default prepares them serially. Use
+`synth-rs --proof-jobs 4 --memory-mib 64 -p '...'` for bounded parallel
+preparation. SAT solving and proof budgets stay ordered.
+
+[R70](benchmarks/r70/README.md) builds and verifies SG13G2 buffer trees for
+the Ibex gated clock and one high-fanout data net. Run
+`python3 -B benchmarks/r70/qualify_trees.py` on the R64 exports with
+OpenSTA 3.2.0. The 20 ns timing target remains open.
+
+[R72](benchmarks/r72/README.md) measured GPU cut evaluation on both Ibex
+configurations. CPU execution remains faster across the tested batch sizes.
+The CUDA probe is separate from the compiler and requires no build changes.
+
+[R74](benchmarks/r74/README.md) adds optional reuse for explicit `techmap`
+commands. Put `--cover-cache DIR` before `-p` to save gate choices in a
+trusted local directory. Each run still checks equivalence. Use the
+[batch runner](benchmarks/r74/batch.py) for independent builds with a
+shared memory budget.
+
+[R75](benchmarks/r75/matrix.md) compares both frontends on 28 external
+configurations across seven projects. The [replay guide](benchmarks/r75/README.md)
+covers source pins, first blockers, simulation and proof outcomes.
+
+[R76](benchmarks/r76/README.md) supports child outputs connected to fixed
+unpacked array elements and bounded runtime reads of structural banks.
+The Yosys `mem_port` case now passes on both frontend paths.
+
+[R77](benchmarks/r77/README.md) supports simultaneous packed procedural
+writes with bounded dynamic selectors. Both frontends pass the upstream
+Yosys assertions for `lhs_concat_dynamic`. Icarus disagrees on the original
+source when a destination also changes an index.
+
+[R78](benchmarks/r78/README.md) qualifies two AXI package functions via
+slang. Checked diagnostic guards preserve control flow and add no proof
+assumptions. Guarded user calls and macro actions remain unsupported.
+
+[R79](benchmarks/r79/README.md) follows both Ibex assemblies through
+placement, clock-tree synthesis and detailed signal routing. The
+[correlation tables](benchmarks/r79/table.md) compare early endpoint
+rankings against OpenSTA and include unresolved timing failures.
+
 The [sv2-1.0 release checks](benchmarks/r26/README.md) cover
 static interfaces, structural wiring, bounded memories, explicit clock
 events and two-state masks. See the [compatibility table](benchmarks/r26/compatibility.md)
@@ -334,10 +386,14 @@ limits, proof assumptions and Icarus results.
 When automatic selection tries multiple carry architectures, it can evaluate
 up to four concurrently. The default uses available parallelism. Use
 `synth_auto -jobs 1` to limit memory or when running many designs at once.
-A positive `-jobs N` bounds the number of concurrent candidates. Reset
-lowering runs serially. Reports, proofs and tie-breaking retain candidate
-order. With `--profile`, worker durations can overlap within a command.
-See the [P5 runtime and memory measurements](benchmarks/RUNTIME.md).
+A positive `-jobs N` bounds concurrent candidates. The optional positive
+`-memory-mib N` sets a scheduling allowance for estimated candidate memory.
+For example, `synth_auto -adder auto -jobs 4 -memory-mib 256` admits at
+most four trials at once. It always permits one serial trial. Actual RSS
+may exceed the estimate. Reset lowering and nested work run serially.
+Reports, proofs and tie-breaking retain candidate order. With `--profile`,
+worker durations can overlap within a command. See the [R68 budget and
+measurements](benchmarks/r68/README.md) and [P5 study](benchmarks/RUNTIME.md).
 
 Use `synth_auto` after loading RTL and a Liberty library. This command
 runs the direct frontend and leaves the selected mapped design active.
@@ -469,12 +525,15 @@ vvp -N build/controls.vvp
   total area and replaces the active bit, AIG and mapped designs together.
   Untimed `synth_auto` includes this search for the default and area
   objectives, subject to any depth cap.
-- `techmap [k] -sdc FILE [-max-area A] [-recover-area]` rematches critical
+- `techmap [k] -sdc FILE [-max-area A] [-recover-area] [-jobs N] [-memory-mib N]` rematches critical
   cuts to maximize worst setup slack. It first tries [load repair](crates/passes/README.md#timing-driven-rematching)
   for overloaded drivers. Add `-recover-area` to trade spare
   slack for smaller cells. Each passing endpoint must keep meeting its
   deadline. A failing endpoint cannot lose further slack during recovery.
   The optional area cap applies to this command.
+  [R71](benchmarks/r71/README.md) adds optional parallel trial scoring.
+  Use `-jobs 4 -memory-mib 512` to bound concurrent work. The default is one
+  worker. Memory is a reservation estimate. Search budgets stay fixed.
   Complete timing coverage is required. A negative slack result is
   available for inspection with `report_timing`. Use `synth_auto -sdc`
   when publishing a violating mapping must fail.

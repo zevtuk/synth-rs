@@ -130,17 +130,17 @@ def invoke(folder, stage, cmd, seconds, row=None):
     return text
 
 
-def evaluate(folder, row, inputs, outputs, count, slang=False):
-    invoke(folder, "measure", ["yosys", "-p", MEASURE], 30)
+def evaluate(folder, row, inputs, outputs, count, slang=False, *, invoke_stage=invoke):
+    invoke_stage(folder, "measure", ["yosys", "-p", MEASURE], 30)
     stats = json.loads((folder / "stats.json").read_text())["modules"]["\\dut"]
     if (stats["num_port_bits"] != inputs + outputs or stats["sequential_area"] != 0
             or not math.isfinite(stats["area"]) or stats["area"] <= 0
             or any(not re.fullmatch(r"\w+_X\d+", cell) for cell in stats["num_cells_by_type"])):
         raise Failure("invalid_mapping")
     row.update(area=stats["area"], cells=stats["num_cells"])
-    invoke(folder, "compile", ["iverilog", "-g2012", "-s", "tb", "-o", "sim",
-                               "gold.sv", "mapped.v", "../models.v", "tb.sv"], 30)
-    sim = invoke(folder, "simulation", ["vvp", "-N", "sim"], 30)
+    invoke_stage(folder, "compile", ["iverilog", "-g2012", "-s", "tb", "-o", "sim",
+                                     "gold.sv", "mapped.v", "../models.v", "tb.sv"], 30)
+    sim = invoke_stage(folder, "simulation", ["vvp", "-N", "sim"], 30)
     if f"PASS {count}" not in sim.splitlines():
         raise Failure("incomplete_simulation")
     row["vectors"] = count
@@ -154,12 +154,12 @@ def evaluate(folder, row, inputs, outputs, count, slang=False):
         if slang:
             reader += ["-m", "slang"]
             miter = miter.replace("read_verilog -sv rtl.sv", "read_slang --top dut rtl.sv")
-        invoke(folder, "miter", [*reader, "-p", miter], 30)
+        invoke_stage(folder, "miter", [*reader, "-p", miter], 30)
         with (folder / "proof.aig").open("rb") as f:
             header = f.readline().split()
         if header[0] != b"aig" or list(map(int, header[2:5])) != [inputs, 0, 1]:
             raise Failure("invalid_miter")
-        proof = invoke(folder, "cec", ["yosys-abc", "-c", "read_aiger proof.aig; &get; &cec -m"], 15)
+        proof = invoke_stage(folder, "cec", ["yosys-abc", "-c", "read_aiger proof.aig; &get; &cec -m"], 15)
         if "not equivalent" in proof.lower():
             raise Failure("cec_mismatch")
         if not re.search(r"^Networks are equivalent\.", proof, re.M):

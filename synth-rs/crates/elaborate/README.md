@@ -26,7 +26,8 @@ sizing and loop stepping with direct elaboration. It preserves hierarchy,
 qualifies generated declarations with iteration paths and keeps procedural
 updates in execution order. It preserves unpacked array indices and bounds
 until memory or split-wire lowering. Indices must satisfy the R2 bounds
-checks. Packed dynamic writes remain unsupported. The same 32-level
+checks. R77 accepts bounded procedural packed writes, including nested
+concatenations. Continuous targets still require static packed offsets. The same 32-level
 hierarchy limit and 16,384 expansion budget cover the selected design.
 
 ### R0 comparison

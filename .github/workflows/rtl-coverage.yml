@@ -15,7 +15,7 @@ jobs:
         working-directory: synth-rs
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y iverilog verilator ninja-build yosys opensta
+      - run: sudo apt-get update && sudo apt-get install -y iverilog verilator ninja-build yosys opensta time
       - if: matrix.frontend == 'slang'
         run: JOBS=2 crates/slang-sys/build-slang.sh
       - if: matrix.frontend == 'native'
@@ -39,8 +39,36 @@ jobs:
       - if: matrix.frontend == 'slang'
         run: python3 -B benchmarks/r31/run.py --top-config default --top-config icache
       - run: python3 -B benchmarks/r64/check.py --frontend ${{ matrix.frontend }}
+      - run: python3 -B benchmarks/r66/test_spans.py
+      - run: |
+          python3 -B benchmarks/r69/check.py
+          python3 -B benchmarks/r69/report.py benchmarks/r69 | diff -u benchmarks/r69/reference.json -
+      - run: |
+          python3 -B benchmarks/r68/check.py
+          python3 -B benchmarks/r68/report.py benchmarks/r68 | diff -u benchmarks/r68/reference.json -
+      - run: |
+          python3 -B benchmarks/r67/test_paths.py ${{ matrix.frontend == 'slang' && '--slang' || '' }}
+          python3 -B benchmarks/r67/score.py benchmarks/r67 | diff -u benchmarks/r67/reference.json -
       - if: matrix.frontend == 'slang'
         run: |
           python3 -B benchmarks/r64/qualify.py --out build/r64
           python3 -B benchmarks/r65/test_timing.py
           python3 -B benchmarks/r65/run.py
+      - run: python3 -B benchmarks/r70/test_repair.py
+      - run: |
+          python3 -B benchmarks/r71/check.py
+          python3 -B benchmarks/r71/report.py benchmarks/r71/results.json | diff -u benchmarks/r71/table.md -
+      - run: python3 -B benchmarks/r72/check.py
+      - run: |
+          python3 -B benchmarks/r74/check.py ${{ matrix.frontend == 'slang' && '--slang' || '' }}
+          python3 -B benchmarks/r74/report.py benchmarks/r74 | diff -u benchmarks/r74/reference.json -
+      - run: |
+          python3 -B benchmarks/r75/test_matrix.py
+          python3 -B benchmarks/r75/report.py | diff -u benchmarks/r75/matrix.md -
+          python3 -B benchmarks/r75/run.py build/r75-ci --check --skip-stress ${{ matrix.frontend == 'native' && '--native' || '' }}
+      - run: python3 -B benchmarks/r76/run.py build/r76-ci --check ${{ matrix.frontend == 'slang' && '--slang' || '' }}
+      - run: python3 -B benchmarks/r77/run.py build/r77-ci --check ${{ matrix.frontend == 'slang' && '--slang' || '' }}
+      - if: matrix.frontend == 'native'
+        run: |
+          python3 -B benchmarks/r79/test_correlation.py
+          python3 -B benchmarks/r79/report.py | diff -u benchmarks/r79/table.md -

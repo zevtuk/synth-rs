@@ -2,6 +2,9 @@
 
 An educational SystemVerilog-to-ASIC synthesis compiler in Rust.
 
+[Next milestones and measurement plan](docs/synth-rs/PLAN.md) ·
+[SystemVerilog and ASIC feature register](docs/synth-rs/FEATURES.json)
+
 [M9 handoff and verification evidence](docs/synth-rs/M9.md) includes
 two replayable RTL-to-mapped logic checks. The examples use synthetic
 cells. [Production and signoff work](docs/synth-rs/m9/production-gaps.md)

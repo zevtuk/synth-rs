@@ -87,17 +87,21 @@ def baseline(work, sources):
         print("BLOCKED", top, location, diagnostic, "fixture", reduced, flush=True)
 
 
+def logic_command(sources, config, top, library):
+    return (f"read_liberty {library}.lib; " + script(top, sources) + config.options()
+            + (" -case-reset rst_ni low" if config.case_reset else "")
+            + "; stat; write_verilog core.sv"
+            "; bitblast; stat; write_verilog core_bits.sv"
+            "; aig; stat; write_verilog core_aig.sv; equiv"
+            "; techmap 2" + (" -storage storage.cells" if top == "ibex_top" else "")
+            + "; stat; write_verilog core_mapped.sv; equiv")
+
+
 def qualify_logic(work, sources, config, *, top="ibex_core", ports=61, outputs=None, prefix="",
                   library="extended", storage_target=None):
     if outputs is None:
         outputs = 467 + config.ecc_bits
-    cmd = (f"read_liberty {library}.lib; " + script(top, sources) + config.options()
-           + (" -case-reset rst_ni low" if config.case_reset else "")
-           + "; stat; write_verilog core.sv"
-           "; bitblast; stat; write_verilog core_bits.sv"
-           "; aig; stat; write_verilog core_aig.sv; equiv"
-           "; techmap 2" + (" -storage storage.cells" if top == "ibex_top" else "")
-           + "; stat; write_verilog core_mapped.sv; equiv")
+    cmd = logic_command(sources, config, top, library)
     log = run(work, CLI, "-p", cmd)
     if prefix and "storage: 1 transparent latches, 1 integrated clock gates." not in log:
         raise ValueError("missing integrated clock gate")

@@ -1,6 +1,7 @@
 //! Bind each AIG state boundary to one library FF and restore the bit interface.
 use super::{
-    cover::{candidates, error, select},
+    cache,
+    cover::{candidates, error},
     materialize::allocate,
     verify, CombinationalCover,
 };
@@ -68,7 +69,7 @@ impl TechMapPass {
         lib: &TechLibrary,
         limits: Limits,
     ) -> Result<(MappedNetlist, TechMapStats), IrError> {
-        self.map(bits, g, lib, limits, None)
+        self.map(bits, g, lib, limits, None, None)
     }
 
     /// Start from the area cover and re-match critical cuts under fixed SDC.
@@ -81,7 +82,20 @@ impl TechMapPass {
         sdc: &techlib::TimingConstraints,
         goal: super::TimingGoal,
     ) -> Result<(MappedNetlist, TechMapStats), IrError> {
-        self.map(bits, g, lib, limits, Some((sdc, goal)))
+        self.map(bits, g, lib, limits, Some((sdc, goal)), None)
+    }
+
+    /// Reuse a verified selection hint, rebuilding and proving the cover afresh.
+    pub fn run_cached(
+        &self,
+        bits: &BitNetlist,
+        g: &Aig,
+        lib: &TechLibrary,
+        limits: Limits,
+        goal: Option<(&techlib::TimingConstraints, super::TimingGoal)>,
+        cache: &cache::CoverCache,
+    ) -> Result<(MappedNetlist, TechMapStats), IrError> {
+        self.map(bits, g, lib, limits, goal, Some(cache))
     }
 
     fn map(
@@ -91,9 +105,12 @@ impl TechMapPass {
         lib: &TechLibrary,
         limits: Limits,
         goal: Option<(&techlib::TimingConstraints, super::TimingGoal)>,
+        cache: Option<&cache::CoverCache>,
     ) -> Result<(MappedNetlist, TechMapStats), IrError> {
         bits.validate()?;
+        let cuts = ir::trace::enter("cover.candidates", g.node_count());
         let (choices, cost) = candidates(g, lib, self.k)?;
+        drop(cuts);
         check_interface(bits, g)?;
         // Only the requested enable phase changes. Cut functions are unchanged.
         let mut physical = g.clone();
@@ -103,18 +120,25 @@ impl TechMapPass {
             ff.en = pin;
             models.insert(ff.id, cell);
         }
-        let (gates, pruned) = select(&physical, &choices, &cost, self.k)?;
+        let select_span = ir::trace::enter("cover.select", physical.node_count());
+        let entry = cache.map(|c| c.entry(&physical, lib, self.k, limits, goal));
+        let ((gates, pruned), pending) =
+            cache::select(entry.as_ref(), &physical, &choices, &cost, self.k)?;
+        drop(select_span);
+        let recovery = ir::trace::enter("cover.recover", gates.len());
         let alternative = if goal.is_none() && pruned && !models.is_empty() {
             super::recovery::recover(&physical, &choices, &cost, &gates)
         } else {
             None
         };
+        drop(recovery);
         let cover = super::materialize::build(&physical, lib, gates, pruned, limits)?;
         let (pruned, mut cover_proof) = (cover.pruned, cover.proof_stats);
         let slice = goal.map(|_| cover.slice.clone());
         let mut net = assemble(bits, &physical, &models, cover)?;
         let mut timing = None;
         if let (Some((sdc, goal)), Some(mut slice)) = (goal, slice) {
+            let _timing = ir::trace::enter("timing.refine", net.module.instances.len());
             let search = super::timing::refine(&mut net, lib, sdc, self.k, goal)?;
             if search.changes > 0 {
                 // Assembly preserves combinational wire IDs and appends FFs.
@@ -194,6 +218,12 @@ impl TechMapPass {
             proof: ProofStatus::Equivalent,
             proof_stats,
         };
+        if let Some(pending) = pending.filter(|_| {
+            goal.and_then(|(_, g)| g.max_area)
+                .is_none_or(|cap| stats.area <= cap)
+        }) {
+            pending.publish();
+        }
         Ok((net, stats))
     }
 }

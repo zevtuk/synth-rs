@@ -424,12 +424,50 @@ fn spare_output_has_no_path_but_a_zero_load_port_still_needs_timing() {
 }
 
 #[test]
-fn incremental_screening_defers_clock_launch_and_feedback_to_full_sta() {
+fn incremental_screening_requires_complete_constraints() {
     let n = design();
     let lib = lib();
     let c = parse_sdc("test", SDC, &n).unwrap();
     let report = analyze_timing(&n, &lib, &c).unwrap();
     assert!(techlib::sta::LocalTrials::new(&report, &n, &lib).is_none());
+}
+
+#[test]
+fn incremental_feedback_stops_at_capture_and_defers_changed_launch_loads() {
+    let mut n = design();
+    let constraints =
+        format!("{SDC}\nset_output_delay -clock core 0 tap\nset_output_delay -clock core 0 alias");
+    let c = parse_sdc("test", &constraints, &n).unwrap();
+    let lib = lib();
+    let base = analyze_timing(&n, &lib, &c).unwrap();
+    let index = techlib::sta::LocalTrials::new(&base, &n, &lib).unwrap();
+    let mut trial = n.clone();
+    let root = &mut trial.module.instances[1];
+    root.cell = "BUF".into();
+    root.pins.insert("A".into(), BitId(3));
+    assert!(index.score(root, Some(InstanceId(4))).unwrap().is_none());
+    assert!(index.score(&n.module.instances[0], None).unwrap().is_none());
+
+    // A local change after the NAND leaves Q fixed but changes arrival
+    // at D and its aliased output. Scoring is independent of logic matching.
+    n.module.instances[2].pins.insert("B".into(), BitId(1));
+    let base = analyze_timing(&n, &lib, &c).unwrap();
+    let index = techlib::sta::LocalTrials::new(&base, &n, &lib).unwrap();
+    let mut trial = n.clone();
+    let inv = &mut trial.module.instances[1];
+    inv.cell = "BUF".into();
+    let score = index.score(inv, None).unwrap().unwrap();
+    let full = analyze_timing(&trial, &lib, &c).unwrap();
+    assert_ne!(base.endpoints, full.endpoints);
+    assert_eq!(score, (full.graph.area, full.endpoints));
+
+    let falling = LIB
+        .replace("clocked_on : \"CK\"", "clocked_on : \"!CK\"")
+        .replace("setup_rising", "setup_falling")
+        .replace("rising_edge", "falling_edge");
+    let lib = parse_liberty("falling", &falling).unwrap();
+    let base = analyze_timing(&n, &lib, &c).unwrap();
+    assert!(techlib::sta::LocalTrials::new(&base, &n, &lib).is_none());
 }
 
 #[test]
@@ -459,4 +497,29 @@ fn incremental_absorption_accounts_for_tied_pins_and_output_aliases() {
     let full = analyze_timing(&trial, &lib, &c).unwrap();
     near(full.graph.nodes[&BitId(3)].load_pf, 0.06);
     assert_eq!(predicted, (full.graph.area, full.endpoints));
+}
+
+#[test]
+fn incremental_screening_defers_changed_load_at_a_shared_setup_pin() {
+    let mut net = design();
+    // The NAND and the register's D pin share a primary input. Even
+    // though input slew is fixed, a setup table can depend on load.
+    net.module.instances[0].pins.insert("D".into(), BitId(1));
+    let nand = &mut net.module.instances[2];
+    nand.pins.insert("A".into(), BitId(1));
+    nand.pins.insert("B".into(), BitId(2));
+    let lib = lib();
+    let sdc = parse_sdc(
+        "test",
+        &format!("{SDC}\nset_output_delay -clock core 0 tap\nset_output_delay -clock core 0 alias"),
+        &net,
+    )
+    .unwrap();
+    let base = analyze_timing(&net, &lib, &sdc).unwrap();
+    let index = techlib::sta::LocalTrials::new(&base, &net, &lib).unwrap();
+    let mut swap = net.module.instances[2].clone();
+    assert!(index.score(&swap, None).unwrap().is_some());
+    swap.pins.insert("A".into(), BitId(2));
+    swap.pins.insert("B".into(), BitId(1));
+    assert!(index.score(&swap, None).unwrap().is_none());
 }

@@ -71,9 +71,66 @@ std::string_view netTag(const NetSymbol &net) {
     throw Failure{loc(net), "unsupported net"};
   }
 }
+// An unknown return literal in an automatic package helper is irrelevant
+// only if the declaration is its sole identifier occurrence across *all*
+// expanded trees. Even a folded call, import or ambiguous name blocks this.
+struct PackageReturns {
+  std::unordered_map<std::string, SourceRange> pending;
+
+  bool defer(const syntax::SyntaxNode *node, SourceRange location) {
+    using K = syntax::SyntaxKind;
+    if (node->kind != K::IntegerVectorExpression || !node->parent ||
+        node->parent->kind != K::ReturnStatement)
+      return false;
+    while (node && node->kind != K::FunctionDeclaration)
+      node = node->parent;
+    if (!node)
+      return false;
+    auto &proto = *node->as<syntax::FunctionDeclarationSyntax>().prototype;
+    auto parent = node->parent;
+    if (parent && parent->kind == K::SyntaxList)
+      parent = parent->parent;
+    if (!parent || parent->kind != K::PackageDeclaration ||
+        proto.lifetime.kind != parsing::TokenKind::AutomaticKeyword ||
+        proto.name->kind != K::IdentifierName)
+      return false;
+    pending.emplace(proto.name->getFirstToken().valueText(), location);
+    return true;
+  }
+
+  void verify(const std::vector<std::shared_ptr<syntax::SyntaxTree>> &trees) {
+    if (pending.empty())
+      return;
+    std::unordered_set<std::string> seen;
+    for (auto &tree : trees) {
+      std::vector<const syntax::SyntaxNode *> todo{&tree->root()};
+      while (!todo.empty()) {
+        auto node = todo.back();
+        todo.pop_back();
+        for (size_t i = 0; i < node->getChildCount(); ++i) {
+          if (auto child = node->childNode(i)) {
+            todo.push_back(child);
+            continue;
+          }
+          auto t = node->childToken(i);
+          if (!t || t.kind != parsing::TokenKind::Identifier)
+            continue;
+          auto it = pending.find(std::string(t.valueText()));
+          if (it != pending.end() && !seen.insert(it->first).second)
+            throw Failure{it->second, "four-state literal"};
+        }
+      }
+    }
+    for (auto &[name, location] : pending)
+      if (!seen.contains(name))
+        throw Failure{location, "four-state literal"};
+  }
+};
+
 // A folded expression can mask a four-state literal. Reject it before
 // copying constants, even if the final value happens to be two-state.
-void checkSyntax(const syntax::SyntaxTree &tree, const std::vector<SourceRange> &masks) {
+void checkSyntax(const syntax::SyntaxTree &tree, const std::vector<SourceRange> &masks,
+                 PackageReturns &returns) {
   using namespace parsing;
   std::vector<const syntax::SyntaxNode *> todo{&tree.root()};
   while (!todo.empty()) {
@@ -101,11 +158,93 @@ void checkSyntax(const syntax::SyntaxTree &tree, const std::vector<SourceRange> 
               return r.start().buffer() == token.location().buffer() &&
                      r.start().offset() <= token.location().offset() &&
                      r.end().offset() >= token.range().end().offset();
-            }))
+            }) && !returns.defer(node, token.range()))
           throw Failure{token.range(), "four-state literal"};
     }
   }
 }
+// Return only complete diagnostic statements. The Rust profile separately
+// checks guard boundaries, preprocessing directives and uncovered text.
+bool diagnostic(const syntax::SyntaxNode &root, const std::unordered_set<std::string> &callable) {
+  using K = syntax::SyntaxKind;
+  std::vector<const syntax::SyntaxNode *> todo{&root};
+  bool assertion = false;
+  while (!todo.empty()) {
+    auto node = todo.back();
+    todo.pop_back();
+    switch (node->kind) {
+    case K::ImmediateAssertStatement:
+    case K::ImmediateAssumeStatement:
+    case K::AssertPropertyStatement:
+      assertion = true;
+      break;
+    case K::IdentifierName:
+      if (callable.contains(std::string(node->getFirstToken().valueText())))
+        return false;
+      break;
+    case K::InvocationExpression:
+      if (node->as<syntax::InvocationExpressionSyntax>().left->kind != K::SystemName)
+        return false;
+      break;
+    case K::SystemName: {
+      auto name = node->getFirstToken().rawText();
+      if (name != "$error" && name != "$fatal" && name != "$stable" && name != "$time")
+        return false;
+      break;
+    }
+    case K::ExpressionStatement:
+      if (!node->parent || node->parent->kind != K::ElseClause ||
+          (node->getFirstToken().rawText() != "$error" && node->getFirstToken().rawText() != "$fatal"))
+        return false;
+      break;
+    case K::InitialBlock:
+    case K::SequentialBlockStatement:
+    case K::SyntaxList:
+    case K::SeparatedList:
+    case K::ConcurrentAssertionMember:
+    case K::NamedLabel:
+    case K::ActionBlock:
+    case K::EmptyStatement:
+    case K::ElseClause:
+    case K::ArgumentList:
+    case K::OrderedArgument:
+    case K::IntegerLiteralExpression:
+    case K::IntegerVectorExpression:
+    case K::StringLiteralExpression:
+    case K::ParenthesizedExpression:
+    case K::CastExpression:
+    case K::LogicalAndExpression:
+    case K::LogicalOrExpression:
+    case K::UnaryLogicalNotExpression:
+    case K::UnaryBitwiseNotExpression:
+    case K::EqualityExpression:
+    case K::GreaterThanExpression:
+    case K::PropertySpec:
+    case K::EventControl:
+    case K::ParenthesizedEventExpression:
+    case K::ParenthesizedSequenceExpr:
+    case K::ExpressionOrDist:
+    case K::EventControlWithExpression:
+    case K::SignalEventExpression:
+    case K::DisableIff:
+    case K::SimplePropertyExpr:
+    case K::SimpleSequenceExpr:
+    case K::ImplicationPropertyExpr:
+    case K::ParenthesizedPropertyExpr:
+      break;
+    default:
+      return false;
+    }
+    for (size_t i = 0; i < node->getChildCount(); ++i) {
+      if (auto child = node->childNode(i))
+        todo.push_back(child);
+      else if (auto t = node->childToken(i); t && t.isMissing())
+        return false;
+    }
+  }
+  return assertion;
+}
+
 struct Snapshot {
   // Valid only during compilation. Returned records own all strings.
   SourceManager *sm = nullptr;
@@ -1064,7 +1203,53 @@ struct Snapshot {
     return i;
   }
 };
+
+// The parser supplies full statement boundaries after macro expansion. Check
+// all units before accepting names, since even a bare name can call a function.
+void inspectGuards(Snapshot &out, const std::vector<std::shared_ptr<syntax::SyntaxTree>> &trees) {
+  using K = syntax::SyntaxKind;
+  std::vector<const syntax::SyntaxNode *> todo, candidates;
+  std::unordered_set<std::string> callable;
+  for (auto &tree : trees) {
+    for (auto &d : tree->diagnostics())
+      if (d.isError())
+        return;
+    todo.push_back(&tree->root());
+  }
+  while (!todo.empty()) {
+    auto node = todo.back();
+    todo.pop_back();
+    if (auto proto = node->as_if<syntax::FunctionPrototypeSyntax>())
+      callable.emplace(proto->name->getLastToken().valueText());
+    if (auto let = node->as_if<syntax::LetDeclarationSyntax>())
+      callable.emplace(let->identifier.valueText());
+    if (node->kind == K::ImmediateAssertStatement || node->kind == K::ImmediateAssumeStatement ||
+        node->kind == K::ConcurrentAssertionMember || node->kind == K::InitialBlock)
+      candidates.push_back(node);
+    for (size_t i = 0; i < node->getChildCount(); ++i)
+      if (auto child = node->childNode(i))
+        todo.push_back(child);
+  }
+  for (auto node : candidates) {
+    auto range = node->sourceRange();
+    if (!out.indices.contains(range.start().buffer().getId()) ||
+        range.start().buffer() != range.end().buffer() || !diagnostic(*node, callable))
+      continue;
+    bool member = node->kind == K::InitialBlock || node->kind == K::ConcurrentAssertionMember;
+    // Removing the sole member of a generate branch could capture its
+    // successor. Only remove direct module and interface members.
+    auto parent = node->parent;
+    if (parent && parent->kind == K::SyntaxList)
+      parent = parent->parent;
+    if (member && (!parent || (parent->kind != K::ModuleDeclaration &&
+                              parent->kind != K::InterfaceDeclaration)))
+      continue;
+    out.nodes.front().add(out.make(member ? "member" : "statement", range));
+  }
+}
+
 } // namespace
+
 extern "C" {
 struct View {
   const char *tag, *text;
@@ -1121,6 +1306,15 @@ Snapshot *compile_sv(const Project *project) noexcept {
         out->fileIndex(buf.id);
         buffers.push_back(buf);
       }
+      auto parse = [&]() {
+        std::vector<std::shared_ptr<syntax::SyntaxTree>> trees;
+        if (p.singleUnit)
+          trees.push_back(syntax::SyntaxTree::fromBuffers(buffers, sm, options));
+        else
+          for (auto &buf : buffers)
+            trees.push_back(syntax::SyntaxTree::fromBuffer(buf, sm, options));
+        return trees;
+      };
       if (p.inactiveOnly) {
         out->make("inactive", {});
         auto scan = [&](std::span<const SourceBuffer> unit) {
@@ -1160,15 +1354,16 @@ Snapshot *compile_sv(const Project *project) noexcept {
         else
           for (auto &buf : buffers)
             scan({&buf, 1});
+        // Only pay for a syntax pass on potential assertion guards.
+        if (std::any_of(buffers.begin(), buffers.end(), [&](auto buf) {
+              return sm.getSourceText(buf.id).find("// pragma translate_off") != std::string_view::npos;
+            })) {
+          inspectGuards(*out, parse());
+        }
         out->sm = nullptr;
         return out.release();
       }
-      std::vector<std::shared_ptr<syntax::SyntaxTree>> trees;
-      if (p.singleUnit)
-        trees.push_back(syntax::SyntaxTree::fromBuffers(buffers, sm, options));
-      else
-        for (auto &buf : buffers)
-          trees.push_back(syntax::SyntaxTree::fromBuffer(buf, sm, options));
+      auto trees = parse();
       for (auto &tree : trees)
         compilation.addSyntaxTree(tree);
       auto &root = compilation.getRoot();
@@ -1206,8 +1401,10 @@ Snapshot *compile_sv(const Project *project) noexcept {
             throw Failure{loc(top), "invalid top value parameter " + name};
         }
         out->instance(top, true);
+        PackageReturns returns;
         for (auto &tree : trees)
-          checkSyntax(*tree, out->masks);
+          checkSyntax(*tree, out->masks, returns);
+        returns.verify(trees);
       }
     } catch (const Failure &f) {
       out->nodes.clear();

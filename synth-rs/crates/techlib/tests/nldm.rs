@@ -160,4 +160,19 @@ fn incremental_pin_load_retimes_siblings_and_survives_a_failed_trial() {
             );
         }
     }
+
+    // Two alternatives share the load on w2. A previously unavailable
+    // sibling becomes legal once the first, smaller input is committed.
+    trial.module.instances[0].cell = "SMALL".into();
+    let accepted = analyze_timing(&trial, &lib, &sdc).unwrap();
+    let refreshed = techlib::sta::LocalTrials::new(&accepted, &trial, &lib).unwrap();
+    let mut both = trial.clone();
+    both.module.instances[2].cell = "TOO_BIG".into();
+    let next = &both.module.instances[2];
+    assert_eq!(index.score(next, None).unwrap_err().code, "E_LIB");
+    let actual = analyze_timing(&both, &lib, &sdc).unwrap();
+    assert_eq!(
+        refreshed.score(next, None).unwrap().unwrap(),
+        (actual.graph.area, actual.endpoints)
+    );
 }

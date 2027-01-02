@@ -9,6 +9,7 @@ path = "src/lib.rs"
 
 [dependencies]
 ir = { path = "../ir" }
+sha2 = "0.10.9"
 techlib = { path = "../techlib" }
 
 [dev-dependencies]

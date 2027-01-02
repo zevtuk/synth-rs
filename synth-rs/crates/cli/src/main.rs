@@ -4,6 +4,7 @@ mod auto;
 mod enables;
 mod frontend;
 mod mapped;
+mod paths;
 mod profile;
 mod sequential;
 mod storage;
@@ -22,16 +23,21 @@ synth-rs - Rust RTL synthesis tool (word, bit, AIG and standard-cell mapping)
 USAGE:
     synth-rs -h | --help
     synth-rs --version
-    synth-rs [--profile] -p \"<script>\"
+    synth-rs [--cover-cache DIR] [--proof-jobs N [--memory-mib N]] [--profile | --trace] -p \"<script>\"
 
 OPTIONS:
     -h, --help       Print this usage information
     --version        Print version information
+    --cover-cache DIR  Reuse explicit techmap selections, always rerun proofs
+    --proof-jobs N   Prepare large AIG proof cuts concurrently (default 1)
+    --memory-mib N   Estimated proof workspace allowance in MiB
+    --trace          Report nested pass and worker spans to stderr
     --profile        Report command and SAT query timings to stderr
     -p <script>      Execute semicolon-separated commands
 
 COMMANDS:
     read_verilog <file>   Append a SystemVerilog file before synthesis
+    report_paths [N|all] [-depth]  Rank advisory setup and hold paths before mapping
     synth [-frontend direct|native|slang] [-top <name> [-assume-reset <port> high|low]]
                           direct (default) uses the original Rust lowering
                           direct only: [-reduction balanced|csa31|csa63] without reset
@@ -43,7 +49,7 @@ COMMANDS:
                           -assume-domain <clock> <reset> high|low per domain (typed)
                           -assume-reset proves startup independence after reset
                           -case-reset <port> high|low enables Typed RTL case induction after asynchronous reset
-    synth_auto [-jobs N] [-top name] [-adder auto|ripple|prefix|hybrid|shared] [-objective area|depth|slack] [-sdc FILE] [-max-area A] [-max-depth N]
+    synth_auto [-jobs N] [-memory-mib N] [-top name] [-adder auto|ripple|prefix|hybrid|shared] [-objective area|depth|slack] [-sdc FILE] [-max-area A] [-max-depth N]
                           -sdc requires nonnegative setup slack for all timed paths
                           Select a proved direct reduction using the loaded library
                           and leave the best mapped design active (default area)
@@ -63,7 +69,7 @@ COMMANDS:
     sweep                 Merge SAT-proven equivalent nodes
     cuts [k]              Count AIG cuts by size (1 to 4, default 4)
     read_liberty [-comb] <file>   Load library or select combinational cells
-    techmap [k] [-storage FILE | -infer-enables | -sdc FILE [-max-area A] [-recover-area]]
+    techmap [k] [-storage FILE | -infer-enables | -sdc FILE [-max-area A] [-recover-area] [-jobs N] [-memory-mib N]]
                           Map by area or optimize setup slack with optional area recovery
     read_sdc <file>       Bind single-clock constraints after techmap
     report_timing [n]     Pre-layout setup analysis, worst n paths (default 5)
@@ -84,6 +90,7 @@ success, 1 command error, 2 usage error.";
 /// In-memory script session.
 #[derive(Default)]
 struct Design {
+    cache: Option<passes::techmap::CoverCache>,
     sources: Vec<(String, String)>,
     net: Option<ir::WordNetlist>,
     latches: Vec<rtl_lower::Latch>,
@@ -109,17 +116,59 @@ struct BitDesign {
 
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
-    let code = run(&args);
+    let code = match args.as_slice() {
+        [option, path, tail @ ..]
+            if option == "--cover-cache"
+                && !path.is_empty()
+                && !path.starts_with('-')
+                && !tail.is_empty() =>
+        {
+            run(tail, Some(path))
+        }
+        [option, ..] if option == "--cover-cache" => {
+            eprintln!("error: E_CLI: --cover-cache requires a directory and script");
+            2
+        }
+        _ => run(&args, None),
+    };
     process::exit(code);
 }
 
-fn run(args: &[String]) -> i32 {
+fn run(args: &[String], cache: Option<&str>) -> i32 {
     if args.is_empty() {
         eprintln!("error: E_CLI: no arguments given");
         eprintln!("{}", USAGE);
         return 2;
     }
 
+    if args[0] == "--proof-jobs" {
+        let positive = |i| {
+            args.get(i)
+                .and_then(|s: &String| s.parse::<std::num::NonZeroUsize>().ok())
+                .map(usize::from)
+        };
+        let Some(jobs) = positive(1) else {
+            eprintln!("error: E_CLI: --proof-jobs requires a positive integer");
+            return 2;
+        };
+        let (memory, skip) = if args.get(2).is_some_and(|s| s == "--memory-mib") {
+            let Some(mib) = positive(3) else {
+                eprintln!("error: E_CLI: --memory-mib requires a positive integer");
+                return 2;
+            };
+            (Some(mib), 4)
+        } else {
+            (None, 2)
+        };
+        if !matches!(
+            args.get(skip).map(String::as_str),
+            Some("-p" | "--trace" | "--profile")
+        ) {
+            eprintln!("error: E_CLI: expected script after --proof-jobs");
+            return 2;
+        }
+        return passes::budget::with_proof_jobs(jobs, memory, || run(&args[skip..], cache));
+    }
     match args[0].as_str() {
         "-h" | "--help" => {
             println!("{}", USAGE);
@@ -134,9 +183,14 @@ fn run(args: &[String]) -> i32 {
                 eprintln!("error: E_CLI: -p requires exactly one script argument");
                 return 2;
             }
-            execute_script(&args[1], false)
+            execute_script(&args[1], false, cache)
         }
-        "--profile" if args.len() == 3 && args[1] == "-p" => execute_script(&args[2], true),
+        "--trace" if args.len() == 3 && args[1] == "-p" => {
+            ir::trace::enable();
+            let _script = ir::trace::enter("script", args[2].len());
+            execute_script(&args[2], false, cache)
+        }
+        "--profile" if args.len() == 3 && args[1] == "-p" => execute_script(&args[2], true, cache),
         other => {
             if other.starts_with('-') {
                 eprintln!("error: E_CLI: unknown option '{}'", other);
@@ -149,8 +203,17 @@ fn run(args: &[String]) -> i32 {
     }
 }
 
-fn execute_script(script: &str, profile: bool) -> i32 {
+fn execute_script(script: &str, profile: bool, cache: Option<&str>) -> i32 {
     let mut design = Design::default();
+    if let Some(dir) = cache {
+        match passes::techmap::CoverCache::new(dir.into()) {
+            Ok(c) => design.cache = Some(c),
+            Err(e) => {
+                eprintln!("error: E_IO: --cover-cache {dir}: {e}");
+                return 1;
+            }
+        }
+    }
     let mut index = 0;
     for raw in script.split(';') {
         let line = raw.trim();
@@ -158,6 +221,10 @@ fn execute_script(script: &str, profile: bool) -> i32 {
             continue;
         }
         index += 1;
+        if let Some(cache) = &mut design.cache {
+            cache.observe("command", line.as_bytes());
+        }
+        let _command = ir::trace::enter(line.split_whitespace().next().unwrap(), index);
         let result = if profile {
             profile::command(index, line, &mut design)
         } else {
@@ -205,6 +272,7 @@ fn execute_command(line: &str, design: &mut Design) -> Result<(), String> {
     }
     match verb {
         "read_verilog" => cmd_read_verilog(&args, design),
+        "report_paths" => paths::report(&args, design),
         "read_liberty" => mapped::load(&args, design),
         "techmap" => mapped::map(&args, design),
         "read_sdc" | "report_timing" | "report_area" | "optimize_timing" => {
@@ -236,6 +304,9 @@ fn cmd_read_verilog(args: &[&str], design: &mut Design) -> Result<(), String> {
     let source = fs::read_to_string(path)
         .map_err(|err| format!("E_IO: read_verilog: cannot read '{}': {}", path, err))?;
     let bytes = source.len();
+    if let Some(cache) = &mut design.cache {
+        cache.observe("source", source.as_bytes());
+    }
     design.sources.push((path.to_string(), source));
     println!("read_verilog: loaded '{}' ({} bytes)", path, bytes);
     Ok(())
@@ -245,6 +316,7 @@ const SETTLED: &str =
     "Settled combinational values only. Binary inputs, no timing or strength equivalence.";
 
 fn cmd_synth(args: &[&str], design: &mut Design) -> Result<(), String> {
+    let _span = ir::trace::enter("synthesis", design.sources.len());
     let frontend::ResultNet {
         net,
         proof,
@@ -312,6 +384,7 @@ fn cmd_synth(args: &[&str], design: &mut Design) -> Result<(), String> {
 }
 
 fn cmd_bit(verb: &str, args: &[&str], design: &mut Design) -> Result<(), String> {
+    let _span = ir::trace::enter("bit.command", 0);
     let adder = match (verb, args) {
         (_, []) | ("bitblast", ["-adder", "ripple"]) => passes::Adder::Ripple,
         ("bitblast", ["-adder", "prefix"]) => passes::Adder::Prefix,

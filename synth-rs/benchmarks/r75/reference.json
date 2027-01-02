@@ -1,0 +1,1063 @@
+{
+  "cond_op": {
+    "lint": "pass",
+    "source": {
+      "vectors": 2,
+      "sha256": "4ea2ed1420659bf15773230715e87b4408625eaf88869b7e8bb51c42889579d6"
+    },
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "9dfb81d5d2f70b2e0e2ee401c0f96bfba4c9f829d5d93049da30334afbbf760b",
+        "simulation": {
+          "vectors": 2,
+          "sha256": "4ea2ed1420659bf15773230715e87b4408625eaf88869b7e8bb51c42889579d6"
+        }
+      },
+      "slang": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "9dfb81d5d2f70b2e0e2ee401c0f96bfba4c9f829d5d93049da30334afbbf760b",
+        "simulation": {
+          "vectors": 2,
+          "sha256": "4ea2ed1420659bf15773230715e87b4408625eaf88869b7e8bb51c42889579d6"
+        }
+      }
+    }
+  },
+  "concat_op": {
+    "lint": "pass",
+    "source": {
+      "vectors": 16,
+      "sha256": "c9e33bc2186d0ffa09e3cb6fcbe20a3a21eb8d56d88d7a6eef6570bf29959b69"
+    },
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "c60fc18c0704ac4c8ebd32e540d4904aca7e165bb2478006d4a6e742f0074b80",
+        "simulation": {
+          "vectors": 16,
+          "sha256": "c9e33bc2186d0ffa09e3cb6fcbe20a3a21eb8d56d88d7a6eef6570bf29959b69"
+        }
+      },
+      "slang": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "c60fc18c0704ac4c8ebd32e540d4904aca7e165bb2478006d4a6e742f0074b80",
+        "simulation": {
+          "vectors": 16,
+          "sha256": "c9e33bc2186d0ffa09e3cb6fcbe20a3a21eb8d56d88d7a6eef6570bf29959b69"
+        }
+      }
+    }
+  },
+  "set_member": {
+    "lint": "pass",
+    "source": {
+      "vectors": 16,
+      "sha256": "285bf0d22a6a1bc678f542104c5970b870769b4975ba61daadc069d51fb0fe17"
+    },
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "rejected",
+          "elaboration": "blocked",
+          "import": "blocked",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "tests/chapter-11/simple/11.4.13--simple_set_member-sim.sv:18:15: E_UNSUPPORTED: keyword outside the synthesis subset, found \"inside\""
+      },
+      "slang": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "0119501aaf49932ecf83d45e77afd880ee3b46f9d510ff96ee2533c74b087acb",
+        "simulation": {
+          "vectors": 16,
+          "sha256": "285bf0d22a6a1bc678f542104c5970b870769b4975ba61daadc069d51fb0fe17"
+        }
+      }
+    }
+  },
+  "unpack_stream": {
+    "lint": "pass",
+    "source": {
+      "vectors": 64,
+      "sha256": "831bf3d215cc9b05b51549b57b28ffdc073afb566a55716825c47358ff66bf61"
+    },
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "rejected",
+          "elaboration": "blocked",
+          "import": "blocked",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "tests/chapter-11/simple/11.4.14.3--simple_unpack_stream-sim.sv:18:17: E_SYNTAX: expected a primary expression, found \"<<\""
+      },
+      "slang": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "8e0c965516b7178f7bf644faa29e67a9b341fd81a56a39079e91b56277ba5970",
+        "simulation": {
+          "vectors": 64,
+          "sha256": "831bf3d215cc9b05b51549b57b28ffdc073afb566a55716825c47358ff66bf61"
+        }
+      }
+    }
+  },
+  "idx_pos_part_select": {
+    "lint": "pass",
+    "source": {
+      "vectors": 146,
+      "sha256": "9793c18ca6a82a44550d9b809c4f9d6cbc69b646c045ab05c69aac2903b8a935"
+    },
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "3e591b7cc6562b1048859c8ab812bb2fc71118b95278ee085236d1dc1d7cba52",
+        "simulation": {
+          "vectors": 146,
+          "sha256": "9793c18ca6a82a44550d9b809c4f9d6cbc69b646c045ab05c69aac2903b8a935"
+        }
+      },
+      "slang": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "3e591b7cc6562b1048859c8ab812bb2fc71118b95278ee085236d1dc1d7cba52",
+        "simulation": {
+          "vectors": 146,
+          "sha256": "9793c18ca6a82a44550d9b809c4f9d6cbc69b646c045ab05c69aac2903b8a935"
+        }
+      }
+    }
+  },
+  "signed_cast": {
+    "lint": "pass",
+    "source": {
+      "vectors": 32,
+      "sha256": "fc3b2ce389bf4a5eca4a3448583d3b8773f24fabb0ed0ff32cf04776913bce21"
+    },
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "rejected",
+          "elaboration": "blocked",
+          "import": "blocked",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "tests/simple/lesser_size_cast.sv:6:16: E_SYNTAX: expected literal base b, o, d or h, found \"2'\""
+      },
+      "slang": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "a110578fc38f7e850aa340712511a0b0064a197f1390494b6e4616f4a884a0b1",
+        "simulation": {
+          "vectors": 32,
+          "sha256": "fc3b2ce389bf4a5eca4a3448583d3b8773f24fabb0ed0ff32cf04776913bce21"
+        }
+      }
+    }
+  },
+  "test_add": {
+    "lint": "pass",
+    "source": {
+      "vectors": 256,
+      "sha256": "c36920a0132e43daa8928f8e28ff0fad8a189515482b04607a84b55ffed613e2"
+    },
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "rejected",
+          "elaboration": "blocked",
+          "import": "blocked",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "tests/simple/asgn_binop.sv:1:1: E_UNSUPPORTED: unsupported directive or macro, found \"`define\""
+      },
+      "slang": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "838e8de9b5b7519e8167aaf1d34727a2265ab7401db0dfd5769b3d45f9e40924",
+        "simulation": {
+          "vectors": 256,
+          "sha256": "c36920a0132e43daa8928f8e28ff0fad8a189515482b04607a84b55ffed613e2"
+        }
+      }
+    }
+  },
+  "test_div": {
+    "lint": "pass",
+    "source": null,
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "rejected",
+          "elaboration": "blocked",
+          "import": "blocked",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "tests/simple/asgn_binop.sv:1:1: E_UNSUPPORTED: unsupported directive or macro, found \"`define\""
+      },
+      "slang": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "rejected",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "tests/simple/asgn_binop.sv:15:1: E_UNSUPPORTED: divisor may be zero"
+      }
+    }
+  },
+  "test_shr": {
+    "lint": "pass",
+    "source": {
+      "vectors": 256,
+      "sha256": "d9ff7678b7fcac1f81412ad3d99065d95645c5706b148e6d443ee3dae66060ba"
+    },
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "rejected",
+          "elaboration": "blocked",
+          "import": "blocked",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "tests/simple/asgn_binop.sv:1:1: E_UNSUPPORTED: unsupported directive or macro, found \"`define\""
+      },
+      "slang": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "98417cf4b0a4a01f9ad1708aee8bc8256ee54733041acd2adc3bb4919c3dcc52",
+        "simulation": {
+          "vectors": 256,
+          "sha256": "d9ff7678b7fcac1f81412ad3d99065d95645c5706b148e6d443ee3dae66060ba"
+        }
+      }
+    }
+  },
+  "lhs_concat_dynamic": {
+    "lint": "pass",
+    "source": null,
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "rejected",
+          "import": "blocked",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "tests/verilog/lhs_concat_dynamic.sv:24:10: E_UNSUPPORTED: dynamic packed write"
+      },
+      "slang": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "rejected",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "tests/verilog/lhs_concat_dynamic.sv:24:10: E_UNSUPPORTED: index"
+      }
+    }
+  },
+  "MyMem": {
+    "lint": "pass",
+    "source": null,
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "rejected",
+          "elaboration": "blocked",
+          "import": "blocked",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "tests/simple/mem_arst.v:5:3: E_UNSUPPORTED: unsupported operator or attribute, found \"(*\""
+      },
+      "slang": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "rejected",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "tests/simple/mem_arst.v:25:7: E_UNSUPPORTED: for loop form"
+      }
+    }
+  },
+  "uut_arrays02": {
+    "lint": "pass",
+    "source": {
+      "vectors": 96,
+      "sha256": "2ad9aa43f594311a1017da415831025cace9dc6828e1cb9f886af030034bbced"
+    },
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "rejected",
+          "elaboration": "blocked",
+          "import": "blocked",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "tests/simple/arrays02.sv:1:21: E_UNSUPPORTED: non-ANSI ports are unsupported"
+      },
+      "slang": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "a4f035aee5ddf39a4ae36156f2b88460e19fbc9f36483a0f553b5a9b6a66ba3a",
+        "simulation": {
+          "vectors": 96,
+          "sha256": "2ad9aa43f594311a1017da415831025cace9dc6828e1cb9f886af030034bbced"
+        }
+      }
+    }
+  },
+  "pcktest3": {
+    "lint": "pass",
+    "source": {
+      "vectors": 164,
+      "sha256": "8722ce71d894a67f560834da7f7b77ddd812f1c7119f039655199ab68ff249c2"
+    },
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "rejected",
+          "elaboration": "blocked",
+          "import": "blocked",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "tests/simple/arrays03.sv:3:1: E_UNSUPPORTED: keyword outside the synthesis subset, found \"typedef\""
+      },
+      "slang": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "5d5012583b207d75fe328f4f5dc7fe4e6dbece529d968d8e81d3f69020491fe0",
+        "simulation": {
+          "vectors": 164,
+          "sha256": "8722ce71d894a67f560834da7f7b77ddd812f1c7119f039655199ab68ff249c2"
+        }
+      }
+    }
+  },
+  "mem_port": {
+    "lint": "pass",
+    "source": {
+      "vectors": 1,
+      "sha256": "7a5df5ffa0dec2228d90b8d0a0f1b0767b748b0a41314c123075b8289e4e053f"
+    },
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "rejected",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "tests/simple/memwr_port_connection.sv:10:5: E_MEMORY: continuous array write"
+      },
+      "slang": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "d32f53a37b54e7a5872b5ce8b5c3acccf80710b2e994eb993e51bf893dd88787",
+        "simulation": {
+          "vectors": 1,
+          "sha256": "7a5df5ffa0dec2228d90b8d0a0f1b0767b748b0a41314c123075b8289e4e053f"
+        }
+      }
+    }
+  },
+  "cc_stream_filter": {
+    "lint": "pass",
+    "source": {
+      "vectors": 8,
+      "sha256": "cfe884dc4ad4e2b7e8d9d79aaa2a81b9ccd52bb78397b8d9c39955157b5e3e85"
+    },
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "f9ae568667a0729badd438005097ab3aa2868693edc6d66c81c22326a3b8cc57",
+        "simulation": {
+          "vectors": 8,
+          "sha256": "cfe884dc4ad4e2b7e8d9d79aaa2a81b9ccd52bb78397b8d9c39955157b5e3e85"
+        }
+      },
+      "slang": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "f9ae568667a0729badd438005097ab3aa2868693edc6d66c81c22326a3b8cc57",
+        "simulation": {
+          "vectors": 8,
+          "sha256": "cfe884dc4ad4e2b7e8d9d79aaa2a81b9ccd52bb78397b8d9c39955157b5e3e85"
+        }
+      }
+    }
+  },
+  "cc_onehot": {
+    "lint": "pass",
+    "source": {
+      "vectors": 16,
+      "sha256": "e8909aed18940ef5475a866638794e2755c2dfa27e6cd64ae6f9f525c778dae9"
+    },
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "ef4dae97effb27957b5f9518f6396e72c64f11f1deb4102b8245deefeaf6ba8b",
+        "simulation": {
+          "vectors": 16,
+          "sha256": "e8909aed18940ef5475a866638794e2755c2dfa27e6cd64ae6f9f525c778dae9"
+        }
+      },
+      "slang": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "ef4dae97effb27957b5f9518f6396e72c64f11f1deb4102b8245deefeaf6ba8b",
+        "simulation": {
+          "vectors": 16,
+          "sha256": "e8909aed18940ef5475a866638794e2755c2dfa27e6cd64ae6f9f525c778dae9"
+        }
+      }
+    }
+  },
+  "pop16": {
+    "lint": "pass",
+    "source": {
+      "vectors": 146,
+      "sha256": "2fbf217fcb5e71042d262af5c14f631fc3f4d8d43ffb958e2fda1f0a38176771"
+    },
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "89c0d84eed86e32e4b6df048b1a74a5f430bc70cce789a18bd3604b82b9ebb37",
+        "simulation": {
+          "vectors": 146,
+          "sha256": "2fbf217fcb5e71042d262af5c14f631fc3f4d8d43ffb958e2fda1f0a38176771"
+        }
+      },
+      "slang": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "89c0d84eed86e32e4b6df048b1a74a5f430bc70cce789a18bd3604b82b9ebb37",
+        "simulation": {
+          "vectors": 146,
+          "sha256": "2fbf217fcb5e71042d262af5c14f631fc3f4d8d43ffb958e2fda1f0a38176771"
+        }
+      }
+    }
+  },
+  "cc_popcount": {
+    "lint": "pass",
+    "source": {
+      "vectors": 386,
+      "sha256": "f3120bf8b830cf900b0907377b9e32a6a358b4f44fefab09f04b14ccdf641f69"
+    },
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "8a2ba0d5f47b5fc25ac5591fe5a1fef013c7eeaff6c68a577a4b04f2b3d61df8",
+        "simulation": {
+          "vectors": 386,
+          "sha256": "f3120bf8b830cf900b0907377b9e32a6a358b4f44fefab09f04b14ccdf641f69"
+        }
+      },
+      "slang": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "8a2ba0d5f47b5fc25ac5591fe5a1fef013c7eeaff6c68a577a4b04f2b3d61df8",
+        "simulation": {
+          "vectors": 386,
+          "sha256": "f3120bf8b830cf900b0907377b9e32a6a358b4f44fefab09f04b14ccdf641f69"
+        }
+      }
+    }
+  },
+  "cc_heaviside": {
+    "lint": "pass",
+    "source": {
+      "vectors": 32,
+      "sha256": "f9e5d56e32a278132158ed289b56616b2ceab618b79b027e9e3abff441d7d4fc"
+    },
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "rejected",
+          "elaboration": "blocked",
+          "import": "blocked",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "src/cc_pkg.sv:5:1: E_UNSUPPORTED: keyword outside the synthesis subset, found \"package\""
+      },
+      "slang": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "3eb5ab42bb228006d29d00d8b972ec4fdebf039898e16ef8a65ceef53f353409",
+        "simulation": {
+          "vectors": 32,
+          "sha256": "f9e5d56e32a278132158ed289b56616b2ceab618b79b027e9e3abff441d7d4fc"
+        }
+      }
+    }
+  },
+  "prim_onehot_enc": {
+    "lint": "pass",
+    "source": {
+      "vectors": 64,
+      "sha256": "e2658154b691ae4e3c6541846b0cdff486a237843cb319ad2fb4e79a642e4c5e"
+    },
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "036e7f77d553ef75b8e123d2ef4551d6d07552ce2bc9f1ccd5741d079e20cc18",
+        "simulation": {
+          "vectors": 64,
+          "sha256": "e2658154b691ae4e3c6541846b0cdff486a237843cb319ad2fb4e79a642e4c5e"
+        }
+      },
+      "slang": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "036e7f77d553ef75b8e123d2ef4551d6d07552ce2bc9f1ccd5741d079e20cc18",
+        "simulation": {
+          "vectors": 64,
+          "sha256": "e2658154b691ae4e3c6541846b0cdff486a237843cb319ad2fb4e79a642e4c5e"
+        }
+      }
+    }
+  },
+  "prim_secded_22_16_enc": {
+    "lint": "pass",
+    "source": {
+      "vectors": 146,
+      "sha256": "a18d4bcb324cd745ee18da4e085a67b1b391cb666b1a475014d95fd8c792313d"
+    },
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "rejected",
+          "elaboration": "blocked",
+          "import": "blocked",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "hw/ip/prim/rtl/prim_secded_22_16_enc.sv:12:21: E_SYNTAX: expected procedural statement, found \":\""
+      },
+      "slang": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "51a3fbeb796ada145a529f20cce79bb407df74b345b940ce799f7f1a1bf6be42",
+        "simulation": {
+          "vectors": 146,
+          "sha256": "a18d4bcb324cd745ee18da4e085a67b1b391cb666b1a475014d95fd8c792313d"
+        }
+      }
+    }
+  },
+  "prim_secded_22_16_dec": {
+    "lint": "pass",
+    "source": {
+      "vectors": 152,
+      "sha256": "c802b5c3abef412a686617c8918438dce06cc770bc33faf6ece5162c646e1218"
+    },
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "rejected",
+          "elaboration": "blocked",
+          "import": "blocked",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "hw/ip/prim/rtl/prim_secded_22_16_dec.sv:14:21: E_SYNTAX: expected procedural statement, found \":\""
+      },
+      "slang": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "pass",
+          "simulation": "pass",
+          "proof": "pass"
+        },
+        "mapped_sha256": "11c9bcca85ddfbbe5927585b14bd208a59ceb75d2de7d5d1fa66eda72261f3a2",
+        "simulation": {
+          "vectors": 152,
+          "sha256": "c802b5c3abef412a686617c8918438dce06cc770bc33faf6ece5162c646e1218"
+        }
+      }
+    }
+  },
+  "prim_max_tree": {
+    "lint": "pass",
+    "source": null,
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "rejected",
+          "elaboration": "blocked",
+          "import": "blocked",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "hw/ip/prim/rtl/prim_max_tree.sv:17:1: E_UNSUPPORTED: unsupported directive or macro, found \"`include\""
+      },
+      "slang": {
+        "stages": {
+          "profile": "pass",
+          "parse": "pass",
+          "elaboration": "pass",
+          "import": "pass",
+          "lowering": "pass",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "unknown"
+        },
+        "diagnostic": "E_LIMIT: bitblast verification: SAT unknown: max_learned_literals exhausted"
+      }
+    }
+  },
+  "axi_remap": {
+    "lint": "pass",
+    "source": null,
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "rejected",
+          "elaboration": "blocked",
+          "import": "blocked",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "src/axi_pkg.sv:23:1: E_UNSUPPORTED: keyword outside the synthesis subset, found \"package\""
+      },
+      "slang": {
+        "stages": {
+          "profile": "rejected",
+          "parse": "blocked",
+          "elaboration": "blocked",
+          "import": "blocked",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "src/axi_pkg.sv:137:1: E_UNSUPPORTED: unsupported synthesis directive or guarded hardware"
+      }
+    }
+  },
+  "axi_response": {
+    "lint": "pass",
+    "source": null,
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "rejected",
+          "elaboration": "blocked",
+          "import": "blocked",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "src/axi_pkg.sv:23:1: E_UNSUPPORTED: keyword outside the synthesis subset, found \"package\""
+      },
+      "slang": {
+        "stages": {
+          "profile": "rejected",
+          "parse": "blocked",
+          "elaboration": "blocked",
+          "import": "blocked",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "src/axi_pkg.sv:137:1: E_UNSUPPORTED: unsupported synthesis directive or guarded hardware"
+      }
+    }
+  },
+  "axi_increment": {
+    "lint": "pass",
+    "source": null,
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "rejected",
+          "elaboration": "blocked",
+          "import": "blocked",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "src/axi_pkg.sv:23:1: E_UNSUPPORTED: keyword outside the synthesis subset, found \"package\""
+      },
+      "slang": {
+        "stages": {
+          "profile": "rejected",
+          "parse": "blocked",
+          "elaboration": "blocked",
+          "import": "blocked",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "src/axi_pkg.sv:137:1: E_UNSUPPORTED: unsupported synthesis directive or guarded hardware"
+      }
+    }
+  },
+  "picorv32": {
+    "lint": "pass",
+    "source": null,
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "rejected",
+          "elaboration": "blocked",
+          "import": "blocked",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "picorv32.v:32:1: E_UNSUPPORTED: unsupported directive or macro, found \"`ifdef\""
+      },
+      "slang": {
+        "stages": {
+          "profile": "rejected",
+          "parse": "blocked",
+          "elaboration": "blocked",
+          "import": "blocked",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "picorv32.v:331:1: E_UNSUPPORTED: unsupported synthesis directive or guarded hardware"
+      }
+    }
+  },
+  "cva6_fifo_v3": {
+    "lint": "pass",
+    "source": null,
+    "results": {
+      "native": {
+        "stages": {
+          "profile": "pass",
+          "parse": "rejected",
+          "elaboration": "blocked",
+          "import": "blocked",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "core/cva6_fifo_v3.sv:16:1: E_UNSUPPORTED: unsupported directive or macro, found \"`include\""
+      },
+      "slang": {
+        "stages": {
+          "profile": "rejected",
+          "parse": "blocked",
+          "elaboration": "blocked",
+          "import": "blocked",
+          "lowering": "blocked",
+          "mapping": "blocked",
+          "simulation": "blocked",
+          "proof": "blocked"
+        },
+        "diagnostic": "core/cva6_fifo_v3.sv:220:1: E_UNSUPPORTED: unsupported synthesis directive or guarded hardware"
+      }
+    }
+  }
+}

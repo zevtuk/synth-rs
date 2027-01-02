@@ -287,7 +287,8 @@ fn static_unpacked_wire_lanes() {
     );
     for (body, code) in [
         ("assign w[0][1]=a;assign y=w[0];", "E_UNDRIVEN"),
-        ("assign w[0]=1;assign y=w[a];", "E_UNSUPPORTED"),
+        // A bounded read now checks every selectable lane for a driver.
+        ("assign w[0]=1;assign y=w[a];", "E_UNDRIVEN"),
         (
             "assign w[1]=1;assign w[1]=0;assign y=w[1];",
             "E_MULTIDRIVER",

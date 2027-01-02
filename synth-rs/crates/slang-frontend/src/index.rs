@@ -236,6 +236,29 @@ impl Import {
         }
     }
 
+    pub(super) fn destinations(&mut self, n: &Node, out: &mut Vec<Destination>) -> Result<()> {
+        let a = &n.children;
+        if n.tag == "concat" {
+            for child in a {
+                self.destinations(child, out)?;
+            }
+            return Ok(());
+        }
+        if matches!(n.tag.as_str(), "index" | "range") && a[0].unpacked == 0 {
+            let (layout, offset) = self.layout(n)?;
+            if offset.is_none() {
+                out.push(Destination::Indexed {
+                    base: self.target(&a[0])?,
+                    index: self.expr(&a[1])?,
+                    layout,
+                });
+                return Ok(());
+            }
+        }
+        out.push(Destination::Fixed(self.target(n)?));
+        Ok(())
+    }
+
     // Walk the selection chain from the leaf back to its storage. Each
     // dimension contributes an independent offset relative to its parent.
     pub(super) fn indexed_write(
@@ -262,6 +285,7 @@ impl Import {
                     fixed += offset;
                 } else {
                     let selector = self.expr(&node.children[1])?;
+                    let (selector, layout) = self.d.write_selector(selector, layout)?;
                     let choices = self.windows(selector, layout, span)?;
                     dimensions.push(Dimension { selector, choices });
                 }
@@ -351,7 +375,15 @@ impl Write<'_> {
                 span,
             });
         }
-        let default = Some(import.d.add_stmt(self.owner, S::Empty, span)?);
+        // Use the last arm only when the entire selector interval is covered.
+        let interval = import.d.expr(dim.selector)?.index_interval();
+        let default = if arms.len() > 1
+            && interval.is_some_and(|(lo, hi)| hi - lo + 1 == arms.len() as i128)
+        {
+            arms.pop().map(|arm| arm.body)
+        } else {
+            Some(import.d.add_stmt(self.owner, S::Empty, span)?)
+        };
         import.d.add_stmt(
             self.owner,
             S::Case {

@@ -1,0 +1,51 @@
+.version 6.4
+.target sm_75
+.address_size 64
+
+// Low byte is the left input, high byte is the right input.
+// Bits 0..3 carry truth, 4/5 select a unit projection, 6 complements.
+.visible .entry merge(.param .u64 src, .param .u64 dst, .param .u32 n) {
+    .reg .pred p;
+    .reg .b32 i, a, b, x, t, y, count;
+    .reg .b64 inptr, outptr, offset;
+    ld.param.u32 count, [n];
+    mov.u32 i, %ctaid.x;
+    mov.u32 a, %ntid.x;
+    mov.u32 b, %tid.x;
+    mad.lo.u32 i, i, a, b;
+    setp.ge.u32 p, i, count;
+    @p ret;
+    mul.wide.u32 offset, i, 2;
+    ld.param.u64 inptr, [src];
+    ld.param.u64 outptr, [dst];
+    add.u64 inptr, inptr, offset;
+    add.u64 outptr, outptr, offset;
+    ld.global.u16 x, [inptr];
+    and.b32 a, x, 15;
+    and.b32 t, x, 16;
+    setp.ne.u32 p, t, 0;
+    selp.u32 a, 10, a, p;
+    and.b32 t, x, 32;
+    setp.ne.u32 p, t, 0;
+    selp.u32 a, 12, a, p;
+    and.b32 t, x, 64;
+    setp.ne.u32 p, t, 0;
+    selp.u32 t, 15, 0, p;
+    xor.b32 a, a, t;
+
+    shr.u32 y, x, 8;
+    and.b32 b, y, 15;
+    and.b32 t, y, 16;
+    setp.ne.u32 p, t, 0;
+    selp.u32 b, 10, b, p;
+    and.b32 t, y, 32;
+    setp.ne.u32 p, t, 0;
+    selp.u32 b, 12, b, p;
+    and.b32 t, y, 64;
+    setp.ne.u32 p, t, 0;
+    selp.u32 t, 15, 0, p;
+    xor.b32 b, b, t;
+    and.b32 a, a, b;
+    st.global.u16 [outptr], a;
+    ret;
+}

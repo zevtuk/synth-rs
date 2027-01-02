@@ -7,16 +7,19 @@ constructs. Each result applies to a specific top, configuration and library.
 The 37 rows measure regression coverage. They cannot measure the fraction
 of the SystemVerilog language supported.
 
+The original R26 run passed 9 native and 32 slang fixtures. [R77](../r77/README.md)
+adds a native pass for the unchanged `index_write` fixture.
+
 | Frontend | Pass | Elaboration failure | Lowering failure | Mapping failure | Proof failure |
 |---|---:|---:|---:|---:|---:|
-| Native | 9 | 22 | 2 | 3 | 1 |
+| Native | 10 | 21 | 2 | 3 | 1 |
 | Slang | 32 | 0 | 1 | 3 | 1 |
 
-All 74 outcomes matched, with 41 passes and 33 expected diagnostics.
+All 74 outcomes matched, with 42 passes and 32 expected diagnostics.
 There are no skipped or untested rows. Both frontends preserve the unsafe
 startup counterexample and the teaching library's three register mapping
 failures on accumulator, ordering and bank. Slang rejects the ambiguous
-dual-edge template. Native reports 21 unsupported constructs, one syntax
+dual-edge template. Native reports 20 unsupported constructs, one syntax
 error and two unsupported memory cases. The four [external configurations](../r25/README.md)
 share one matrix row. Only the FIFO uses an extended target library.
 

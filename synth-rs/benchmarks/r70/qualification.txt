@@ -1,0 +1,72 @@
+R64 baseline
+PASS ibex_top latch: __synth_latch0_q width 1 control clk_i low integrated gate. Step proof Equivalent (UNSAT)
+  SAT: sources 5 observables 6 variables 46 clauses 122
+PASS ibex_top storage map: instances 1 area 38.1024 total area 457286.86080021365
+PASS reset-qualified word synthesis top: ibex_top  ports: 73  signals: 22293  word cells: 22252  dffs: 122
+PASS ibex_top bitblast: word cells 22252 bits 325927 -> bit cells 498597 bits 499114 registers 2158 depth 387 max_bits 1000000 proof Equivalent (UNSAT) partitions 22130 reused 20232
+PASS ibex_top aig: inputs 2675 outputs 465 registers 2158 ANDs 42182 literals 90777 complemented 59377 depth 249 from 498597 bit cells proof Equivalent (UNSAT) partitions 496439 reused 496189
+PASS ibex_top cover: AIG nodes 44858 k 2 pruned true proof Equivalent (UNSAT) partitions 291971 reused 287187
+PASS ibex_top techmap: library sg13g2 instances 43517 bits 44034 registers 2158 area 457248.7584002137 proof Equivalent (UNSAT) partitions 709310 reused 704296
+PASS SG13G2 default 45487 PDK instances 457286.8608 um^2
+PASS ibex_core source 112 fetches 4 stores 4 loads timer handler and debug entry
+PASS ibex_core program 75 writes 18 transfers timers (106, 270) instruction/data delays [[1, 2, 3, 4], [1, 2, 3, 4]]
+PASS ibex_core program 76 writes 18 transfers timers (110, 256) instruction/data delays [[1, 2, 3, 4], [1, 2, 3, 4]]
+PASS SG13G2 default mapped directed 768 cycles 464 output bits
+PASS SG13G2 default mapped seed=45 768 cycles 464 output bits
+PASS SG13G2 default mapped seed=1 768 cycles 464 output bits
+PASS SG13G2 default flat directed 768 cycles 464 output bits
+PASS SG13G2 default flat seed=45 768 cycles 464 output bits
+PASS SG13G2 default flat seed=1 768 cycles 464 output bits
+PASS ibex_top latch: __synth_latch0_q width 1 control clk_i low integrated gate. Step proof Equivalent (UNSAT)
+  SAT: sources 5 observables 6 variables 46 clauses 122
+PASS ibex_top storage map: instances 5 area 285397.9424 total area 794302.6688002374
+PASS ibex_top SRAM __synth_sram0 256x22 step proof Equivalent (UNSAT)
+PASS ibex_top SRAM __synth_sram1 256x64 step proof Equivalent (UNSAT)
+PASS ibex_top SRAM __synth_sram2 256x22 step proof Equivalent (UNSAT)
+PASS ibex_top SRAM __synth_sram3 256x64 step proof Equivalent (UNSAT)
+PASS reset-qualified word synthesis top: ibex_top  ports: 97  signals: 25406  word cells: 25361  dffs: 188
+PASS ibex_top bitblast: word cells 25361 bits 341985 -> bit cells 514728 bits 515417 registers 2543 depth 391 max_bits 1000000 proof Equivalent (UNSAT) partitions 25173 reused 23235
+PASS ibex_top aig: inputs 3232 outputs 849 registers 2543 ANDs 47098 literals 101850 complemented 66817 depth 249 from 514728 bit cells proof Equivalent (UNSAT) partitions 512185 reused 511930
+PASS ibex_top cover: AIG nodes 50331 k 2 pruned true proof Equivalent (UNSAT) partitions 341850 reused 336816
+PASS ibex_top techmap: library sg13g2 instances 47059 bits 47748 registers 2543 area 508904.72640023736 proof Equivalent (UNSAT) partitions 765058 reused 759792
+PASS SG13G2 icache 49427 PDK instances 794302.6688 um^2
+PASS ibex_core source 125 fetches 4 stores 4 loads timer handler and debug entry
+PASS ibex_core program 85 writes 18 transfers timers (106, 270) instruction/data delays [[1, 2, 3, 4], [1, 2, 3, 4]]
+PASS ibex_core cache loop hits 6
+PASS ibex_core program 86 writes 18 transfers timers (110, 256) instruction/data delays [[1, 2, 3, 4], [1, 2, 3, 4]]
+PASS ibex_core cache loop hits 6
+PASS SG13G2 icache mapped directed 768 cycles 464 output bits
+PASS SG13G2 icache mapped seed=45 768 cycles 464 output bits
+PASS SG13G2 icache mapped seed=1 768 cycles 464 output bits
+PASS SG13G2 icache flat directed 768 cycles 464 output bits
+PASS SG13G2 icache flat seed=45 768 cycles 464 output bits
+PASS SG13G2 icache flat seed=1 768 cycles 464 output bits
+R70 repair
+PASS SG13G2 default 45487 PDK instances 457286.8608 um^2
+default 20 ns 5/8 negative reports slack (ns) {'root_setup': -31.740791, 'gated_setup': -21.194006, 'recovery': 17.86668, 'latch_setup': -2.180979, 'root_hold': 0.089948, 'gated_hold': -20.486061, 'removal': -20.944189, 'latch_hold': 0.32312} gate {'cap_pf': 6.826688, 'limit_pf': 0.3, 'slew_ns': 27.456589, 'limit_ns': 2.5074}
+PASS SG13G2 default 45675 PDK instances 458651.2896 um^2
+default 20 ns 4/8 negative reports slack (ns) {'root_setup': -6.694425, 'gated_setup': -16.074017, 'recovery': 17.86668, 'latch_setup': 7.211558, 'root_hold': 0.089948, 'gated_hold': -0.349293, 'removal': -0.472791, 'latch_hold': 0.32312} gate {'cap_pf': 0.022054, 'limit_pf': 0.3, 'slew_ns': 0.100745, 'limit_ns': 2.5074}
+PASS ibex_core source 112 fetches 4 stores 4 loads timer handler and debug entry
+PASS ibex_core program 75 writes 18 transfers timers (106, 270) instruction/data delays [[1, 2, 3, 4], [1, 2, 3, 4]]
+PASS ibex_core program 76 writes 18 transfers timers (110, 256) instruction/data delays [[1, 2, 3, 4], [1, 2, 3, 4]]
+PASS SG13G2 default mapped directed 768 cycles 464 output bits
+PASS SG13G2 default mapped seed=45 768 cycles 464 output bits
+PASS SG13G2 default mapped seed=1 768 cycles 464 output bits
+PASS SG13G2 default flat directed 768 cycles 464 output bits
+PASS SG13G2 default flat seed=45 768 cycles 464 output bits
+PASS SG13G2 default flat seed=1 768 cycles 464 output bits
+PASS SG13G2 icache 49427 PDK instances 794302.6688 um^2
+icache 20 ns 29/56 negative reports slack (ns) {'root_setup': -38.921249, 'gated_setup': -21.136402, 'recovery': 17.86668, 'latch_setup': -5.959082, 'root_hold': 0.089948, 'gated_hold': -24.109875, 'removal': -24.677103, 'latch_hold': 0.32312} gate {'cap_pf': 8.04691, 'limit_pf': 0.3, 'slew_ns': 32.362389, 'limit_ns': 2.5074}
+PASS SG13G2 icache 49640 PDK instances 795848.5376 um^2
+icache 20 ns 16/56 negative reports slack (ns) {'root_setup': -7.689471, 'gated_setup': -16.185883, 'recovery': 17.86668, 'latch_setup': 7.256268, 'root_hold': 0.089948, 'gated_hold': -0.31408, 'removal': -0.492318, 'latch_hold': 0.32312} gate {'cap_pf': 0.024505, 'limit_pf': 0.3, 'slew_ns': 0.110198, 'limit_ns': 2.5074}
+PASS ibex_core source 125 fetches 4 stores 4 loads timer handler and debug entry
+PASS ibex_core program 85 writes 18 transfers timers (106, 270) instruction/data delays [[1, 2, 3, 4], [1, 2, 3, 4]]
+PASS ibex_core cache loop hits 6
+PASS ibex_core program 86 writes 18 transfers timers (110, 256) instruction/data delays [[1, 2, 3, 4], [1, 2, 3, 4]]
+PASS ibex_core cache loop hits 6
+PASS SG13G2 icache mapped directed 768 cycles 464 output bits
+PASS SG13G2 icache mapped seed=45 768 cycles 464 output bits
+PASS SG13G2 icache mapped seed=1 768 cycles 464 output bits
+PASS SG13G2 icache flat directed 768 cycles 464 output bits
+PASS SG13G2 icache flat seed=45 768 cycles 464 output bits
+PASS SG13G2 icache flat seed=1 768 cycles 464 output bits

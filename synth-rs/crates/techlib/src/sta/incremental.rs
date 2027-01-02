@@ -17,7 +17,8 @@ struct Signal {
 }
 
 /// Index for trials on the exact netlist and library used to build a report.
-/// Returns no index for sequential designs or incomplete input timing.
+/// A fixed rising-edge launch can be treated like a primary source.
+/// Mixed launch phases and incomplete constraints require full timing.
 pub struct LocalTrials<'a> {
     base: &'a TimingReport,
     lib: &'a TechLibrary,
@@ -36,16 +37,17 @@ impl<'a> LocalTrials<'a> {
             matches!(&node.driver, Driver::Input(port)
                 if id != base.graph.clock_bit && port.delay_ns.is_none())
         });
-        if !base.unconstrained.is_empty() || missing {
+        if !base.unconstrained.is_empty()
+            || missing
+            || base.falling.values().any(|t| t.arrival_ns.is_some())
+        {
             return None;
         }
         let mut gates = BTreeMap::new();
         let mut areas = Vec::new();
         for inst in &net.module.instances {
             let cell = lib.cell(&inst.cell)?;
-            if cell.ff.is_some() || cell.timing.is_none() {
-                return None;
-            }
+            cell.timing.as_ref()?;
             gates.insert(inst.id, (inst, cell));
             areas.push((inst.id, cell.area));
         }
@@ -87,7 +89,8 @@ impl<'a> LocalTrials<'a> {
         let Some(model) = self.lib.cell(&next.cell) else {
             return Ok(None);
         };
-        if cell.output_pins.len() != 1
+        if cell.ff.is_some()
+            || cell.output_pins.len() != 1
             || model.output_pins.len() != 1
             || model.ff.is_some()
             || model.timing.is_none()
@@ -103,7 +106,7 @@ impl<'a> LocalTrials<'a> {
             let Some(&(child, c)) = self.gates.get(&id) else {
                 return Ok(None);
             };
-            if c.output_pins.len() != 1 {
+            if c.ff.is_some() || c.output_pins.len() != 1 {
                 return Ok(None);
             }
             let bit = child.pins[&c.output_pins[0].name];
@@ -175,11 +178,15 @@ impl<'a> LocalTrials<'a> {
             if !total.is_finite() || edges.iter().any(|x| !x.is_finite()) {
                 return Ok(None);
             }
-            // Primary input slew is fixed by the SDC, independent of load.
-            if matches!(node.driver, Driver::Input(_)) {
-                continue;
-            }
             if total != node.load_pf || edges != node.edge_load_pf {
+                // Both setup margins and clock-to-Q can depend on physical load.
+                // Never reuse the old launch or deadline across these changes.
+                if !node.checks.is_empty() || matches!(node.driver, Driver::Launch { .. }) {
+                    return Ok(None);
+                }
+                if matches!(node.driver, Driver::Input(_)) {
+                    continue;
+                }
                 dirty.insert((self.order[&bit], bit));
                 loads.insert(bit, (total, edges));
             }
@@ -238,6 +245,10 @@ impl<'a> LocalTrials<'a> {
                     continue;
                 }
                 let (consumer, c) = self.gates[&sink.instance];
+                // D is a capture endpoint. No combinational propagation through Q.
+                if c.ff.is_some() {
+                    continue;
+                }
                 for out in &c.output_pins {
                     let id = consumer.pins[&out.name];
                     if nodes[&id].sinks.is_empty() && nodes[&id].outputs.is_empty() {

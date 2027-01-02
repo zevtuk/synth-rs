@@ -4,10 +4,10 @@ IEEE 1800-2017 target. One row per fixture and frontend.
 
 Outcomes by success or first failing stage
 
-- elaboration 22
+- elaboration 21
 - lowering 3
 - mapping 6
-- pass 41
+- pass 42
 - proof 2
 
 See [the runner guide](README.md) for proof scope and known gaps.
@@ -44,7 +44,7 @@ See [the runner guide](README.md) for proof scope and known gaps.
 | package | slang | pass | pass | pass | pass | pass | pass | pass | pass |
 | packed_field | native | elaboration:E_UNSUPPORTED | E_UNSUPPORTED | n/a | - | - | - | - | - |
 | packed_field | slang | pass | pass | pass | pass | pass | pass | pass | pass |
-| index_write | native | elaboration:E_UNSUPPORTED | E_UNSUPPORTED | n/a | - | - | - | - | - |
+| index_write | native | pass | pass | n/a | pass | pass | pass | pass | pass |
 | index_write | slang | pass | pass | pass | pass | pass | pass | pass | pass |
 | divide | native | elaboration:E_UNSUPPORTED | E_UNSUPPORTED | n/a | - | - | - | - | - |
 | divide | slang | pass | pass | pass | pass | pass | pass | pass | pass |

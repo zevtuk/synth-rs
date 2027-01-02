@@ -138,6 +138,9 @@ pub(super) fn command(verb: &str, args: &[&str], d: &mut Design) -> Result<(), S
                 "read_sdc: clock {} period {} ns",
                 constraints.clock.name, constraints.clock.period_ns
             );
+            if let Some(cache) = &mut d.cache {
+                cache.observe("constraints", src.as_bytes());
+            }
             active.constraints = Some(constraints);
         }
         ("report_area", []) => {

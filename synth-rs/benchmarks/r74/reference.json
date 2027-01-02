@@ -1,0 +1,66 @@
+{
+  "latency": {
+    "clean": {
+      "wall_s": 47.963,
+      "selection_s": 15.4678,
+      "peak_mib": 723.8,
+      "queries": 26997,
+      "speedup": 1.0
+    },
+    "cold": {
+      "wall_s": 48.143,
+      "selection_s": 15.6907,
+      "peak_mib": 720.6,
+      "queries": 26997,
+      "speedup": 0.9963
+    },
+    "warm": {
+      "wall_s": 32.618,
+      "selection_s": 0.0362,
+      "peak_mib": 723.8,
+      "queries": 26997,
+      "speedup": 1.4704
+    },
+    "edit": {
+      "wall_s": 48.331,
+      "selection_s": 15.6879,
+      "peak_mib": 724.4,
+      "queries": 27002,
+      "speedup": 1.0035
+    },
+    "clean_edit": {
+      "wall_s": 48.502,
+      "selection_s": 15.7404,
+      "peak_mib": 724.1,
+      "queries": 27002,
+      "speedup": 1.0
+    }
+  },
+  "batches": {
+    "clean-1": {
+      "wall_s": 6.083,
+      "designs_per_s": 1.315,
+      "child_peak_upper_mib": 39.7
+    },
+    "cold-1": {
+      "wall_s": 6.304,
+      "designs_per_s": 1.269,
+      "child_peak_upper_mib": 38.8
+    },
+    "warm-1": {
+      "wall_s": 6.075,
+      "designs_per_s": 1.317,
+      "child_peak_upper_mib": 39.8
+    },
+    "warm-2": {
+      "wall_s": 3.16,
+      "designs_per_s": 2.532,
+      "child_peak_upper_mib": 74.7
+    },
+    "warm-4": {
+      "wall_s": 1.874,
+      "designs_per_s": 4.268,
+      "child_peak_upper_mib": 137.0
+    }
+  }
+}

@@ -1,6 +1,8 @@
 #![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
 
+mod assignment;
+pub use assignment::Destination;
 mod dump;
 mod expr;
 mod hierarchy;
@@ -16,6 +18,7 @@ pub use expr::{Conversion, Expr, ExprKind, Step};
 pub use hierarchy::{
     Binding, Connection, Continuous, Instance, Port, PortDirection, Signal, SignalKind,
 };
+pub use ir::trace;
 pub use ir::{BinaryOp, CompareOp, Edge, UnaryOp};
 pub use process::{Arm, AssignmentKind, CaseCheck, Event, Process, ProcessKind, Stmt, StmtKind};
 pub use select::{Direction, Layout};

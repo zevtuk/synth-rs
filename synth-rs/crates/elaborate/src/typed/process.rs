@@ -149,16 +149,35 @@ impl Producer<'_> {
                 rhs,
                 nonblocking,
             } => {
-                let (target, value) = self.assignment(f, lhs, rhs)?;
+                let (lhs, rhs) = f.scope.analyze_assignment(lhs, rhs)?;
+                let mut dests = Vec::new();
+                self.destinations(f, &lhs, &mut dests)?;
+                let value = self.expr(f, &rhs)?;
                 let kind = if *nonblocking {
                     r::AssignmentKind::Nonblocking
                 } else {
                     r::AssignmentKind::Blocking
                 };
-                T::Assign {
-                    target,
-                    value,
-                    kind,
+                if let [r::Destination::Fixed(target)] = dests.as_slice() {
+                    let target = if matches!(lhs.expr.kind, E::Concat(_)) {
+                        self.target(f, &lhs)?
+                    } else {
+                        *target
+                    };
+                    T::Assign {
+                        target,
+                        value,
+                        kind,
+                    }
+                } else {
+                    return self.d.packed_assignment(
+                        f.owner,
+                        kind,
+                        dests,
+                        value,
+                        span,
+                        &mut self.expansions,
+                    );
                 }
             }
             S::If {

@@ -1,10 +1,10 @@
 //! Measure complete mapped candidates in isolation before publishing the winner.
 use super::{cmd_synth, execute_command, Design};
-use passes::equiv::sat::profile;
+use passes::budget::Budget;
 use std::cmp::Ordering;
 
 const USAGE: &str =
-    "E_CLI: usage: synth_auto [-jobs N] [-top name] [-adder auto|ripple|prefix|hybrid|shared] [-objective area|depth|slack] [-sdc FILE] [-max-area A] [-max-depth N]";
+    "E_CLI: usage: synth_auto [-jobs N] [-memory-mib N] [-top name] [-adder auto|ripple|prefix|hybrid|shared] [-objective area|depth|slack] [-sdc FILE] [-max-area A] [-max-depth N]";
 const FLOW: &[&str] = &[
     "const_prop",
     "dce",
@@ -18,6 +18,7 @@ const FLOW: &[&str] = &[
 
 #[derive(Default)]
 struct Options<'a> {
+    memory_mib: Option<std::num::NonZeroUsize>,
     jobs: Option<std::num::NonZeroUsize>,
     top: Option<&'a str>,
     adder: Option<&'a str>,
@@ -40,6 +41,9 @@ impl<'a> Options<'a> {
 
         for pair in args.chunks(2) {
             match pair {
+                ["-memory-mib", n] if options.memory_mib.is_none() => {
+                    options.memory_mib = Some(n.parse().map_err(|_| USAGE)?);
+                }
                 ["-jobs", n] if options.jobs.is_none() => {
                     options.jobs = Some(n.parse().map_err(|_| USAGE)?);
                 }
@@ -116,11 +120,13 @@ fn prepare(d: &Design, mode: &str, options: &Options) -> Result<Design, String> 
 }
 
 fn evaluate(
+    lane: &Budget,
     base: &Design,
     adder: &str,
     options: &Options,
     sdc: Option<(&str, &str)>,
 ) -> Result<(Score, Design), String> {
+    let _candidate = ir::trace::enter(adder, 0);
     let mut trial = Design {
         sources: base.sources.clone(),
         net: base.net.clone(),
@@ -132,12 +138,15 @@ fn evaluate(
         library: base.library.clone(),
         limits: base.limits,
         bits: None,
+        cache: None,
     };
     super::cmd_bit("bitblast", &["-adder", adder], &mut trial)?;
     for step in FLOW {
         if *step == "prune_state" && trial.bits.as_ref().unwrap().lowering.registers == 0 {
             continue;
         }
+        lane.checkpoint()?;
+        let _step = ir::trace::enter(step, 0);
         execute_command(step, &mut trial)?;
     }
     // Three-leaf cuts reduce the delay of the extra operand-selection stage.
@@ -146,6 +155,7 @@ fn evaluate(
     } else {
         passes::TechMapPass::default()
     };
+    lane.checkpoint()?;
     map_candidate(trial, options, sdc, pass)
 }
 
@@ -160,6 +170,8 @@ fn map_candidate(
         max_depth: options.max_depth,
         meet_only: options.objective != Some("slack"),
         recover_area: matches!(options.objective, None | Some("area")),
+        // The outer architecture scheduler already owns this lane.
+        ..Default::default()
     };
     super::mapped::execute(
         &mut trial,
@@ -192,45 +204,27 @@ fn map_candidate(
 
 type Candidate = Result<(Score, Design), String>;
 
-fn batch(
-    base: &Design,
-    adders: &[&str],
-    options: &Options,
-    sdc: Option<(&str, &str)>,
-) -> Result<Vec<(Candidate, Option<profile::Trace>)>, String> {
-    if let [adder] = adders {
-        return Ok(vec![(evaluate(base, adder, options, sdc), None)]);
-    }
-    let profiling = profile::enabled();
-    std::thread::scope(|scope| {
-        let mut handles = Vec::new();
-        for &adder in adders {
-            let worker = std::thread::Builder::new()
-                .stack_size(8 << 20)
-                .spawn_scoped(scope, move || {
-                    let run = || evaluate(base, adder, options, sdc);
-                    if profiling {
-                        let (result, trace) = profile::collect(run);
-                        (result, Some(trace))
-                    } else {
-                        (run(), None)
-                    }
-                })
-                .map_err(|e| format!("E_CLI: synth_auto worker: {e}"))?;
-            handles.push(worker);
-        }
-        handles
-            .into_iter()
-            .map(|h| {
-                h.join()
-                    .map_err(|_| "E_CLI: synth_auto worker panicked".into())
-            })
-            .collect()
-    })
+// Round up to MiB. R66 P5 peaks inform the baseline and per-bit
+// allowance, including worker stack and temporary proof/mapping storage.
+fn trial_mib(base: &Design) -> usize {
+    let bits = base
+        .net
+        .as_ref()
+        .unwrap()
+        .module
+        .signals
+        .iter()
+        .fold(0usize, |n, s| n.saturating_add(s.width as usize));
+    let source = base
+        .sources
+        .iter()
+        .fold(0usize, |n, (_, s)| n.saturating_add(s.len()));
+    32 + bits.div_ceil(16) + source.div_ceil(1 << 20)
 }
 
 // Keep proof reports and the final independent check in candidate order.
 fn verify(candidate: Candidate, options: &Options) -> Candidate {
+    let _span = ir::trace::enter("candidate.verify", 0);
     let (mut score, mut trial) = candidate?;
     if options.sdc.is_none() && matches!(options.objective, None | Some("area")) {
         if let Some((area, depth)) = super::enables::select(&mut trial, options.max_depth)? {
@@ -262,6 +256,10 @@ pub(super) fn select(args: &[&str], d: &mut Design) -> Result<(), String> {
         .transpose()
         .map_err(|e| format!("E_IO: synth_auto -sdc: {e}"))?;
     let sdc = options.sdc.zip(text.as_deref());
+    let mut budget = Budget::new(
+        options.jobs.map(usize::from),
+        options.memory_mib.map(usize::from),
+    );
     let mut best: Option<(Score, &str, &str, Design)> = None;
     let mut retry: Option<(f64, &str, &str, Design)> = None;
     let mut seen = Vec::new();
@@ -299,29 +297,22 @@ pub(super) fn select(args: &[&str], d: &mut Design) -> Result<(), String> {
             _ => std::slice::from_ref(&requested),
         };
         // Reset lowering emits its own progress report on the caller.
-        let jobs = if base.reset.is_some() {
-            1
-        } else {
-            options
-                .jobs
-                .or_else(|| std::thread::available_parallelism().ok())
-                .map_or(1, usize::from)
-        };
-        for group in adders.chunks(jobs) {
-            for (&adder, (result, trace)) in group.iter().zip(batch(&base, group, &options, sdc)?) {
-                if let Some(trace) = trace {
-                    profile::append(trace);
-                }
-                let (score, trial) = verify(result, &options)
+        budget.stage(base.reset.is_some()).ordered(
+            adders,
+            trial_mib(&base),
+            |&adder, lane| evaluate(lane, &base, adder, &options, sdc)
+                .map_err(|e| format!("synth_auto {mode} adder {adder}: {e}")),
+            |&adder, result| {
+                let (score, trial) = verify(Ok(result), &options)
                     .map_err(|e| format!("synth_auto {mode} adder {adder}: {e}"))?;
                 if let Some(slack) = score.slack {
                     println!("synth_auto: {mode} adder {adder} worst setup slack {slack:.9} ns");
                 }
                 let feasible = options.feasible(score);
                 println!(
-                "synth_auto: candidate {mode} area {} depth {} feasible {feasible} adder {adder}",
-                score.area, score.depth
-            );
+                    "synth_auto: candidate {mode} area {} depth {} feasible {feasible} adder {adder}",
+                    score.area, score.depth
+                );
                 if feasible
                     && best
                         .as_ref()
@@ -342,8 +333,9 @@ pub(super) fn select(args: &[&str], d: &mut Design) -> Result<(), String> {
                         }
                     }
                 }
-            }
-        }
+                Ok(())
+            },
+        )?;
         seen.push(base.net.unwrap());
     }
     if let Some((_, mode, adder, mut trial)) = retry {
@@ -366,6 +358,13 @@ pub(super) fn select(args: &[&str], d: &mut Design) -> Result<(), String> {
         "synth_auto: selected {mode} area {} depth {} adder {adder}",
         score.area, score.depth
     );
+    // Architecture trials are uncached. Keep the session context for any
+    // subsequent explicit techmap command on the winning graph.
+    let mut trial = trial;
+    trial.cache = d.cache.take();
+    if let (Some(cache), Some(text)) = (&mut trial.cache, text) {
+        cache.observe("constraints", text.as_bytes());
+    }
     *d = trial;
     Ok(())
 }
@@ -373,6 +372,7 @@ pub(super) fn select(args: &[&str], d: &mut Design) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use passes::equiv::sat::profile;
 
     fn design() -> Design {
         let library = techlib::parse_liberty(
@@ -392,12 +392,17 @@ mod tests {
 
     #[test]
     fn worker_count_preserves_mapping_and_proof_order() {
-        let run = |jobs| {
+        let run = |jobs, memory| {
             let mut d = design();
             d.sources[0].1 =
                 "module m(input [7:0] a,b,output [7:0] y); assign y=a+b; endmodule".into();
-            let (_, trace) =
-                profile::collect(|| select(&["-adder", "auto", "-jobs", jobs], &mut d).unwrap());
+            let (_, trace) = profile::collect(|| {
+                select(
+                    &["-adder", "auto", "-jobs", jobs, "-memory-mib", memory],
+                    &mut d,
+                )
+                .unwrap()
+            });
             let queries = trace
                 .queries
                 .into_iter()
@@ -413,14 +418,19 @@ mod tests {
             assert_eq!(before, d.bits.unwrap().mapped);
             (before, queries)
         };
-        let serial = run("1");
-        assert_eq!(run("2"), serial);
-        assert_eq!(run("3"), serial);
+        let serial = run("1", "1024");
+        for jobs in ["2", "3", "4", "12"] {
+            assert_eq!(run(jobs, "1024"), serial);
+        }
+        assert_eq!(run("4", "1"), serial);
     }
 
     #[test]
     fn reject_invalid_options() {
         for opt in [
+            "-memory-mib 0",
+            "-memory-mib -1",
+            "-memory-mib 1 -memory-mib 2",
             "-jobs 0",
             "-jobs -1",
             "-jobs 1 -jobs 2",
@@ -499,6 +509,7 @@ mod tests {
             (&["-objective", "depth"][..], "balanced"),
         ] {
             let (_, reference) = evaluate(
+                &Budget::new(Some(1), None),
                 &prepare(&d, expected, &Options::default()).unwrap(),
                 "ripple",
                 &Options::default(),
@@ -519,6 +530,7 @@ mod tests {
             }
         }
         let (_, reference) = evaluate(
+            &Budget::new(Some(1), None),
             &prepare(&d, "csa31", &Options::default()).unwrap(),
             "ripple",
             &Options::default(),

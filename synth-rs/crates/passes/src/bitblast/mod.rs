@@ -105,7 +105,9 @@ impl BitLowerPass {
         };
         let (result, wires, word_bits) = self.candidate(net, adder, plan)?;
         let split = plan.map(|p| wires[&p.source.0][p.source.1]);
+        let proof = ir::trace::enter("proof.word", result.module.bits.len());
         let proof_stats = word::verify_adder(net, &order, &result, &wires, limits, adder, split)?;
+        drop(proof);
         let measured = NetlistStats::measure(&result);
         let stats = BitLowerStats {
             options: *self,
@@ -128,6 +130,7 @@ impl BitLowerPass {
         adder: Adder,
         plan: Option<Shared>,
     ) -> Result<(BitNetlist, Wires, usize), BitError> {
+        let _span = ir::trace::enter("bit.build", net.module.cells.len());
         let m = &net.module;
         let mut builder = BitBuilder::new(&m.name);
         let mut wires = Wires::new();

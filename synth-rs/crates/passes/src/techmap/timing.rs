@@ -17,12 +17,38 @@ pub struct TimingGoal {
     pub meet_only: bool,
     /// Spend positive setup slack on lower-area realizations after rematching.
     pub recover_area: bool,
+    /// CPU and incremental memory limits for independent local trials.
+    /// Nested architecture trials and callers without an explicit limit run serially.
+    pub jobs: Option<std::num::NonZeroUsize>,
+    pub memory_mib: Option<std::num::NonZeroUsize>,
 }
 
 struct Change {
     root: Instance,
     // With a two-gate cut, None means the private producer is absorbed.
     producer: Option<Instance>,
+}
+
+struct Trial {
+    index: usize,
+    child: Option<(usize, BitId)>,
+    change: Change,
+}
+
+impl Trial {
+    fn apply(&self, base: &MappedNetlist) -> MappedNetlist {
+        let mut trial = base.clone();
+        trial.module.instances[self.index] = self.change.root.clone();
+        if let Some((index, wire)) = self.child {
+            if let Some(inner) = &self.change.producer {
+                trial.module.instances[index] = inner.clone();
+            } else {
+                trial.module.instances.remove(index);
+                trial.module.bits.retain(|b| b.id != wire);
+            }
+        }
+        trial
+    }
 }
 
 // Keep the original first pass and area recovery budgets. Grant one
@@ -408,6 +434,15 @@ impl Search<'_> {
         let mut budget = BATCH;
         let mut batch_start = checkpoint.0;
         let audit = std::env::var_os("SYNTH_RS_CHECK_INCREMENTAL").is_some();
+        let jobs = goal.jobs.map_or(1, usize::from);
+        let mut scheduler = crate::budget::Budget::new(
+            Some(jobs),
+            if jobs == 1 {
+                Some(1)
+            } else {
+                goal.memory_mib.map(usize::from)
+            },
+        );
         while recover || !goal.meet_only || report.endpoints[0].slack_ns < 0. {
             let limits = recover.then(|| RecoveryLimits::new(&report));
             let mut best = None;
@@ -433,6 +468,7 @@ impl Search<'_> {
                 }
                 path.iter().map(|step| step.bit).collect()
             };
+            let mut trials = Vec::new();
             'path: for bit in roots {
                 let Driver::Logic { instance, .. } = report.graph.nodes[&bit].driver else {
                     continue;
@@ -476,6 +512,41 @@ impl Search<'_> {
                             break 'path;
                         }
                         stats.trials += 1;
+                        trials.push(Trial {
+                            index,
+                            child: child.map(|(p, wire)| (indices[&p.id], wire)),
+                            change: replacement,
+                        });
+                    }
+                }
+            }
+            // Only siblings of the same immutable snapshot may compete.
+            // No ranking or fanout index survives the single winning edit.
+            let rebuild = |edit: &Trial| {
+                let trial = edit.apply(&current);
+                let full = analyze_timing(&trial, lib, sdc);
+                (trial, full)
+            };
+            // Reserve worker stack plus space for a cloned net and full graph.
+            let mib =
+                8 + (current.module.bits.len() + current.module.instances.len()).div_ceil(256);
+            let mut diagnostic = None;
+            let scheduled = scheduler.ordered(
+                &trials,
+                mib,
+                |edit, _| {
+                    let prediction = match &local {
+                        Some(index) if edit.change.producer.is_none() => index.score(
+                            &edit.change.root,
+                            edit.child.map(|(i, _)| current.module.instances[i].id),
+                        ),
+                        _ => Ok(None),
+                    };
+                    let full = (audit || matches!(prediction, Ok(None))).then(|| rebuild(edit));
+                    Ok((prediction, full))
+                },
+                |edit, (prediction, prepared)| {
+                    let consider = || -> Result<(), IrError> {
                         let incumbent = best.as_ref().map_or(&report, |(_, r)| r);
                         let improves = |area, endpoints: &[techlib::sta::Endpoint]| match &limits {
                             Some(bounds) => bounds.improves(area, endpoints, incumbent),
@@ -483,12 +554,6 @@ impl Search<'_> {
                         };
                         // Rotations may change topological order. Every potential
                         // winner still needs full STA and the original limit checks.
-                        let prediction = match &local {
-                            Some(index) if replacement.producer.is_none() => {
-                                index.score(&replacement.root, child.map(|(p, _)| p.id))
-                            }
-                            _ => Ok(None),
-                        };
                         let reject = match &prediction {
                             Ok(Some((area, ends))) => !improves(*area, ends),
                             Err(e) if e.code == "E_LIB" => true,
@@ -502,19 +567,9 @@ impl Search<'_> {
                             if prediction.is_err() {
                                 stats.unavailable += 1;
                             }
-                            continue;
+                            return Ok(());
                         }
-                        let mut trial = current.clone();
-                        trial.module.instances[index] = replacement.root;
-                        if let Some((producer, wire)) = child {
-                            if let Some(inner) = replacement.producer {
-                                trial.module.instances[indices[&producer.id]] = inner;
-                            } else {
-                                trial.module.instances.retain(|i| i.id != producer.id);
-                                trial.module.bits.retain(|b| b.id != wire);
-                            }
-                        }
-                        let full = analyze_timing(&trial, lib, sdc);
+                        let (trial, full) = prepared.unwrap_or_else(|| rebuild(edit));
                         match (&prediction, &full) {
                             (Ok(None), _) => {}
                             (Ok(Some((area, ends))), Ok(r))
@@ -532,7 +587,7 @@ impl Search<'_> {
                             // characterization. Never extrapolate to score it.
                             Err(e) if e.code == "E_LIB" => {
                                 stats.unavailable += 1;
-                                continue;
+                                return Ok(());
                             }
                             Err(e) => return Err(e),
                         };
@@ -540,13 +595,21 @@ impl Search<'_> {
                             || next.endpoints.len() != report.endpoints.len()
                             || !self.within_limits(&trial, &next)?
                         {
-                            continue;
+                            return Ok(());
                         }
                         if improves(next.graph.area, &next.endpoints) {
                             best = Some((trial, next));
                         }
-                    }
-                }
+                        Ok(())
+                    };
+                    consider().map_err(|err| {
+                        diagnostic = Some(err);
+                        "timing trial failed".to_string()
+                    })
+                },
+            );
+            if let Err(message) = scheduled {
+                return Err(diagnostic.unwrap_or_else(|| error(message)));
             }
             let Some((trial, next)) = best else {
                 break;

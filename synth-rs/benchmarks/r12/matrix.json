@@ -143,7 +143,7 @@
       "milestone": "R16",
       "fixture": "module probe(input a,i,output logic [1:0] y); always_comb begin y=0; y[i]=a; end endmodule",
       "expected": {
-        "native": "elaboration:E_UNSUPPORTED",
+        "native": "pass",
         "slang": "pass"
       },
       "excludes": "Out-of-range indices"

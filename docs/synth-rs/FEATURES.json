@@ -1,0 +1,1064 @@
+{
+  "version": 1,
+  "baseline": {
+    "revision": "52c07b84dab4a396c81388fbb003d54b7c5e6374",
+    "milestone": "R65",
+    "slang": "v9.1",
+    "scope": "Selected IEEE 1800-2017 two-state ASIC RTL. Frontend ratings include import and lowering through synth-rs. They do not rate standalone slang or guarantee mapping to every library.",
+    "historical_matrix": {
+      "source": "synth-rs/benchmarks/r26/README.md",
+      "fixtures": 37,
+      "native_passes": 9,
+      "slang_passes": 32,
+      "interpretation": "R26 end-to-end outcomes include expected failures. Never convert these counts into language coverage percentages."
+    }
+  },
+  "support": {
+    "qualified": "Demonstrated for the named patterns only.",
+    "partial": "Useful support with significant restrictions.",
+    "missing": "The named capability is absent or explicitly rejected.",
+    "unverified": "Insufficient evidence to classify."
+  },
+  "workflow": {
+    "planned": "Awaiting selection.",
+    "active": "Currently being implemented. At most one active milestone.",
+    "done": "Acceptance checks met with recorded evidence.",
+    "deferred": "Decision recorded with evidence and a condition for reconsideration."
+  },
+  "features": {
+    "SV01": {
+      "name": "Modules, hierarchy and ports",
+      "support": {
+        "native": "qualified",
+        "slang": "qualified"
+      },
+      "scope": "Static instances, named connections and packed port resizing.",
+      "gap": "Broaden instance arrays, wildcard connections and non-ANSI forms.",
+      "evidence": [
+        "matrix:ports",
+        "matrix:bindings",
+        "synth-rs/crates/sv-frontend/SUBSET.md"
+      ]
+    },
+    "SV02": {
+      "name": "Parameters, localparams and generate",
+      "support": {
+        "native": "qualified",
+        "slang": "qualified"
+      },
+      "scope": "Integral parameters, conditional generate and bounded replication.",
+      "gap": "Exercise nested specializations and dependent dimensions.",
+      "evidence": [
+        "matrix:ports",
+        "matrix:lanes",
+        "matrix:specialize"
+      ]
+    },
+    "SV03": {
+      "name": "logic, wire, reg and packed vectors",
+      "support": {
+        "native": "qualified",
+        "slang": "qualified"
+      },
+      "scope": "Two-state integral declarations, signed and unsigned.",
+      "gap": "Expand net type and declaration combinations.",
+      "evidence": [
+        "synth-rs/crates/sv-frontend/SUBSET.md",
+        "matrix:comb"
+      ]
+    },
+    "SV04": {
+      "name": "Signed arithmetic and casts",
+      "support": {
+        "native": "qualified",
+        "slang": "qualified"
+      },
+      "scope": "Mixed signs, extension, truncation and sign casts.",
+      "gap": "Cross-check context-dependent sizing and wider arithmetic.",
+      "evidence": [
+        "matrix:casts",
+        "matrix:comb"
+      ]
+    },
+    "SV05": {
+      "name": "Concatenation and replication",
+      "support": {
+        "native": "qualified",
+        "slang": "qualified"
+      },
+      "scope": "Fixed-width packed members and constant replication counts. R77 covers nested procedural destinations with bounded dynamic packed selects.",
+      "gap": "Check aggregate members and zero-count edge cases.",
+      "evidence": [
+        "synth-rs/crates/sv-frontend/SUBSET.md",
+        "matrix:lanes",
+        "synth-rs/benchmarks/r77/README.md"
+      ]
+    },
+    "SV06": {
+      "name": "Bit and part selects",
+      "support": {
+        "native": "partial",
+        "slang": "partial"
+      },
+      "scope": "Static slices and selected dynamic reads. R76 checks structural bank reads. R77 supports bounded packed bit and part-select writes on both paths, including simultaneous concatenated destinations.",
+      "gap": "Broaden dynamic address domains and mixed packed and unpacked writes. Potentially overlapping indexed destinations remain rejected.",
+      "evidence": [
+        "matrix:index_write",
+        "matrix:array_port",
+        "matrix:lanes",
+        "synth-rs/benchmarks/r76/README.md",
+        "synth-rs/benchmarks/r77/README.md"
+      ]
+    },
+    "SV07": {
+      "name": "always_comb and continuous assignments",
+      "support": {
+        "native": "qualified",
+        "slang": "qualified"
+      },
+      "scope": "Blocking combinational paths and complete assignments.",
+      "gap": "Expand partial-driver and function sensitivity tests.",
+      "evidence": [
+        "matrix:comb",
+        "matrix:ordering",
+        "synth-rs/crates/rtl-lower/tests/destinations.rs"
+      ]
+    },
+    "SV08": {
+      "name": "always_ff and resets",
+      "support": {
+        "native": "qualified",
+        "slang": "qualified"
+      },
+      "scope": "Edge-triggered registers, enables and common synchronous and asynchronous resets.",
+      "gap": "Broaden control combinations and test target cell availability separately.",
+      "evidence": [
+        "matrix:accumulator",
+        "matrix:bank",
+        "matrix:dual_edge",
+        "synth-rs/crates/rtl-lower/tests/destinations.rs"
+      ]
+    },
+    "SV09": {
+      "name": "always_latch and gated clocks",
+      "support": {
+        "native": "partial",
+        "slang": "partial"
+      },
+      "scope": "Explicit high/low transparent latches and low latch plus AND. R62 checks settled behavior. R67 traces open latch boundaries and generated clocks. R70 preserves the held enable and verifies both buffered clock sink sets.",
+      "gap": "Transparent feedback, cascades and additional gate topologies.",
+      "evidence": [
+        "synth-rs/benchmarks/r31/README.md",
+        "synth-rs/crates/rtl-lower/src/latch.rs",
+        "synth-rs/benchmarks/r67/README.md",
+        "synth-rs/benchmarks/r70/README.md"
+      ]
+    },
+    "SV10": {
+      "name": "if, else and ordinary case",
+      "support": {
+        "native": "qualified",
+        "slang": "qualified"
+      },
+      "scope": "Priority branches, explicit defaults and ordinary labels.",
+      "gap": "Cross-check variable labels and overlapping conditions.",
+      "evidence": [
+        "matrix:comb",
+        "synth-rs/benchmarks/r31/README.md"
+      ]
+    },
+    "SV11": {
+      "name": "unique and priority decisions",
+      "support": {
+        "native": "missing",
+        "slang": "partial"
+      },
+      "scope": "Selected qualified cases with overlap checks and reset-qualified invariants.",
+      "gap": "General overlap, completeness and startup conditions.",
+      "evidence": [
+        "matrix:decisions",
+        "synth-rs/benchmarks/r31/README.md"
+      ]
+    },
+    "SV12": {
+      "name": "casez and wildcard matching",
+      "support": {
+        "native": "missing",
+        "slang": "partial"
+      },
+      "scope": "Bounded masked matching under two-state restrictions.",
+      "gap": "General casex and four-state comparisons remain excluded.",
+      "evidence": [
+        "matrix:wildcard",
+        "synth-rs/crates/slang-frontend/src/profile.rs"
+      ]
+    },
+    "SV13": {
+      "name": "inside membership and ranges",
+      "support": {
+        "native": "missing",
+        "slang": "partial"
+      },
+      "scope": "Bounded integral membership expressions and selected case ranges.",
+      "gap": "Larger expansions and signed boundary combinations.",
+      "evidence": [
+        "synth-rs/benchmarks/r31/membership.sv",
+        "docs/synth-rs/IR_SPEC.md"
+      ]
+    },
+    "SV14": {
+      "name": "Static loops",
+      "support": {
+        "native": "partial",
+        "slang": "partial"
+      },
+      "scope": "Selected bounded loops, including foreach via slang.",
+      "gap": "General termination analysis and expansion costs.",
+      "evidence": [
+        "matrix:lanes",
+        "matrix:decisions"
+      ]
+    },
+    "SV15": {
+      "name": "break, continue and return",
+      "support": {
+        "native": "missing",
+        "slang": "partial"
+      },
+      "scope": "Bounded loop exits and automatic call returns via slang.",
+      "gap": "Nested exits with dependent writes and complex control flow.",
+      "evidence": [
+        "matrix:early_exit",
+        "matrix:function",
+        "docs/synth-rs/IR_SPEC.md"
+      ]
+    },
+    "SV16": {
+      "name": "Functions and tasks",
+      "support": {
+        "native": "missing",
+        "slang": "partial"
+      },
+      "scope": "Automatic calls with restricted copy-back and local state.",
+      "gap": "Reference arguments, static state and nonlocal side effects.",
+      "evidence": [
+        "matrix:function",
+        "matrix:task",
+        "docs/synth-rs/IR_SPEC.md"
+      ]
+    },
+    "SV17": {
+      "name": "Packages and imports",
+      "support": {
+        "native": "missing",
+        "slang": "partial"
+      },
+      "scope": "Resolved constants and imported package types through slang.",
+      "gap": "Cover re-exports and cross-unit specialization.",
+      "evidence": [
+        "matrix:package",
+        "matrix:specialize"
+      ]
+    },
+    "SV18": {
+      "name": "Typedefs and enumerations",
+      "support": {
+        "native": "missing",
+        "slang": "partial"
+      },
+      "scope": "Selected integral aliases and resolved enum values.",
+      "gap": "Exercise nested scopes, type parameters and conversions.",
+      "evidence": [
+        "matrix:package",
+        "matrix:aggregate",
+        "synth-rs/benchmarks/r15/README.md"
+      ]
+    },
+    "SV19": {
+      "name": "Packed structs and unions",
+      "support": {
+        "native": "missing",
+        "slang": "partial"
+      },
+      "scope": "Packed field offsets, nested aggregate reads and selected writes.",
+      "gap": "Broaden overlapping union updates and aggregate conversions.",
+      "evidence": [
+        "matrix:packed_field",
+        "matrix:aggregate"
+      ]
+    },
+    "SV20": {
+      "name": "Assignment patterns",
+      "support": {
+        "native": "missing",
+        "slang": "partial"
+      },
+      "scope": "Selected packed and fixed unpacked patterns.",
+      "gap": "Expand nested defaults, type keys and mixed dimensions.",
+      "evidence": [
+        "matrix:aggregate",
+        "synth-rs/benchmarks/r31/array_pattern.sv"
+      ]
+    },
+    "SV21": {
+      "name": "Multidimensional arrays",
+      "support": {
+        "native": "partial",
+        "slang": "partial"
+      },
+      "scope": "Native packed dimensions and restricted unpacked memory forms. Slang adds fixed array ports and selectors. R76 supports child and continuous drivers on fixed elements of unpacked variables and disjoint packed slices.",
+      "gap": "General unpacked dimensions, slices and dynamic writes.",
+      "evidence": [
+        "matrix:array_port",
+        "matrix:memory",
+        "synth-rs/crates/sv-frontend/SUBSET.md",
+        "synth-rs/benchmarks/r76/README.md"
+      ]
+    },
+    "SV22": {
+      "name": "Interfaces and modports",
+      "support": {
+        "native": "missing",
+        "slang": "partial"
+      },
+      "scope": "Static interface views, arrays and selected computed modports.",
+      "gap": "Parameterized and nested connection combinations.",
+      "evidence": [
+        "matrix:interface",
+        "matrix:modport",
+        "synth-rs/benchmarks/r27/README.md"
+      ]
+    },
+    "SV23": {
+      "name": "Macros, includes and compilation units",
+      "support": {
+        "native": "missing",
+        "slang": "qualified"
+      },
+      "scope": "Slang preprocessing for the tested multi-file configurations. R78 covers selected pragma-guarded diagnostics in direct buffers with no hardware assumptions.",
+      "gap": "Native preprocessing, guarded macro actions, user calls and broader directive combinations.",
+      "evidence": [
+        "matrix:macro",
+        "matrix:units",
+        "synth-rs/benchmarks/r13/README.md",
+        "synth-rs/benchmarks/r78/README.md"
+      ]
+    },
+    "SV24": {
+      "name": "Compound assignments",
+      "support": {
+        "native": "missing",
+        "slang": "partial"
+      },
+      "scope": "Selected blocking updates of named integral variables via slang.",
+      "gap": "Indexed targets and side-effect ordering.",
+      "evidence": [
+        "synth-rs/crates/slang-frontend/tests/compound.rs"
+      ]
+    },
+    "SV25": {
+      "name": "Variable division, remainder and power",
+      "support": {
+        "native": "missing",
+        "slang": "partial"
+      },
+      "scope": "Native constant arithmetic only for division and power. Slang expands selected runtime arithmetic.",
+      "gap": "Guarded divide by zero, width limits and circuit cost.",
+      "evidence": [
+        "matrix:operators",
+        "matrix:divide",
+        "synth-rs/benchmarks/r17/README.md",
+        "synth-rs/crates/sv-frontend/SUBSET.md"
+      ]
+    },
+    "SV26": {
+      "name": "Small memories and port inference",
+      "support": {
+        "native": "partial",
+        "slang": "partial"
+      },
+      "scope": "Restricted synchronous RAMs, separate clocks and selected masked multiport patterns. R76 verifies explicit 4×8 child registers against the read-first contract and simulates 4×8 and 16×8 banks.",
+      "gap": "General true dual-port RAM, collisions and independent enables.",
+      "evidence": [
+        "matrix:memory",
+        "matrix:masked_ram",
+        "synth-rs/benchmarks/r28/README.md",
+        "synth-rs/benchmarks/r76/README.md"
+      ]
+    },
+    "SV27": {
+      "name": "Large single-port SRAMs",
+      "support": {
+        "native": "partial",
+        "slang": "partial"
+      },
+      "scope": "R60 banks above 4096 through 65536 bits with exact synchronous read and write contracts.",
+      "gap": "Broaden coding styles, geometry selection, byte enables and banking.",
+      "evidence": [
+        "synth-rs/crates/rtl-lower/src/sram.rs",
+        "docs/synth-rs/IR_SPEC.md"
+      ]
+    },
+    "SV28": {
+      "name": "Multiple clocks",
+      "support": {
+        "native": "partial",
+        "slang": "partial"
+      },
+      "scope": "Independent clocks on selected memory and sequential templates. R67 reports launch and capture clocks separately.",
+      "gap": "General clock interactions, constraints and CDC analysis.",
+      "evidence": [
+        "matrix:domains",
+        "synth-rs/benchmarks/r28/README.md",
+        "synth-rs/benchmarks/r67/README.md"
+      ]
+    },
+    "SV29": {
+      "name": "Internal resolved connections",
+      "support": {
+        "native": "missing",
+        "slang": "partial"
+      },
+      "scope": "Restricted structural resolution through slang.",
+      "gap": "General resolution, strengths and high impedance.",
+      "evidence": [
+        "synth-rs/benchmarks/r27/README.md"
+      ]
+    },
+    "SV30": {
+      "name": "Top-level bidirectional and tristate ports",
+      "support": {
+        "native": "missing",
+        "slang": "missing"
+      },
+      "scope": "Top-level inout remains excluded.",
+      "gap": "Define an explicit pad and drive-enable contract before lowering.",
+      "evidence": [
+        "synth-rs/benchmarks/r27/README.md",
+        "synth-rs/crates/sv-frontend/SUBSET.md"
+      ]
+    },
+    "SV31": {
+      "name": "General four-state and X/Z behavior",
+      "support": {
+        "native": "missing",
+        "slang": "missing"
+      },
+      "scope": "Two-state synthesis with specific masked and settled exceptions. R78 excludes sized X/Z literals directly returned by provably unreferenced automatic package functions.",
+      "gap": "Define safe unknown and synthesis don’t-care semantics.",
+      "evidence": [
+        "matrix:directives",
+        "synth-rs/benchmarks/r29/README.md",
+        "synth-rs/crates/sv-frontend/SUBSET.md",
+        "synth-rs/benchmarks/r78/README.md"
+      ]
+    },
+    "SV32": {
+      "name": "Initialization and ROM loading",
+      "support": {
+        "native": "partial",
+        "slang": "partial"
+      },
+      "scope": "Reset-qualified startup and selected bounded image loads via slang.",
+      "gap": "General initial blocks and target-specific power-up behavior.",
+      "evidence": [
+        "matrix:startup",
+        "matrix:unsafe_start",
+        "synth-rs/crates/slang-frontend/src/profile.rs"
+      ]
+    },
+    "SV33": {
+      "name": "Primitive gates and structural connections",
+      "support": {
+        "native": "missing",
+        "slang": "partial"
+      },
+      "scope": "Selected single-driver gate primitives and instance arrays via slang.",
+      "gap": "Broader primitive families and driver resolution.",
+      "evidence": [
+        "matrix:gate",
+        "matrix:bindings"
+      ]
+    },
+    "SV34": {
+      "name": "External design qualification",
+      "support": {
+        "native": "partial",
+        "slang": "partial"
+      },
+      "scope": "Selected arbiter and UART runs on both paths. Slang also covers pinned Ibex and subsystem configurations. R75 measures 28 external configurations across seven projects. All passed independent Verilator lint. The full flow passed 8 on native and 19 on the slang path. R76 fixes native mem_port. R77 fixes lhs_concat_dynamic on both paths using the Yosys assertion oracle due to source simulator disagreement. R78 adds slang passes for axi_response and axi_increment. The stable replay passes 9 native and 21 slang configurations out of 27, omitting the 256-bit stress case.",
+      "gap": "Native preprocessing and package parsing, guarded AXI interface calls and CVA6 assertion macros block integration. Full OpenTitan and CVA6 systems remain untested.",
+      "evidence": [
+        "matrix:arbiter",
+        "matrix:uart_tx",
+        "matrix:subsystem",
+        "synth-rs/benchmarks/r31/README.md",
+        "synth-rs/benchmarks/r75/matrix.md",
+        "synth-rs/benchmarks/r75/reference.json",
+        "synth-rs/benchmarks/r76/README.md",
+        "synth-rs/benchmarks/r77/README.md",
+        "synth-rs/benchmarks/r78/README.md"
+      ]
+    },
+    "PERF01": {
+      "name": "Wall-clock profiling",
+      "support": {
+        "shared": "partial"
+      },
+      "scope": "CLI command and SAT profiling plus nested R66 spans, worker dependencies, longest chain, peak RSS and paired overhead on P5 and Ibex. R68 traces admitted slots and estimated trial memory. R69 counts avoided AIG lift query constructions. R72 measures cut enumeration separately from cover selection.",
+      "gap": "Separate remaining boundary, local extraction and cache lookup costs. Identify allocation hotspots in mapping.",
+      "evidence": [
+        "synth-rs/crates/cli/src/profile.rs",
+        "synth-rs/benchmarks/profiling.py",
+        "synth-rs/benchmarks/r66/README.md",
+        "synth-rs/benchmarks/r68/README.md",
+        "synth-rs/benchmarks/r69/README.md",
+        "synth-rs/benchmarks/r72/README.md"
+      ]
+    },
+    "PERF02": {
+      "name": "CPU scheduling",
+      "support": {
+        "shared": "partial"
+      },
+      "scope": "synth_auto shares a command budget across candidate groups, with bounded workers, estimated memory, inline nesting, ordered reduction and cooperative cancellation. R69 also offers bounded preparation of large lift comparisons. R71 optionally schedules timed techmap trials with CPU and estimated memory limits. Inner architecture searches stay serial. R74 admits independent CLI builds under a shared estimated memory budget.",
+      "gap": "Measure reservation accuracy outside arithmetic designs and apply the scheduler to additional independent tasks. RSS has no hard cap.",
+      "evidence": [
+        "synth-rs/crates/cli/src/auto.rs",
+        "synth-rs/benchmarks/RUNTIME.md",
+        "synth-rs/benchmarks/r68/README.md",
+        "synth-rs/crates/passes/src/budget.rs",
+        "synth-rs/benchmarks/r69/README.md",
+        "synth-rs/benchmarks/r71/README.md",
+        "synth-rs/benchmarks/r74/README.md"
+      ]
+    },
+    "PERF03": {
+      "name": "Proof throughput",
+      "support": {
+        "shared": "partial"
+      },
+      "scope": "Exact per-lift reuse of retained UNSAT constructions, bounded parallel preparation and ordered cumulative SAT limits validated against both Ibex tops.",
+      "gap": "Reduce remaining lift and mapping work. Investigate the small arithmetic regressions and the limited incremental benefit from workers.",
+      "evidence": [
+        "synth-rs/crates/passes/src/equiv/partitions.rs",
+        "synth-rs/benchmarks/r31/README.md",
+        "synth-rs/benchmarks/r69/README.md"
+      ]
+    },
+    "PERF04": {
+      "name": "Incremental analysis and reuse",
+      "support": {
+        "shared": "partial"
+      },
+      "scope": "Incremental timing screens selected mapped edits. R71 supports fixed rising-edge launches, discards stale scores after edits and checks predictions against full timing. R74 optionally reuses verified initial gate selections across unchanged explicit techmap builds.",
+      "gap": "Falling-edge launches, changing register loads and rotations still require full timing. A module edit invalidates the entire selection. Automatic architecture trials remain uncached.",
+      "evidence": [
+        "synth-rs/benchmarks/INCREMENTAL.md",
+        "synth-rs/benchmarks/r71/README.md",
+        "synth-rs/benchmarks/r74/README.md"
+      ]
+    },
+    "PERF05": {
+      "name": "GPU acceleration",
+      "support": {
+        "shared": "missing"
+      },
+      "scope": "No qualified GPU synthesis backend. R72 tested two-leaf truth-table merges on an RTX 2080 Ti. No crossover through 1,048,576 jobs.",
+      "gap": "Identify a higher-impact batch kernel and demonstrate verified end-to-end savings before enabling device execution.",
+      "evidence": [
+        "synth-rs/benchmarks/RUNTIME.md",
+        "synth-rs/benchmarks/r72/README.md"
+      ]
+    },
+    "PERF06": {
+      "name": "Large-design throughput",
+      "support": {
+        "shared": "partial"
+      },
+      "scope": "Repeated single-design latency and RSS on three Ibex designs, with serial and three-worker arithmetic controls. R68 compares 1, 2, 4 and 12 requested jobs on P5 with memory pressure probes. R72 measured isolated GPU batch latency on two verified Ibex graphs. R74 measures single Ibex rebuilds separately from eight arithmetic designs at 1, 2 and 4 concurrent jobs.",
+      "gap": "Test concurrent large designs and calibrate memory reservations for mixed workloads.",
+      "evidence": [
+        "synth-rs/benchmarks/r31/README.md",
+        "synth-rs/benchmarks/r64/README.md",
+        "synth-rs/benchmarks/r66/README.md",
+        "synth-rs/benchmarks/r68/README.md",
+        "synth-rs/benchmarks/r72/README.md",
+        "synth-rs/benchmarks/r74/README.md"
+      ]
+    },
+    "TIM01": {
+      "name": "Early hardware path prediction",
+      "support": {
+        "shared": "partial"
+      },
+      "scope": "Advisory setup and hold ranking at word, bit and AIG stages. Both Ibex tops have source-linked top-20 recall against OpenSTA. R70 refines R67 warnings with mapped fanout on both Ibex tops. R71 rechecks mapped setup rankings after fanout changes. Early rankings remain advisory. R79 measures weighted rank error and top-20 hits through nominal routed extraction.",
+      "gap": "Improve hold, clock skew, SRAM and word-level estimates. Validate on unrelated designs before using predictions to guide synthesis.",
+      "evidence": [
+        "synth-rs/benchmarks/r65/README.md",
+        "synth-rs/crates/cli/src/timing.rs",
+        "synth-rs/benchmarks/r67/README.md",
+        "synth-rs/benchmarks/r70/README.md",
+        "synth-rs/benchmarks/r71/README.md",
+        "synth-rs/benchmarks/r79/README.md"
+      ]
+    },
+    "TIM02": {
+      "name": "Fanout and clock distribution",
+      "support": {
+        "shared": "partial"
+      },
+      "scope": "Selected mapped load repair exists. R65 exposes an overloaded clock gate. R70 verifies bounded buffer trees for the gated clock and one data net on each pinned Ibex export. R79 audits the clock buffers and gate loading after physical CTS on the R65 assemblies.",
+      "gap": "Repair remaining high fanout and reset distribution, skew, negative slack and electrical violations.",
+      "evidence": [
+        "synth-rs/benchmarks/r65/README.md",
+        "synth-rs/benchmarks/QOR.md",
+        "synth-rs/benchmarks/r70/README.md",
+        "synth-rs/benchmarks/r79/README.md"
+      ]
+    },
+    "TIM03": {
+      "name": "Timing-driven logic optimization",
+      "support": {
+        "shared": "partial"
+      },
+      "scope": "Existing cut, carry and incremental timing searches cover selected targets. R71 preserves ordered selection and validates improvements with full STA across serial and parallel trial scoring.",
+      "gap": "Use early path rankings on processor designs with hold and area safeguards.",
+      "evidence": [
+        "synth-rs/benchmarks/TIMING_MAP.md",
+        "synth-rs/benchmarks/INCREMENTAL.md",
+        "synth-rs/benchmarks/r71/README.md"
+      ]
+    },
+    "TIM04": {
+      "name": "PDK timing and constraints",
+      "support": {
+        "shared": "partial"
+      },
+      "scope": "SG13G2 typical-corner setup, hold, latch, reset and SRAM reports on two Ibex tops. R67 joins distinct root and gated endpoints to pre-map predictions. R70 compares driver loads, transitions, network latency and all R65 timing groups. R79 compares typical and slow standard-cell and SRAM timing in two modes through detailed routing.",
+      "gap": "Matching fast SRAM and cell temperatures, RC corners, variation, scan constraints and signoff correlation.",
+      "evidence": [
+        "synth-rs/benchmarks/r65/README.md",
+        "synth-rs/benchmarks/r67/README.md",
+        "synth-rs/benchmarks/r70/README.md",
+        "synth-rs/benchmarks/r79/README.md"
+      ]
+    },
+    "ASIC01": {
+      "name": "Cell and macro binding",
+      "support": {
+        "shared": "partial"
+      },
+      "scope": "R63 storage contracts and R64 SG13G2 register, latch, gate and SRAM bindings. R70 adds characterized SG13G2 buffers to both Ibex assemblies. R76 checks register expansion, qualified 4×8 macro export and rejection of conflicting writers. R79 checks slow and typical SRAM timing and rechecks original cell connectivity after CTS.",
+      "gap": "More macro shapes, cell families, independent model checks and PDKs.",
+      "evidence": [
+        "synth-rs/benchmarks/r64/README.md",
+        "synth-rs/benchmarks/r70/README.md",
+        "synth-rs/benchmarks/r76/README.md",
+        "synth-rs/benchmarks/r79/README.md"
+      ]
+    },
+    "ASIC02": {
+      "name": "Functional assurance",
+      "support": {
+        "shared": "partial"
+      },
+      "scope": "Partition proofs, separate storage proofs and independent simulation under stated assumptions. R66 checks traced and plain exports, proof logs and independent replay. R69 verifies ordered SAT work, exhaustion diagnostics and replay. R70 checks flat pin connectivity after buffer contraction and replays both repaired exports. R74 reruns proofs on cache hits and tests corrupt and stale entries, proof limits and concurrent writers. R75 compares source and mapped simulation and requires mapped equivalence for each pass. The OpenTitan maximum tree reaches the SAT learned-literal limit.",
+      "gap": "Broaden independent RTL-to-netlist checks and negative tests for every new transform.",
+      "evidence": [
+        "synth-rs/benchmarks/r31/README.md",
+        "synth-rs/benchmarks/r64/README.md",
+        "synth-rs/benchmarks/r66/README.md",
+        "synth-rs/benchmarks/r69/README.md",
+        "synth-rs/benchmarks/r70/README.md",
+        "synth-rs/benchmarks/r74/README.md",
+        "synth-rs/benchmarks/r75/matrix.md",
+        "synth-rs/benchmarks/r75/reference.json"
+      ]
+    },
+    "ASIC03": {
+      "name": "Physical implementation readiness",
+      "support": {
+        "shared": "partial"
+      },
+      "scope": "OpenROAD placement, clock trees, signal routing and OpenRCX nominal extraction on two SG13G2 Ibex assemblies. Both fail timing and electrical checks. ICache has one Metal2 spacing violation.",
+      "gap": "Power distribution, removal of physical and electrical violations, independent DRC and LVS, variation and signoff timing.",
+      "evidence": [
+        "synth-rs/benchmarks/r65/README.md",
+        "synth-rs/benchmarks/r79/README.md"
+      ]
+    }
+  },
+  "milestones": [
+    {
+      "id": "R66",
+      "name": "Measure time to a verified netlist",
+      "status": "done",
+      "targets": [
+        "PERF01",
+        "PERF06",
+        "ASIC02"
+      ],
+      "action": "Extend the existing profile and harness to time nested stages on fixed release inputs. Keep reference simulation and STA on separate clocks.",
+      "acceptance": [
+        "Archive serial traces, hashes, machine configuration, peak RSS and paired repeated runs for the R66 corpus.",
+        "Reconcile the trace with elapsed wall time. Name the largest avoidable serial cost and the largest independent work set, including their measured shares.",
+        "Replay with profiling disabled and show that outputs, proof outcomes and diagnostics agree. Report profiling overhead."
+      ],
+      "evidence": [
+        "synth-rs/benchmarks/r66/README.md",
+        "synth-rs/benchmarks/r66/reference.json",
+        "synth-rs/benchmarks/r66/samples.json.gz",
+        "synth-rs/benchmarks/r66/test_spans.py"
+      ]
+    },
+    {
+      "id": "R67",
+      "name": "Find likely hardware critical paths before mapping",
+      "status": "done",
+      "targets": [
+        "TIM01",
+        "TIM04",
+        "SV09",
+        "SV28"
+      ],
+      "action": "Trace register, I/O, latch and macro boundaries at word lowering. Refine after bitblast and AIG with width, operator, depth and fanout costs. Keep launch and capture clocks distinct.",
+      "acceptance": [
+        "Emit ranked endpoint IDs, source locations where available, path contributors, assumptions and unsupported boundaries before techmap.",
+        "Join predictions to R65 endpoint reports on both tops. Report top-K recall, unmatched endpoints, time to first estimate and runtime overhead against a depth-only baseline.",
+        "Keep estimates advisory. Do not prune transformations or certify timing from them."
+      ],
+      "evidence": [
+        "synth-rs/benchmarks/r67/README.md",
+        "synth-rs/benchmarks/r67/reference.json",
+        "synth-rs/benchmarks/r67/default.json.gz",
+        "synth-rs/benchmarks/r67/icache.json.gz",
+        "synth-rs/benchmarks/r67/test_paths.py"
+      ]
+    },
+    {
+      "id": "R68",
+      "name": "Bound CPU workers and memory",
+      "status": "done",
+      "targets": [
+        "PERF01",
+        "PERF02",
+        "PERF06"
+      ],
+      "action": "Introduce one execution budget across eligible stages. Start with existing independent architecture candidates and a serial fallback.",
+      "acceptance": [
+        "Compare 1, 2, 4 and available physical cores. Record wall time, CPU time, RSS, work imbalance and waiting.",
+        "Test nested work, worker failure, cancellation and low-memory fallback. Preserve serial result ordering and tie breaks."
+      ],
+      "evidence": [
+        "synth-rs/crates/passes/src/budget.rs",
+        "synth-rs/benchmarks/r68/README.md",
+        "synth-rs/benchmarks/r68/reference.json",
+        "synth-rs/benchmarks/r68/check.py",
+        "synth-rs/benchmarks/r68/report.py"
+      ]
+    },
+    {
+      "id": "R69",
+      "name": "Accelerate the measured synthesis bottleneck",
+      "status": "done",
+      "targets": [
+        "PERF01",
+        "PERF02",
+        "PERF03",
+        "ASIC02"
+      ],
+      "action": "Choose one hotspot from R66. Remove repeated work first, then distribute independent work on immutable inputs if it helps. Consider proof preparation, simulation batches or cut evaluation.",
+      "acceptance": [
+        "Record the selection calculation and compare optimized serial against parallel and the original serial baseline.",
+        "Preserve cumulative SAT limits, exact cache semantics, first failure and counterexample replay. Exercise unknown and exhaustion cases.",
+        "Publish end-to-end results on both Ibex tops and the small controls. Retain a faster serial path when workers lose."
+      ],
+      "evidence": [
+        "synth-rs/benchmarks/r69/README.md",
+        "synth-rs/benchmarks/r69/reference.json",
+        "synth-rs/benchmarks/r69/queries.json",
+        "synth-rs/benchmarks/r69/audit_queries.py",
+        "synth-rs/benchmarks/r69/check.py",
+        "synth-rs/crates/passes/src/aig/partition.rs",
+        "synth-rs/crates/passes/src/equiv/partitions.rs"
+      ]
+    },
+    {
+      "id": "R70",
+      "name": "Repair high-fanout data and gated clocks",
+      "status": "done",
+      "targets": [
+        "TIM01",
+        "TIM02",
+        "TIM04",
+        "ASIC01",
+        "ASIC02",
+        "SV09"
+      ],
+      "action": "Use early warnings to select one data net and the gated clock. Build load-bounded trees from characterized SG13G2 buffers, preserving the root and held enable.",
+      "acceptance": [
+        "Verify leaf connectivity, clock polarity and sink sets. Repeat logic and storage checks and replay both mapped and flattened netlists.",
+        "Rerun R65 with unchanged constraints. Report all affected drivers, capacitance, slew, clock latency, setup, hold, recovery, removal, area and runtime. Reject candidates that merely move the overload."
+      ],
+      "evidence": [
+        "synth-rs/benchmarks/r70/README.md",
+        "synth-rs/benchmarks/r70/default.json",
+        "synth-rs/benchmarks/r70/icache.json",
+        "synth-rs/benchmarks/r70/test_repair.py"
+      ]
+    },
+    {
+      "id": "R71",
+      "name": "Parallelize timing and mapping trials",
+      "status": "done",
+      "targets": [
+        "PERF02",
+        "PERF04",
+        "TIM01",
+        "TIM03"
+      ],
+      "action": "Score independent candidate regions against an immutable snapshot. Recheck conflicts and commit deterministically. Extend the incremental timing scorer where measurements justify it.",
+      "acceptance": [
+        "Check every accepted edit against a full recompute on regression designs, including invalidation after fanout changes.",
+        "Compare identical search budgets, endpoint slacks, area, netlist hashes, proofs and wall time. Reject stale rankings."
+      ],
+      "evidence": [
+        "synth-rs/benchmarks/r71/README.md",
+        "synth-rs/benchmarks/r71/results.json",
+        "synth-rs/benchmarks/r71/check.py",
+        "synth-rs/crates/techlib/tests/nldm.rs"
+      ]
+    },
+    {
+      "id": "R72",
+      "name": "Decide whether a GPU is worthwhile",
+      "status": "done",
+      "targets": [
+        "PERF01",
+        "PERF05",
+        "PERF06"
+      ],
+      "action": "Select one measured batch kernel. Compare bit-parallel simulation, cut truth tables and levelized propagation by workload size, memory traffic and regularity.",
+      "acceptance": [
+        "Estimate the best possible end-to-end gain from the remaining CPU share. Measure packing, upload, synchronization, download and verification on available hardware.",
+        "Record a go or defer decision, crossover size, hardware and fallback. If no GPU is available record the missing evidence and defer the experiment."
+      ],
+      "evidence": [
+        "synth-rs/benchmarks/r72/README.md",
+        "synth-rs/benchmarks/r72/reference.json",
+        "synth-rs/benchmarks/r72/samples.json.gz",
+        "synth-rs/benchmarks/r72/check.py"
+      ],
+      "decision": "defer"
+    },
+    {
+      "id": "R73",
+      "name": "Qualify one optional GPU kernel",
+      "status": "deferred",
+      "targets": [
+        "PERF05",
+        "PERF02",
+        "ASIC02"
+      ],
+      "action": "Proceed only after a positive R72 decision. Keep builds CPU-only by default and select the device at runtime for profitable batches.",
+      "acceptance": [
+        "Cross-check against the CPU implementation on random, adversarial and production inputs. Preserve CPU proof checks and deterministic choices.",
+        "Test missing devices, memory exhaustion, cancellation and retry. Publish full-flow speedup including cold and warm device startup or defer with evidence."
+      ],
+      "evidence": [
+        "synth-rs/benchmarks/r72/README.md",
+        "synth-rs/benchmarks/r72/reference.json"
+      ],
+      "revisit": "Reopen after a measured critical stage shows transfer-inclusive GPU savings over a tuned CPU at real batch sizes with CPU verification."
+    },
+    {
+      "id": "R74",
+      "name": "Scale repeated builds and design batches",
+      "status": "done",
+      "targets": [
+        "PERF04",
+        "PERF06",
+        "PERF02",
+        "ASIC02"
+      ],
+      "action": "Use measured edit workloads to cache one reusable stage. Include source, includes, macros, parameters, frontend, tool, library, constraints and proof assumptions in relevant invalidation keys.",
+      "acceptance": [
+        "Compare cold, warm and one-module edits to clean rebuilds. Inject stale and corrupted entries.",
+        "Measure single-job latency separately from throughput with concurrent jobs under one host memory budget."
+      ],
+      "evidence": [
+        "synth-rs/benchmarks/r74/README.md",
+        "synth-rs/benchmarks/r74/reference.json",
+        "synth-rs/benchmarks/r74/latency.json",
+        "synth-rs/benchmarks/r74/throughput.json",
+        "synth-rs/benchmarks/r74/check.py",
+        "synth-rs/benchmarks/r74/batch.py",
+        "synth-rs/crates/passes/src/techmap/cache.rs"
+      ]
+    },
+    {
+      "id": "R75",
+      "name": "Measure independent SystemVerilog compatibility",
+      "status": "done",
+      "targets": [
+        "SV34",
+        "ASIC02"
+      ],
+      "action": "Add pinned, license-reviewed synthesizable cases from sv-tests, Yosys or yosys-slang, PULP common_cells and an external processor or AXI design. Link each case to feature IDs. Include PicoRV32 or VexRiscv as a control and stage larger OpenTitan, CVA6 and AXI configurations as resources allow.",
+      "acceptance": [
+        "Record parse, elaboration, import, lowering, mapping, simulation and proof outcomes independently for both frontends. Distinguish expected rejection, timeout, blocked and untested.",
+        "Report project-level blockers and prioritize the next gaps by affected designs. Preserve the historical R26 denominator."
+      ],
+      "evidence": [
+        "synth-rs/benchmarks/r75/README.md",
+        "synth-rs/benchmarks/r75/manifest.json",
+        "synth-rs/benchmarks/r75/matrix.md",
+        "synth-rs/benchmarks/r75/reference.json",
+        "synth-rs/benchmarks/r75/run.py",
+        "synth-rs/benchmarks/r75/sim.py",
+        "synth-rs/benchmarks/r75/test_matrix.py"
+      ]
+    },
+    {
+      "id": "R76",
+      "name": "Expand shared memory and aggregate lowering",
+      "status": "done",
+      "targets": [
+        "SV06",
+        "SV19",
+        "SV20",
+        "SV21",
+        "SV26",
+        "SV27",
+        "SV32",
+        "ASIC01"
+      ],
+      "action": "Choose the highest-impact R75 memory pattern. Specify read latency, collisions, masks, initialization and fallback before adding the smallest necessary IR extension.",
+      "acceptance": [
+        "Exercise both frontend paths where available, mapped and expanded semantics, unsupported collisions and adverse alias cases.",
+        "Extend storage proofs and independent waveform comparisons. Measure area, runtime and memory growth."
+      ],
+      "evidence": [
+        "synth-rs/benchmarks/r76/README.md",
+        "synth-rs/benchmarks/r76/results.json",
+        "synth-rs/benchmarks/r76/run.py",
+        "synth-rs/benchmarks/r76/bank.sv",
+        "synth-rs/benchmarks/r76/tb.sv",
+        "synth-rs/crates/rtl-lower/tests/structural_arrays.rs",
+        "synth-rs/benchmarks/r75/updates.json",
+        "synth-rs/benchmarks/r76/before.json"
+      ]
+    },
+    {
+      "id": "R77",
+      "name": "Close control, arithmetic and type gaps",
+      "status": "done",
+      "targets": [
+        "SV02",
+        "SV03",
+        "SV04",
+        "SV05",
+        "SV06",
+        "SV07",
+        "SV08",
+        "SV10",
+        "SV11",
+        "SV12",
+        "SV13",
+        "SV14",
+        "SV15",
+        "SV16",
+        "SV17",
+        "SV18",
+        "SV24",
+        "SV25",
+        "TIM03"
+      ],
+      "action": "Pick one R75 blocker at a time. Prefer shared lowering, then the slang adapter, then native syntax where it unlocks a target. Split unrelated changes into separate checkpoints.",
+      "acceptance": [
+        "Record accepted and rejected boundaries for each selected case. Add sizing, signedness, overlap, startup and expansion-limit regressions as applicable.",
+        "Re-run affected projects with equivalent results and compare arithmetic delay, area and runtime. Leave untouched feature ratings unchanged."
+      ],
+      "evidence": [
+        "synth-rs/benchmarks/r77/README.md",
+        "synth-rs/benchmarks/r77/results.json",
+        "synth-rs/benchmarks/r75/updates.json",
+        "synth-rs/crates/rtl-ir/src/assignment.rs",
+        "synth-rs/crates/rtl-lower/tests/destinations.rs"
+      ]
+    },
+    {
+      "id": "R78",
+      "name": "Qualify integration and I/O boundaries",
+      "status": "done",
+      "targets": [
+        "SV01",
+        "SV22",
+        "SV23",
+        "SV28",
+        "SV29",
+        "SV30",
+        "SV31",
+        "SV33",
+        "ASIC02"
+      ],
+      "action": "Prioritize a real integration blocker from R75. Specify static interface ownership, pad enables, clock relations or unknown-value policy before implementing that case.",
+      "acceptance": [
+        "Add positive, ambiguous and rejected examples and RTL differential tests. Make external assumptions explicit.",
+        "Report unresolved inout, CDC, four-state and preprocessing limits independently. No implicit conversion of X or Z to zero."
+      ],
+      "evidence": [
+        "synth-rs/benchmarks/r78/README.md",
+        "synth-rs/benchmarks/r75/updates.json",
+        "synth-rs/benchmarks/r75/test_matrix.py",
+        "synth-rs/crates/slang-frontend/tests/directives.rs",
+        "synth-rs/crates/rtl-lower/tests/diagnostics.rs"
+      ]
+    },
+    {
+      "id": "R79",
+      "name": "Correlate timing against physical implementation",
+      "status": "done",
+      "targets": [
+        "TIM01",
+        "TIM02",
+        "TIM03",
+        "TIM04",
+        "ASIC01",
+        "ASIC03"
+      ],
+      "action": "Use additional characterized corners and modes on the same design. Compare early estimates and pin-load STA to placed, clock-tree and routed timing with extracted parasitics where available.",
+      "acceptance": [
+        "Audit clock coverage, exceptions, setup, hold, reset and macro arcs. Quantify endpoint rank error by stage and corner on held-out designs.",
+        "Publish remaining electrical, physical and signoff gaps. Clearly identify missing models and untested corners."
+      ],
+      "evidence": [
+        "synth-rs/benchmarks/r79/README.md",
+        "synth-rs/benchmarks/r79/table.md",
+        "synth-rs/benchmarks/r79/observations.json.gz",
+        "synth-rs/benchmarks/r79/test_correlation.py",
+        "synth-rs/benchmarks/r79/pdk.json"
+      ]
+    },
+    {
+      "id": "R80",
+      "name": "Publish an industrial readiness scorecard",
+      "status": "planned",
+      "targets": [
+        "ASIC01",
+        "ASIC02",
+        "ASIC03",
+        "PERF06",
+        "SV34",
+        "TIM04"
+      ],
+      "action": "Freeze a reproducible release corpus, supported feature profiles, resource envelopes, known failures, proof assumptions and timing scenarios.",
+      "acceptance": [
+        "Rebuild from a clean checkout and compare CPU and optional GPU runs against the serial oracle. Archive QoR, correctness, scalability and compatibility evidence.",
+        "Classify each workload as qualified, limited or blocked. Keep unverified requirements open and schedule follow-ups from measured bottlenecks."
+      ],
+      "evidence": []
+    }
+  ]
+}
