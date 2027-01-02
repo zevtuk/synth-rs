@@ -116,5 +116,28 @@
       "vectors": 150,
       "sha256": "bd482439e909565d4b9d8b1a59a8aa6f527cf7c9ab085954801bcc887a5ca579"
     }
+  },
+  "prim_max_tree": {
+    "slang": {
+      "stages": {
+        "profile": "pass",
+        "parse": "pass",
+        "elaboration": "pass",
+        "import": "pass",
+        "lowering": "pass",
+        "mapping": "pass",
+        "simulation": "pass",
+        "proof": "pass"
+      },
+      "mapped_sha256": "bda725917a19109210e750b53b3875fc345e2bb0b8a1738f67ecb8b2a7b2e3e1",
+      "simulation": {
+        "vectors": 420,
+        "sha256": "614d71baf92b40bf57c9016f768f13ba315b664c9bf91380cc7fcdfd53a98f77"
+      }
+    },
+    "source": {
+      "vectors": 420,
+      "sha256": "614d71baf92b40bf57c9016f768f13ba315b664c9bf91380cc7fcdfd53a98f77"
+    }
   }
 }

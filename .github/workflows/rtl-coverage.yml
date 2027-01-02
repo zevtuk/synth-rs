@@ -72,3 +72,14 @@ jobs:
         run: |
           python3 -B benchmarks/r79/test_correlation.py
           python3 -B benchmarks/r79/report.py | diff -u benchmarks/r79/table.md -
+          python3 -B benchmarks/r80/test_scorecard.py
+          python3 -B benchmarks/r80/scorecard.py | diff -u benchmarks/r80/scorecard.md -
+          python3 -B benchmarks/r81/test_distribution.py
+          python3 -B benchmarks/r81/decision.py | diff -u benchmarks/r81/table.md -
+          python3 -B benchmarks/r81/decision.py --json | diff -u benchmarks/r81/decisions.json -
+          python3 -B benchmarks/r82/model.py | diff -u benchmarks/r82/model.json -
+          python3 -B benchmarks/r82/test_ranking.py
+          python3 -B benchmarks/r82/evaluate.py | diff -u benchmarks/r82/table.md -
+          python3 -B benchmarks/r83/summary.py | diff -u benchmarks/r83/table.md -
+      - if: matrix.frontend == 'slang'
+        run: python3 -B benchmarks/r83/qualify.py build/r83-ci

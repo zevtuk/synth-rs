@@ -486,7 +486,7 @@
         "native": "partial",
         "slang": "partial"
       },
-      "scope": "Selected arbiter and UART runs on both paths. Slang also covers pinned Ibex and subsystem configurations. R75 measures 28 external configurations across seven projects. All passed independent Verilator lint. The full flow passed 8 on native and 19 on the slang path. R76 fixes native mem_port. R77 fixes lhs_concat_dynamic on both paths using the Yosys assertion oracle due to source simulator disagreement. R78 adds slang passes for axi_response and axi_increment. The stable replay passes 9 native and 21 slang configurations out of 27, omitting the 256-bit stress case.",
+      "scope": "Selected arbiter and UART runs on both paths. Slang also covers pinned Ibex and subsystem configurations. R75 measures 28 external configurations across seven projects. All passed independent Verilator lint. The full flow passed 8 on native and 19 on the slang path. R76 fixes native mem_port. R77 fixes lhs_concat_dynamic on both paths using the Yosys assertion oracle due to source simulator disagreement. R78 adds slang passes for axi_response and axi_increment. R83 adds prim_max_tree on slang. The stable replay passes 9 native and 22 slang configurations out of 27. Including the 256-bit stress case gives 10 native and 23 slang passes out of 28.",
       "gap": "Native preprocessing and package parsing, guarded AXI interface calls and CVA6 assertion macros block integration. Full OpenTitan and CVA6 systems remain untested.",
       "evidence": [
         "matrix:arbiter",
@@ -497,7 +497,10 @@
         "synth-rs/benchmarks/r75/reference.json",
         "synth-rs/benchmarks/r76/README.md",
         "synth-rs/benchmarks/r77/README.md",
-        "synth-rs/benchmarks/r78/README.md"
+        "synth-rs/benchmarks/r78/README.md",
+        "synth-rs/benchmarks/r80/scorecard.md",
+        "synth-rs/benchmarks/r83/README.md",
+        "synth-rs/benchmarks/r83/results.json"
       ]
     },
     "PERF01": {
@@ -505,7 +508,7 @@
       "support": {
         "shared": "partial"
       },
-      "scope": "CLI command and SAT profiling plus nested R66 spans, worker dependencies, longest chain, peak RSS and paired overhead on P5 and Ibex. R68 traces admitted slots and estimated trial memory. R69 counts avoided AIG lift query constructions. R72 measures cut enumeration separately from cover selection.",
+      "scope": "CLI command and SAT profiling plus nested R66 spans, worker dependencies, longest chain, peak RSS and paired overhead on P5 and Ibex. R68 traces admitted slots and estimated trial memory. R69 counts avoided AIG lift query constructions. R72 measures cut enumeration separately from cover selection. R82 measures early reporting, parsing and ranking separately from FIFO STA.",
       "gap": "Separate remaining boundary, local extraction and cache lookup costs. Identify allocation hotspots in mapping.",
       "evidence": [
         "synth-rs/crates/cli/src/profile.rs",
@@ -513,7 +516,8 @@
         "synth-rs/benchmarks/r66/README.md",
         "synth-rs/benchmarks/r68/README.md",
         "synth-rs/benchmarks/r69/README.md",
-        "synth-rs/benchmarks/r72/README.md"
+        "synth-rs/benchmarks/r72/README.md",
+        "synth-rs/benchmarks/r82/table.md"
       ]
     },
     "PERF02": {
@@ -538,12 +542,14 @@
       "support": {
         "shared": "partial"
       },
-      "scope": "Exact per-lift reuse of retained UNSAT constructions, bounded parallel preparation and ordered cumulative SAT limits validated against both Ibex tops.",
+      "scope": "Exact per-lift reuse of retained UNSAT constructions, bounded parallel preparation and ordered cumulative SAT limits validated against both Ibex tops. R83 partitions compare-select proofs below the usual size threshold. The maximum tree used 60 searches and 2,488 exact reuses.",
       "gap": "Reduce remaining lift and mapping work. Investigate the small arithmetic regressions and the limited incremental benefit from workers.",
       "evidence": [
         "synth-rs/crates/passes/src/equiv/partitions.rs",
         "synth-rs/benchmarks/r31/README.md",
-        "synth-rs/benchmarks/r69/README.md"
+        "synth-rs/benchmarks/r69/README.md",
+        "synth-rs/benchmarks/r83/README.md",
+        "synth-rs/benchmarks/r83/results.json"
       ]
     },
     "PERF04": {
@@ -584,7 +590,8 @@
         "synth-rs/benchmarks/r66/README.md",
         "synth-rs/benchmarks/r68/README.md",
         "synth-rs/benchmarks/r72/README.md",
-        "synth-rs/benchmarks/r74/README.md"
+        "synth-rs/benchmarks/r74/README.md",
+        "synth-rs/benchmarks/r80/scorecard.md"
       ]
     },
     "TIM01": {
@@ -592,15 +599,16 @@
       "support": {
         "shared": "partial"
       },
-      "scope": "Advisory setup and hold ranking at word, bit and AIG stages. Both Ibex tops have source-linked top-20 recall against OpenSTA. R70 refines R67 warnings with mapped fanout on both Ibex tops. R71 rechecks mapped setup rankings after fanout changes. Early rankings remain advisory. R79 measures weighted rank error and top-20 hits through nominal routed extraction.",
-      "gap": "Improve hold, clock skew, SRAM and word-level estimates. Validate on unrelated designs before using predictions to guide synthesis.",
+      "scope": "Advisory setup and hold ranking at word, bit and AIG stages. Both Ibex tops have source-linked top-20 recall against OpenSTA. R70 refines R67 warnings with mapped fanout on both Ibex tops. R71 rechecks mapped setup rankings after fanout changes. Early rankings remain advisory. R79 measures weighted rank error and top-20 hits through nominal routed extraction. R82 froze two peak-load adjustments on default Ibex. Neither recovered a missed routed endpoint on ICache or an unrelated 8×32 PULP FIFO.",
+      "gap": "Resolve structural ties using IO budgets, clock skew and differentiated physical loads. Validate hold and setup across more unrelated designs before guiding synthesis.",
       "evidence": [
         "synth-rs/benchmarks/r65/README.md",
         "synth-rs/crates/cli/src/timing.rs",
         "synth-rs/benchmarks/r67/README.md",
         "synth-rs/benchmarks/r70/README.md",
         "synth-rs/benchmarks/r71/README.md",
-        "synth-rs/benchmarks/r79/README.md"
+        "synth-rs/benchmarks/r79/README.md",
+        "synth-rs/benchmarks/r82/table.md"
       ]
     },
     "TIM02": {
@@ -608,13 +616,15 @@
       "support": {
         "shared": "partial"
       },
-      "scope": "Selected mapped load repair exists. R65 exposes an overloaded clock gate. R70 verifies bounded buffer trees for the gated clock and one data net on each pinned Ibex export. R79 audits the clock buffers and gate loading after physical CTS on the R65 assemblies.",
-      "gap": "Repair remaining high fanout and reset distribution, skew, negative slack and electrical violations.",
+      "scope": "Selected mapped load repair exists. R65 exposes an overloaded clock gate. R70 verifies bounded buffer trees for the gated clock and one data net on each pinned Ibex export. R79 audits the clock buffers and gate loading after physical CTS on the R65 assemblies. R81 tested spatially grouped trees for reset and four data nets per R80 assembly. Both trials reduced loads but regressed reset removal and were rejected.",
+      "gap": "Separate data buffering from reset repair. Preserve minimum reset delay and hold slack while reducing fanout, skew and electrical violations.",
       "evidence": [
         "synth-rs/benchmarks/r65/README.md",
         "synth-rs/benchmarks/QOR.md",
         "synth-rs/benchmarks/r70/README.md",
-        "synth-rs/benchmarks/r79/README.md"
+        "synth-rs/benchmarks/r79/README.md",
+        "synth-rs/benchmarks/r81/README.md",
+        "synth-rs/benchmarks/r81/table.md"
       ]
     },
     "TIM03": {
@@ -635,13 +645,17 @@
       "support": {
         "shared": "partial"
       },
-      "scope": "SG13G2 typical-corner setup, hold, latch, reset and SRAM reports on two Ibex tops. R67 joins distinct root and gated endpoints to pre-map predictions. R70 compares driver loads, transitions, network latency and all R65 timing groups. R79 compares typical and slow standard-cell and SRAM timing in two modes through detailed routing.",
+      "scope": "SG13G2 typical-corner setup, hold, latch, reset and SRAM reports on two Ibex tops. R67 joins distinct root and gated endpoints to pre-map predictions. R70 compares driver loads, transitions, network latency and all R65 timing groups. R79 compares typical and slow standard-cell and SRAM timing in two modes through detailed routing. R81 reran all 20 views per original and buffered assembly, including recovery, removal and SRAM timing. R82 compares SG13G2 CTS and nominal extraction on a single-clock PULP FIFO with a 20 ns clock.",
       "gap": "Matching fast SRAM and cell temperatures, RC corners, variation, scan constraints and signoff correlation.",
       "evidence": [
         "synth-rs/benchmarks/r65/README.md",
         "synth-rs/benchmarks/r67/README.md",
         "synth-rs/benchmarks/r70/README.md",
-        "synth-rs/benchmarks/r79/README.md"
+        "synth-rs/benchmarks/r79/README.md",
+        "synth-rs/benchmarks/r80/scorecard.md",
+        "synth-rs/benchmarks/r81/README.md",
+        "synth-rs/benchmarks/r81/table.md",
+        "synth-rs/benchmarks/r82/table.md"
       ]
     },
     "ASIC01": {
@@ -655,7 +669,8 @@
         "synth-rs/benchmarks/r64/README.md",
         "synth-rs/benchmarks/r70/README.md",
         "synth-rs/benchmarks/r76/README.md",
-        "synth-rs/benchmarks/r79/README.md"
+        "synth-rs/benchmarks/r79/README.md",
+        "synth-rs/benchmarks/r80/scorecard.md"
       ]
     },
     "ASIC02": {
@@ -663,7 +678,7 @@
       "support": {
         "shared": "partial"
       },
-      "scope": "Partition proofs, separate storage proofs and independent simulation under stated assumptions. R66 checks traced and plain exports, proof logs and independent replay. R69 verifies ordered SAT work, exhaustion diagnostics and replay. R70 checks flat pin connectivity after buffer contraction and replays both repaired exports. R74 reruns proofs on cache hits and tests corrupt and stale entries, proof limits and concurrent writers. R75 compares source and mapped simulation and requires mapped equivalence for each pass. The OpenTitan maximum tree reaches the SAT learned-literal limit.",
+      "scope": "Partition proofs, separate storage proofs and independent simulation under stated assumptions. R66 checks traced and plain exports, proof logs and independent replay. R69 verifies ordered SAT work, exhaustion diagnostics and replay. R70 checks flat pin connectivity after buffer contraction and replays both repaired exports. R74 reruns proofs on cache hits and tests corrupt and stale entries, proof limits and concurrent writers. R75 compares source and mapped simulation and requires mapped equivalence for each pass. R83 proves the OpenTitan maximum tree on slang, checks 420 vectors and replays a failing validity-gate mutation. A one-literal budget still returns unknown.",
       "gap": "Broaden independent RTL-to-netlist checks and negative tests for every new transform.",
       "evidence": [
         "synth-rs/benchmarks/r31/README.md",
@@ -673,7 +688,10 @@
         "synth-rs/benchmarks/r70/README.md",
         "synth-rs/benchmarks/r74/README.md",
         "synth-rs/benchmarks/r75/matrix.md",
-        "synth-rs/benchmarks/r75/reference.json"
+        "synth-rs/benchmarks/r75/reference.json",
+        "synth-rs/benchmarks/r80/scorecard.md",
+        "synth-rs/benchmarks/r83/README.md",
+        "synth-rs/benchmarks/r83/results.json"
       ]
     },
     "ASIC03": {
@@ -681,11 +699,14 @@
       "support": {
         "shared": "partial"
       },
-      "scope": "OpenROAD placement, clock trees, signal routing and OpenRCX nominal extraction on two SG13G2 Ibex assemblies. Both fail timing and electrical checks. ICache has one Metal2 spacing violation.",
+      "scope": "SG13G2 placement, CTS, signal routing and nominal extraction. R81 refreshed both R80 Ibex exports. Default and ICache still fail timing and electrical checks. The retained ICache route has four spacing reports. The rejected buffered ICache route has 97 short reports and 48 spacing reports.",
       "gap": "Power distribution, removal of physical and electrical violations, independent DRC and LVS, variation and signoff timing.",
       "evidence": [
         "synth-rs/benchmarks/r65/README.md",
-        "synth-rs/benchmarks/r79/README.md"
+        "synth-rs/benchmarks/r79/README.md",
+        "synth-rs/benchmarks/r80/scorecard.md",
+        "synth-rs/benchmarks/r81/README.md",
+        "synth-rs/benchmarks/r81/table.md"
       ]
     }
   },
@@ -1044,7 +1065,7 @@
     {
       "id": "R80",
       "name": "Publish an industrial readiness scorecard",
-      "status": "planned",
+      "status": "done",
       "targets": [
         "ASIC01",
         "ASIC02",
@@ -1058,7 +1079,78 @@
         "Rebuild from a clean checkout and compare CPU and optional GPU runs against the serial oracle. Archive QoR, correctness, scalability and compatibility evidence.",
         "Classify each workload as qualified, limited or blocked. Keep unverified requirements open and schedule follow-ups from measured bottlenecks."
       ],
-      "evidence": []
+      "evidence": [
+        "synth-rs/benchmarks/r80/README.md",
+        "synth-rs/benchmarks/r80/scorecard.md",
+        "synth-rs/benchmarks/r80/evidence.json.gz",
+        "synth-rs/benchmarks/r80/samples.json.gz",
+        "synth-rs/benchmarks/r80/test_scorecard.py"
+      ]
+    },
+    {
+      "id": "R81",
+      "name": "Refresh Ibex routing and repair overloaded nets",
+      "status": "done",
+      "targets": [
+        "TIM02",
+        "TIM04",
+        "ASIC03"
+      ],
+      "action": "Regenerate both physical baselines from the R80 exports. Select high-load data and reset drivers from fresh electrical reports and evaluate bounded buffering.",
+      "acceptance": [
+        "Pin assembly hashes, constraints and tool versions. Compare baseline and repaired timing, electrical and routing violations across R79 views, plus area, runtime and memory.",
+        "Require connectivity and equivalence checks. Reject regressions in hold, recovery, removal or routing and retain an unchanged fallback."
+      ],
+      "evidence": [
+        "synth-rs/benchmarks/r81/README.md",
+        "synth-rs/benchmarks/r81/table.md",
+        "synth-rs/benchmarks/r81/observations.json.gz",
+        "synth-rs/benchmarks/r81/decisions.json",
+        "synth-rs/benchmarks/r81/test_distribution.py"
+      ]
+    },
+    {
+      "id": "R82",
+      "name": "Validate early path ranking beyond Ibex",
+      "status": "done",
+      "targets": [
+        "TIM01",
+        "TIM04",
+        "PERF01"
+      ],
+      "action": "Measure whether fanout and load estimates recover routed endpoints missed by the R79 bit predictor. Freeze weights before testing an unrelated design.",
+      "acceptance": [
+        "Compare top-20 recall, missing endpoints and rank error by setup and hold group at early stages and after CTS. Report analysis cost and preserve an advisory fallback."
+      ],
+      "evidence": [
+        "synth-rs/benchmarks/r82/README.md",
+        "synth-rs/benchmarks/r82/table.md",
+        "synth-rs/benchmarks/r82/model.json",
+        "synth-rs/benchmarks/r82/fifo.json.gz",
+        "synth-rs/benchmarks/r82/cost.json",
+        "synth-rs/benchmarks/r82/test_ranking.py"
+      ]
+    },
+    {
+      "id": "R83",
+      "name": "Resolve the external proof bottleneck",
+      "status": "done",
+      "targets": [
+        "ASIC02",
+        "SV34",
+        "PERF03"
+      ],
+      "action": "Profile the prim_max_tree proof budget exhaustion and test bounded proof partitioning with the reviewed R75 input.",
+      "acceptance": [
+        "Require checked equivalence, source simulation and a failing mutation before changing its rating. Retain unknown on exhaustion and report wall time, memory and SAT work."
+      ],
+      "evidence": [
+        "synth-rs/benchmarks/r83/README.md",
+        "synth-rs/benchmarks/r83/results.json",
+        "synth-rs/benchmarks/r83/table.md",
+        "synth-rs/benchmarks/r83/qualify.py",
+        "synth-rs/crates/passes/src/equiv/word.rs"
+      ]
     }
   ]
 }

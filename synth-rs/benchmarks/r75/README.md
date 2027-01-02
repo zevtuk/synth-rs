@@ -22,6 +22,10 @@ differently. The R77 replay passed 9 native and 19 slang rows.
 The 27 stable rows now have 9 native and 21 slang passes. AXI remap
 stops at the interface guard and CVA6 still stops at assertion macros.
 
+[R83](../r83/README.md) qualifies `prim_max_tree` on slang. The stable
+replay now passes 9 native and 22 slang rows out of 27. Including the
+256-bit stress case gives 10 native and 23 slang passes out of 28.
+
 ## Priorities at the R75 baseline
 
 1. **Memory and aggregate lowering (R76).** Start with Yosys `mem_port`.

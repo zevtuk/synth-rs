@@ -82,16 +82,54 @@ pub(crate) fn verify_adder(
             .cells
             .iter()
             .any(|c| matches!(c.kind, C::Binary { op: B::Mul, .. }));
-    // Keep small queries and the specialized memory and cofactor
-    // obligations on the original whole-design checker.
+    // Even small compare/select cones can exhaust the full miter: the
+    // reference uses borrow logic while lowering uses priority muxes.
+    // Prove the comparator before its result controls downstream data.
     const PARTITION_BITS: usize = 65_536;
-    if candidate.module.bits.len() >= PARTITION_BITS
-        && split.is_none()
+    if split.is_none()
         && word.module.memory.is_none()
+        && (candidate.module.bits.len() >= PARTITION_BITS || ordering_controls_mux(word))
     {
         return partition::verify(word, order, boundary, limits);
     }
     stats::verify("bitblast", Ok(boundary), limits)
+}
+
+/// Walk selector cones only, stopping at inputs and register outputs.
+/// The graph is validated. Removing a driver visits shared logic once.
+fn ordering_controls_mux(word: &WordNetlist) -> bool {
+    let ordered = |kind: &C| {
+        matches!(
+            kind,
+            C::Compare {
+                op: P::Lt | P::Le | P::Gt | P::Ge,
+                ..
+            }
+        )
+    };
+    let cells = &word.module.cells;
+    if !cells.iter().any(|c| ordered(&c.kind)) {
+        return false;
+    }
+    let mut drivers = BTreeMap::new();
+    let mut pending = Vec::new();
+    for cell in cells {
+        match cell.kind {
+            C::Dff { .. } => continue,
+            C::Mux { sel, .. } => pending.push(sel),
+            _ => (),
+        }
+        drivers.insert(cell.kind.output(), &cell.kind);
+    }
+    while let Some(id) = pending.pop() {
+        if let Some(kind) = drivers.remove(&id) {
+            if ordered(kind) {
+                return true;
+            }
+            pending.extend(kind.inputs());
+        }
+    }
+    false
 }
 
 fn match_signals<'a>(
@@ -556,6 +594,63 @@ mod tag_tests;
 mod tests {
     use super::*;
     use ir::{Direction::*, Edge, WordBuilder};
+
+    #[test]
+    fn partition_ordering_only_in_combinational_selector_cones() {
+        for (select, expected) in [
+            ("a > b", true),
+            ("v & (a >= b)", true),
+            ("~(a < b)", true),
+            ("a <= b", true),
+            ("a == b", false),
+            ("v", false),
+        ] {
+            // The unrelated comparison on z must not trigger partitioning.
+            let src = format!(
+                "module m(input [3:0] a,b, input v, output [3:0] y, output z);
+                assign y = ({select}) ? a : b; assign z = a < b; endmodule"
+            );
+            let word = elaborate::elaborate(&sv_frontend::parse(&src).unwrap()).unwrap();
+            let (_, stats) = crate::bitblast(&word).unwrap();
+            assert_eq!(stats.proof_stats.partitions > 0, expected, "{select}");
+        }
+        let src = "module m(input clk, input [3:0] a,b, output [3:0] y);
+            reg q; always @(posedge clk) q <= a < b; assign y = q ? a : b; endmodule";
+        let word = elaborate::elaborate(&sv_frontend::parse(src).unwrap()).unwrap();
+        assert!(!ordering_controls_mux(&word));
+    }
+
+    #[test]
+    fn compare_select_preserves_limits_and_replays_a_mutation() {
+        let src = "module m(input [3:0] a,b, input v, output [3:0] y);
+            wire pick; assign pick = v & (a > b); assign y = pick ? a : b; endmodule";
+        let word = elaborate::elaborate(&sv_frontend::parse(src).unwrap()).unwrap();
+        let order = word.validate().unwrap();
+        let (mut bits, wires) = crate::BitLowerPass::default().candidate_for_test(&word);
+        let stats = verify(&word, &order, &bits, &wires, Limits::default()).unwrap();
+        assert_eq!(stats.partitions, order.len());
+        let limits = Limits {
+            max_learned_literals: stats.search.learned_literals - 1,
+            ..Limits::default()
+        };
+        let err = verify(&word, &order, &bits, &wires, limits).unwrap_err();
+        assert_eq!(err.code, "E_LIMIT");
+        assert!(err.message.contains("SAT unknown"));
+        let last_mux = bits
+            .module
+            .cells
+            .iter_mut()
+            .rev()
+            .find_map(|cell| match &mut cell.kind {
+                Mux2 { t, f, .. } => Some((t, f)),
+                _ => None,
+            })
+            .unwrap();
+        std::mem::swap(last_mux.0, last_mux.1);
+        let err = verify(&word, &order, &bits, &wires, Limits::default()).unwrap_err();
+        assert_eq!(err.code, "E_EQUIV");
+        assert!(err.message.contains("SAT counterexample") && err.message.contains("Output("));
+    }
 
     #[test]
     fn overlapping_parity_reductions_prove_with_default_budget() {

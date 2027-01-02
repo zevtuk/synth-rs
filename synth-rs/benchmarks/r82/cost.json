@@ -1,0 +1,210 @@
+{
+  "python": "3.14.4",
+  "cpu": "AMD Ryzen 9 3900X 12-Core Processor",
+  "runs": {
+    "default": [
+      {
+        "parse": 67911099,
+        "weighted": 4040400,
+        "fanout": 4136800,
+        "overload": 4113000
+      },
+      {
+        "parse": 67905900,
+        "overload": 4304700,
+        "fanout": 4180900,
+        "weighted": 4053200
+      },
+      {
+        "parse": 67742300,
+        "weighted": 4057400,
+        "fanout": 4181200,
+        "overload": 4210200
+      },
+      {
+        "parse": 67739799,
+        "overload": 4195200,
+        "fanout": 4189800,
+        "weighted": 4134900
+      },
+      {
+        "parse": 67978400,
+        "weighted": 4041100,
+        "fanout": 4219600,
+        "overload": 4248700
+      },
+      {
+        "parse": 68201700,
+        "overload": 4392400,
+        "fanout": 4312700,
+        "weighted": 4212500
+      },
+      {
+        "parse": 68845399,
+        "weighted": 4265900,
+        "fanout": 4502300,
+        "overload": 4330800
+      },
+      {
+        "parse": 68961200,
+        "overload": 4321500,
+        "fanout": 4319400,
+        "weighted": 4145100
+      },
+      {
+        "parse": 67873800,
+        "weighted": 4147800,
+        "fanout": 4293800,
+        "overload": 4298700
+      },
+      {
+        "parse": 68235199,
+        "overload": 4410200,
+        "fanout": 4203400,
+        "weighted": 4085000
+      },
+      {
+        "parse": 68414900,
+        "weighted": 4188600,
+        "fanout": 4299200,
+        "overload": 4297100
+      }
+    ],
+    "icache": [
+      {
+        "parse": 86364300,
+        "weighted": 5373600,
+        "fanout": 5545400,
+        "overload": 5529800
+      },
+      {
+        "parse": 87603400,
+        "overload": 5580900,
+        "fanout": 5530100,
+        "weighted": 5295200
+      },
+      {
+        "parse": 87296499,
+        "weighted": 5254500,
+        "fanout": 5470200,
+        "overload": 5509500
+      },
+      {
+        "parse": 87908300,
+        "overload": 5653700,
+        "fanout": 5564400,
+        "weighted": 5431200
+      },
+      {
+        "parse": 86819699,
+        "weighted": 5282300,
+        "fanout": 5550800,
+        "overload": 5500100
+      },
+      {
+        "parse": 88577000,
+        "overload": 5676500,
+        "fanout": 5585700,
+        "weighted": 5362900
+      },
+      {
+        "parse": 87064700,
+        "weighted": 5375400,
+        "fanout": 5575400,
+        "overload": 5486500
+      },
+      {
+        "parse": 87106199,
+        "overload": 5561400,
+        "fanout": 5515500,
+        "weighted": 5381700
+      },
+      {
+        "parse": 88234400,
+        "weighted": 5428100,
+        "fanout": 5925900,
+        "overload": 5614400
+      },
+      {
+        "parse": 86447199,
+        "overload": 5630000,
+        "fanout": 5573400,
+        "weighted": 5474500
+      },
+      {
+        "parse": 87778100,
+        "weighted": 5423300,
+        "fanout": 5569500,
+        "overload": 5688800
+      }
+    ],
+    "fifo": [
+      {
+        "parse": 4624300,
+        "weighted": 532200,
+        "fanout": 506100,
+        "overload": 582300
+      },
+      {
+        "parse": 4574000,
+        "overload": 540200,
+        "fanout": 498100,
+        "weighted": 488600
+      },
+      {
+        "parse": 4614300,
+        "weighted": 549200,
+        "fanout": 500800,
+        "overload": 531900
+      },
+      {
+        "parse": 4679500,
+        "overload": 541900,
+        "fanout": 501300,
+        "weighted": 495500
+      },
+      {
+        "parse": 4589700,
+        "weighted": 532400,
+        "fanout": 528100,
+        "overload": 531200
+      },
+      {
+        "parse": 4644600,
+        "overload": 540800,
+        "fanout": 524500,
+        "weighted": 520800
+      },
+      {
+        "parse": 4893800,
+        "weighted": 577700,
+        "fanout": 503900,
+        "overload": 514600
+      },
+      {
+        "parse": 4695200,
+        "overload": 551500,
+        "fanout": 506300,
+        "weighted": 502800
+      },
+      {
+        "parse": 4659100,
+        "weighted": 534200,
+        "fanout": 528700,
+        "overload": 531500
+      },
+      {
+        "parse": 4672600,
+        "overload": 548800,
+        "fanout": 508100,
+        "weighted": 557799
+      },
+      {
+        "parse": 4685400,
+        "weighted": 542000,
+        "fanout": 510900,
+        "overload": 536100
+      }
+    ]
+  }
+}

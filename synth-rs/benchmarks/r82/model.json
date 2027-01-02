@@ -1,0 +1,92 @@
+{
+  "inputs": {
+    "default.json.gz": "9b3d20e675873b705a761727b772b925104f1b77eb63baabc209b35cad8d0ff5",
+    "observations.json.gz": "9fc5ffe815958b83a3395cff153c041ac9ebd5afe4101b090343f131564c9c3b"
+  },
+  "holdout": "pulp-platform/common_cells cc_fifo Depth=8 DataWidth=32",
+  "model_sha256": "a3651d1bcae201f80be527df022c5e7ccb2c8b701148b9f1e86dd6a1d150994c",
+  "fits": {
+    "fanout": {
+      "weight": 1,
+      "threshold": 0,
+      "grid": [
+        {
+          "weight": 1,
+          "hits": 14,
+          "mean_error": 311.09999999999997
+        },
+        {
+          "weight": 2,
+          "hits": 14,
+          "mean_error": 333.66249999999997
+        },
+        {
+          "weight": 4,
+          "hits": 14,
+          "mean_error": 350.65
+        },
+        {
+          "weight": 8,
+          "hits": 14,
+          "mean_error": 373.4
+        },
+        {
+          "weight": 16,
+          "hits": 13,
+          "mean_error": 412.66249999999997
+        },
+        {
+          "weight": 32,
+          "hits": 13,
+          "mean_error": 441.09999999999997
+        },
+        {
+          "weight": 64,
+          "hits": 13,
+          "mean_error": 448.8875
+        }
+      ]
+    },
+    "overload": {
+      "weight": 1,
+      "threshold": 75,
+      "grid": [
+        {
+          "weight": 1,
+          "hits": 14,
+          "mean_error": 302.9375
+        },
+        {
+          "weight": 2,
+          "hits": 14,
+          "mean_error": 318.4375
+        },
+        {
+          "weight": 4,
+          "hits": 14,
+          "mean_error": 318.4375
+        },
+        {
+          "weight": 8,
+          "hits": 14,
+          "mean_error": 318.4375
+        },
+        {
+          "weight": 16,
+          "hits": 14,
+          "mean_error": 318.4375
+        },
+        {
+          "weight": 32,
+          "hits": 14,
+          "mean_error": 318.4375
+        },
+        {
+          "weight": 64,
+          "hits": 14,
+          "mean_error": 318.4375
+        }
+      ]
+    }
+  }
+}

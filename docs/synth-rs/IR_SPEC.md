@@ -2617,7 +2617,7 @@ Additional rules:
 
 #### R41 partitioned word-to-bit equivalence
 
-For large bitblast candidates the checker may discharge the full set of
+For bitblast candidates the checker may discharge the full set of
 §8.1 observable equalities by induction over the validated combinational
 word order. Match the entire port, signal and DFF boundary before the
 first query. Only matched input and arbitrary Q pairs start as equal.
@@ -2642,7 +2642,10 @@ Charge every solver call to the original decision, conflict and learned
 literal limits. Report the original source and observable counts, local
 partitions and reuse, and summed CNF sizes and work over actual searches.
 The default implementation partitions candidates with at least 65,536
-bit wires. Memory contracts and explicit selector cofactors retain their
+bit wires. R83 also partitions smaller candidates when a mux selector
+depends combinationally on an ordering comparison (`<`, `<=`, `>`, `>=`).
+Trace selector inputs back to primary inputs and register outputs.
+Memory contracts and explicit selector cofactors retain their
 specialized whole-design checks.
 
 #### R42 partitioned bit-to-AIG equivalence

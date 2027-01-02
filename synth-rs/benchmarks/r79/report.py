@@ -24,7 +24,7 @@ def rank_error(predicted, reference):
                 worst_rank=matches[0])
 
 
-def audit(top, row, ref, stages):
+def audit(top, row, ref, stages, *, compare_r67=True):
     if "routed" in stages:
         check(row["signal_routed"] and row["iterations"][-1] == row["drc"], "routing incomplete")
         check(row["extracted"]["nets"] > 0, "no extracted nets")
@@ -65,7 +65,7 @@ def audit(top, row, ref, stages):
             check(all(a <= b + .001 for a, b in zip(slacks, slacks[1:])) and all(map(math.isfinite, slacks)), "invalid endpoint order")
             metric = g.replace("_max", "_setup").replace("_min", "_hold")
             check(abs(view["slack"][metric]-slacks[0]) < .001, "worst slack mismatch")
-            if key == "typ/open/flat":
+            if compare_r67 and key == "typ/open/flat":
                 check([p for p, _ in paths[:20]] == [r["endpoint"] for r in ref["groups"][g]],
                       "R67 baseline order changed")
 

@@ -21,12 +21,12 @@ def normalize(src, dest):
     dest.write_text(text)
 
 
-def read(src):
+def read(src, top="ibex_top"):
     with TemporaryDirectory() as d:
         out = Path(d)/"net.json"
         subprocess.run(["yosys","-q","-p",f'read_verilog "{src}"; write_json "{out}"'],
                        check=True, timeout=120)
-        return json.loads(out.read_text())["modules"]["ibex_top"]
+        return json.loads(out.read_text())["modules"][top]
 
 
 def compare(a, b):
@@ -35,9 +35,10 @@ def compare(a, b):
     for name in extras:
         cell = b["cells"][name]
         pins = cell["connections"]
-        if name.startswith("clkload") and set(pins) == {"A"}:
-            require(cell["type"] in ("sg13g2_inv_1", "sg13g2_buf_4", "sg13g2_buf_8",
-                                     "sg13g2_buf_16"), name)
+        if re.fullmatch(r"clkload\d+", name) and set(pins) == {"A"}:
+            # CTS may balance sink capacitance with a single input and no output.
+            require(re.fullmatch(r"sg13g2_(inv_(1|2|4)|buf_(4|8|16))", cell["type"])
+                    and len(pins["A"]) == 1 and isinstance(pins["A"][0], int), name)
             continue
         require(re.fullmatch("sg13g2_buf_(4|8|16)", cell["type"]) and set(pins) == {"A","X"}, name)
         x, = pins["X"]

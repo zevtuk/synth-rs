@@ -2045,6 +2045,29 @@ Recheck connectivity, endpoint rank error, electrical violations and
 reset and SRAM arcs across both corners and modes. Carry the open
 physical checks into the R80 release assessment.
 
+[R80](../../synth-rs/benchmarks/r80/scorecard.md) distinguishes regression
+success from synthesis qualification. Compare both frontend profiles,
+match parallel exports against serial proofs and separate current pin-load
+timing from earlier routed measurements. Reproduce the [offline checks](../../synth-rs/benchmarks/r80/README.md).
+
+#### R81–R83 — Physical repair, early path ranking and proof coverage
+
+[R81](../../synth-rs/benchmarks/r81/README.md) rebuilds the physical
+baseline from R80, groups loads by placement and checks every new branch.
+Use the [paired results](../../synth-rs/benchmarks/r81/table.md) to explain
+how speeding up reset release can improve recovery and violate removal.
+Keep the unmodified input available whenever a timing or routing check
+regresses.
+
+[R82](../../synth-rs/benchmarks/r82/README.md) freezes peak-load weights
+before comparing Ibex with an unrelated PULP FIFO. Use the [rank errors
+and tie counts](../../synth-rs/benchmarks/r82/table.md) to distinguish
+missing endpoint identities from poor predictions. Keep the model advisory.
+[R83](../../synth-rs/benchmarks/r83/README.md) traces ordering comparisons
+that drive mux selectors. Compare the [SAT work](../../synth-rs/benchmarks/r83/table.md)
+before and after partitioning. Reproduce the OpenTitan tree proof, the
+one-literal exhaustion and the failing validity-gate mutation.
+
 ## 6. Rust architecture and crate responsibilities
 
 Only the workspace location (`synth-rs/Cargo.toml`), crate names, and binary

@@ -95,16 +95,22 @@ def rewrite(text, choice, gated):
     return text[:at] + "\n".join(declarations) + "\n" + text[at:], plans
 
 
-def verify(before, after, plans):
+def verify(before, after, plans, *, buffer=BUF):
     """Prove identity by contracting only audited buffer arcs on the re-read flat graph."""
+    check(buffer in (BUF, "sg13g2_buf_4"), "unverified buffer type")
     cells = after["cells"]
     added = {PREFIX+n for parents, _ in plans.values() for n in parents}
     check(cells.keys() == before["cells"].keys() | added and not added & before["cells"].keys(),
           "leaf inventory")
     outputs, expected = {}, {}
     for driver, (parents, leaves) in plans.items():
-        inst, pin = driver.split("/")
-        root, = cells[inst]["connections"][pin]
+        if driver == "rst_ni":
+            port = after["ports"][driver]
+            check(port["direction"] == "input", "reset direction")
+            root, = port["bits"]
+        else:
+            inst, pin = driver.split("/")
+            root, = cells[inst]["connections"][pin]
         def output(node):
             bit, = cells[PREFIX+node]["connections"]["X"]
             return bit
@@ -112,7 +118,7 @@ def verify(before, after, plans):
         for node, parent in parents.items():
             buf = cells[PREFIX+node]
             bit = output(node)
-            check(type(bit) is int and bit not in outputs and buf["type"] == BUF and
+            check(type(bit) is int and bit not in outputs and buf["type"] == buffer and
                   buf["connections"] == {"A": [output(parent) if parent else root], "X": [bit]},
                   f"bad buffer {node}")
             outputs[bit] = root

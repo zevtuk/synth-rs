@@ -104,7 +104,7 @@ def classify(front, status, stderr, stdout):
         return dict(result, diagnostic=message)
     if status != 1 or not error or "E_CLI" in error or "E_IO" in error:
         raise ValueError(stderr[-800:])
-    if "E_LIMIT: bitblast verification: SAT unknown" in error:
+    if re.search(r"E_LIMIT: bitblast verification: (?:partition \d+: )?SAT unknown:", error):
         if "proof.word" not in spans or "aig" in spans:
             raise ValueError(error)
         stages.update(dict.fromkeys(STAGES[:5], "pass"))

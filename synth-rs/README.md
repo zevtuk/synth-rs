@@ -295,6 +295,24 @@ placement, clock-tree synthesis and detailed signal routing. The
 [correlation tables](benchmarks/r79/table.md) compare early endpoint
 rankings against OpenSTA and include unresolved timing failures.
 
+The [R80 readiness scorecard](benchmarks/r80/scorecard.md) rates individual
+native and slang workloads, verified CPU runs and the isolated CUDA probe.
+[Reproduction instructions](benchmarks/r80/README.md) cover the current
+Ibex exports and the limits of the earlier physical results.
+
+[R81](benchmarks/r81/README.md) reroutes the R80 assemblies and checks
+bounded buffering of reset and data nets. The [comparison](benchmarks/r81/table.md)
+and [selection records](benchmarks/r81/decisions.json) preserve regressions
+for every routed timing view.
+
+[R82](benchmarks/r82/README.md) checks early path rankings against
+routed Ibex and PULP FIFO endpoints. The [results](benchmarks/r82/table.md)
+show why peak fanout alone cannot resolve tied register paths.
+
+[R83](benchmarks/r83/README.md) partitions word-to-bit proofs when ordering
+comparisons drive mux selectors. The slang path now proves the OpenTitan
+maximum tree within the original SAT limits.
+
 The [sv2-1.0 release checks](benchmarks/r26/README.md) cover
 static interfaces, structural wiring, bounded memories, explicit clock
 events and two-state masks. See the [compatibility table](benchmarks/r26/compatibility.md)

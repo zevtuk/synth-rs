@@ -84,14 +84,14 @@ def collect(folder, top, stage, corner, mode):
                 missing_on_paths=sorted(path_pins & missing), gated_max_step=step, groups=groups)
 
 
-def capture(root, stages):
+def capture(root, stages, *, validate_input=validate):
     pins = json.loads((HERE/"pdk.json").read_text())
     for path, sha in pins["sha256"].items():
         check(digest(root/"pdk"/Path(path).name) == sha, path)
     result = {}
     for top in TOPS:
         folder = root/top
-        validate(folder)
+        validate_input(folder)
         log = (folder/"place.log").read_text()
         check("R79_DONE" in log, "placement incomplete")
         row = dict(version=log.splitlines()[0], cts_warnings=log.count("WARNING CTS-0179] No paths found"),
